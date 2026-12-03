@@ -26,5 +26,14 @@ export const MOVE_TO_DEFAULT = 'default';
 /** A key's state once a check passed (PRD-287 R4: works | refused | not_checked). */
 export const KEY_WORKS = 'works';
 
+/** A key's state when it was saved and the check could not run just now (PRD-287 R4). */
+export const KEY_NOT_CHECKED = 'not_checked';
+
+/**
+ * The one provider whose key may be saved with an address and no key: a person's own model server
+ * (core's registry slug). Every other provider needs a key.
+ */
+export const OWN_SERVER_PROVIDER = 'own_server';
+
 /** A server's sentence shown on the card is one line, cut to at most this many characters. */
 export const SERVER_LINE_MAX_CHARS = 300;

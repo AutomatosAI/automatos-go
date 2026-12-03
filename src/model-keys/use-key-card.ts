@@ -6,7 +6,7 @@
 import { useCallback, useMemo, useReducer, useRef } from 'react';
 
 import { isApiError } from '../api/errors';
-import { useApiClient } from '../app-state/session';
+import { useApiClient, useAppSession } from '../app-state/session';
 import { logger } from '../lib/logger';
 import { moveAgents, saveKey } from './api';
 import { KEY_CARD_START, agentIdsToMove, keyCardReducer, saveBody } from './card-state';
@@ -27,6 +27,7 @@ function kindOf(error: unknown): string {
 
 export function useKeyCard(card: KeyCardRow): KeyCardControls {
   const client = useApiClient();
+  const { role } = useAppSession().workspace;
   const [state, dispatch] = useReducer(keyCardReducer, KEY_CARD_START);
   // a second press while a call is out sends nothing
   const out = useRef(false);
@@ -62,6 +63,6 @@ export function useKeyCard(card: KeyCardRow): KeyCardControls {
   }, [client, state]);
   const setKey = useCallback((value: string) => dispatch({ type: 'key', value }), []);
   const setAddress = useCallback((value: string) => dispatch({ type: 'address', value }), []);
-  const view = useMemo(() => keyCardView(card, state), [card, state]);
+  const view = useMemo(() => keyCardView(card, state, role), [card, state, role]);
   return { view, setKey, setAddress, save, moveThem };
 }

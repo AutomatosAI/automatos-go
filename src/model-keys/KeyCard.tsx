@@ -86,7 +86,7 @@ function MoveOffer({ move, onMove }: MoveProps) {
   useAnnounce(outcome || null);
   return (
     <View style={{ gap: spacing.space2 }}>
-      <Text level={LINE_LEVEL}>{move.heading}</Text>
+      {move.heading ? <Text level={LINE_LEVEL}>{move.heading}</Text> : null}
       <Lines lines={move.agents} />
       {move.more ? (
         <Text level={LINE_LEVEL} tone="muted">
@@ -145,6 +145,15 @@ function KeyResult({ result, onMove }: ResultProps) {
   );
 }
 
+function UncheckedNote({ text }: { readonly text: string }) {
+  useAnnounce(text);
+  return (
+    <View accessibilityLiveRegion="polite">
+      <Text level={LINE_LEVEL}>{text}</Text>
+    </View>
+  );
+}
+
 /** The card's content: in the thread's card, or in HUD's sheet. */
 export function KeyCardBody({ controls }: { readonly controls: KeyCardControls }) {
   const { spacing } = useTokens();
@@ -164,6 +173,7 @@ export function KeyCardBody({ controls }: { readonly controls: KeyCardControls }
       ) : null}
       {view.form ? <KeyForm form={view.form} controls={controls} /> : null}
       <RefusalText text={view.refusal} />
+      {view.unchecked ? <UncheckedNote text={view.unchecked} /> : null}
       {view.result ? <KeyResult result={view.result} onMove={controls.moveThem} /> : null}
     </View>
   );

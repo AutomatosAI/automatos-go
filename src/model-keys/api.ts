@@ -9,8 +9,8 @@ import { MODEL_KEY_ROUTES } from './routes';
 
 type Requester = Pick<ApiClient, 'request'>;
 
-/** POST /api/keys's body: the address only for a provider whose key is saved with one. */
-export type KeySaveBody = Readonly<{ provider: string; api_key: string; base_url?: string }>;
+/** POST /api/keys's body: the address only for a provider whose key is saved with one; no key only for your own model server. */
+export type KeySaveBody = Readonly<{ provider: string; api_key?: string; base_url?: string }>;
 
 /** POST /api/keys: saves the key to the workspace. */
 export function saveKey(client: Requester, body: KeySaveBody): Promise<KeySaved> {

@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { ApiError } from '../../api/errors';
+import type { WorkspaceRole } from '../../api/workspace';
 import { KeySavedSchema, MoveAnswerSchema, type KeySaved } from '../answers';
 import {
   KEY_CARD_START,
@@ -17,13 +18,15 @@ import {
   type KeyCardEvent,
   type KeyCardState,
 } from '../card-state';
+import type { KeyCardRow } from '../rows';
 import { KEY_CARD_COPY } from '../strings';
-import { autoLine, keyCardView } from '../view';
+import { autoLine, keyCardView as viewOf } from '../view';
 import {
   AZURE_CARD,
   CARD,
   MADE_UP_KEY,
   MOVE_BODY,
+  OWN_SERVER_CARD,
   REFUSED_BODY,
   SAVED_BODY,
 } from './fixtures';
@@ -32,6 +35,13 @@ const SAVED = KeySavedSchema.parse(SAVED_BODY);
 const REFUSED = KeySavedSchema.parse(REFUSED_BODY);
 const MOVED = MoveAnswerSchema.parse(MOVE_BODY);
 const ADDRESS = 'https://models.example.test';
+
+/** The card as an owner sees it, unless a test names another role (or none yet). */
+const keyCardView = (
+  card: KeyCardRow,
+  state: KeyCardState,
+  role: WorkspaceRole | null | undefined = 'owner',
+) => viewOf(card, state, role);
 
 const run = (...events: KeyCardEvent[]): KeyCardState =>
   events.reduce(keyCardReducer, KEY_CARD_START);
@@ -72,8 +82,15 @@ describe('the form', () => {
     expect(keyCardView(AZURE_CARD, KEY_CARD_START).form?.address).toBe('');
     expect(canSave(AZURE_CARD, run(typed))).toBe(false);
     expect(canSave(AZURE_CARD, run(typed, { type: 'address', value: ADDRESS }))).toBe(true);
-    // your own model server may take no key: the address alone, and the server decides
-    expect(canSave(AZURE_CARD, run({ type: 'address', value: ADDRESS }))).toBe(true);
+    // a provider that needs a key is not saved without one, address or not
+    expect(canSave(AZURE_CARD, run({ type: 'address', value: ADDRESS }))).toBe(false);
+  });
+
+  it('your own model server alone is saved with an address and no key', () => {
+    const address: KeyCardEvent = { type: 'address', value: ADDRESS };
+    expect(canSave(OWN_SERVER_CARD, run(address))).toBe(true);
+    expect(canSave(OWN_SERVER_CARD, run(typed))).toBe(false);
+    expect(canSave(OWN_SERVER_CARD, run(typed, address))).toBe(true);
   });
 
   it('refuses a key longer than any key', () => {
@@ -91,6 +108,19 @@ describe('saveBody', () => {
     const state = run(typed, { type: 'address', value: ` ${ADDRESS} ` });
     expect(saveBody(AZURE_CARD, state)).toEqual({
       provider: 'azure_openai',
+      api_key: MADE_UP_KEY,
+      base_url: ADDRESS,
+    });
+  });
+
+  it('leaves api_key out when no key is typed, for your own model server only', () => {
+    const state = run({ type: 'address', value: ADDRESS });
+    const body = saveBody(OWN_SERVER_CARD, state);
+    expect(body).toEqual({ provider: 'own_server', base_url: ADDRESS });
+    expect(body).not.toHaveProperty('api_key');
+    expect(saveBody(AZURE_CARD, state)).toBeNull();
+    expect(saveBody(OWN_SERVER_CARD, run(typed, { type: 'address', value: ADDRESS }))).toEqual({
+      provider: 'own_server',
       api_key: MADE_UP_KEY,
       base_url: ADDRESS,
     });
@@ -149,6 +179,51 @@ describe('refused', () => {
     const unchecked = { ...SAVED, validation: null, check_status: 'refused' };
     expect(savedState(unchecked).phase).toBe('form');
     expect(savedState({ ...unchecked, check_status: 'works' }).phase).toBe('saved');
+  });
+});
+
+describe('saved but not checked', () => {
+  const unchecked = { ...SAVED, validation: null, check_status: 'not_checked' };
+
+  it('is its own result: no form, no refusal, the key cleared, told where to test it', () => {
+    const state = savedState(unchecked);
+    expect(state).toEqual({ phase: 'unchecked' });
+    const view = keyCardView(CARD, state);
+    expect(view.form).toBeNull();
+    expect(view.refusal).toBeNull();
+    expect(view.result).toBeNull();
+    expect(view.unchecked).toBe(
+      'The OpenAI key is saved. It could not be checked just now. You can test it in Settings → Models on the web.',
+    );
+    expect(JSON.stringify(state)).not.toContain(MADE_UP_KEY);
+  });
+
+  it('offers no move, and a refused key is still refused', () => {
+    expect(agentIdsToMove(savedState(unchecked))).toEqual([]);
+    expect(savedState({ ...unchecked, check_status: 'refused' }).phase).toBe('form');
+    expect(keyCardView(CARD, savedState()).unchecked).toBeNull();
+  });
+});
+
+describe('who is shown the form', () => {
+  it.each<WorkspaceRole>(['owner', 'admin'])('%s gets the form', (role) => {
+    const view = keyCardView(CARD, KEY_CARD_START, role);
+    expect(view.form).not.toBeNull();
+    expect(view.refusal).toBeNull();
+  });
+
+  it.each<WorkspaceRole>(['editor', 'viewer'])('%s gets the sentence and no field', (role) => {
+    const view = keyCardView(CARD, KEY_CARD_START, role);
+    expect(view.form).toBeNull();
+    expect(view.refusal).toBe(KEY_CARD_COPY.forbidden);
+  });
+
+  it('an unknown role gets no field', () => {
+    for (const role of [null, undefined]) {
+      const view = viewOf(CARD, KEY_CARD_START, role);
+      expect(view.form).toBeNull();
+      expect(view.refusal).toBeNull();
+    }
   });
 });
 
@@ -265,6 +340,11 @@ describe('Move them too', () => {
   it('then who moved and who did not, with why, and no button', () => {
     const state = run(typed, send, answered(SAVED), pressMove, movedAnswer);
     const view = keyCardView(CARD, state).result?.agents;
+    // the offer is gone: only the outcome is drawn
+    expect(view?.heading).toBeNull();
+    expect(view?.agents).toEqual([]);
+    expect(view?.more).toBeNull();
+    expect(view?.refusal).toBeNull();
     expect(view?.action).toBeNull();
     expect(view?.moved.map((line) => line.text)).toEqual(['Writer: now on claude-s']);
     expect(view?.notMoved.map((line) => line.text)).toEqual([
@@ -305,6 +385,7 @@ describe('the key is never kept', () => {
     ['refused', savedState(REFUSED)],
     ['forbidden', run(typed, send, failed(new ApiError('forbidden', { status: 403 })))],
     ['failed', run(typed, send, failed(new ApiError('network')))],
+    ['was not checked', savedState({ ...SAVED, validation: null, check_status: 'not_checked' })],
     ['moved', run(typed, send, answered(SAVED), pressMove, movedAnswer)],
   ];
 

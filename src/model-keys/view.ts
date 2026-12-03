@@ -3,8 +3,12 @@
 // only where the provider needs one, and Save, which says "Saving…" and takes no press while the save
 // is out. A refused key keeps the form with the words why; a 403 shows its sentence and no form. A key
 // that passed: "<label> has a key that works.", what it did to Auto, and the agents still on a model
-// that cannot run with one "Move them too", then who moved and who did not, each with why.
+// that cannot run with one "Move them too"; once it has answered, only who moved and who did not, each
+// with why. A key saved but not checked just now says so, with no form. The form is drawn only for an
+// owner or an admin (roleCan 'manageKeys'); a known role that may not sees the forbidden sentence.
 
+import type { WorkspaceRole } from '../api/workspace';
+import { roleCan } from '../auth/role';
 import type { AgentToMove, KeySaved, MoveAnswer } from './answers';
 import { canSave, shownSentence, type KeyCardState, type MoveState } from './card-state';
 import type { KeyCardRow } from './rows';
@@ -29,7 +33,8 @@ export type FormView = {
 };
 
 export type MoveView = {
-  readonly heading: string;
+  /** The offer's heading and list; none once the move has answered: only its outcome is shown. */
+  readonly heading: string | null;
   readonly agents: readonly Line[];
   readonly more: string | null;
   /** "Move them too", until the agents moved. */
@@ -56,6 +61,8 @@ export type KeyCardView = {
   /** Why the last save did not take (the form is kept), or a 403's sentence (no form). */
   readonly refusal: string | null;
   readonly result: ResultView | null;
+  /** The key is saved and could not be checked just now (no form). */
+  readonly unchecked: string | null;
 };
 
 function formView(card: KeyCardRow, state: KeyCardState): FormView | null {
@@ -127,17 +134,29 @@ function moveAction(move: MoveState): MoveView['action'] {
   };
 }
 
+/** Once the move has answered, the offer is gone: the outcome alone is drawn. */
+const DONE_MOVE: MoveView = Object.freeze({
+  heading: null,
+  agents: [],
+  more: null,
+  action: null,
+  refusal: null,
+  moved: [],
+  notMoved: [],
+});
+
 function moveView(saved: KeySaved, move: MoveState): MoveView | null {
   const offer = saved.agents_to_move;
   if (!offer || offer.agents.length === 0) return null;
-  const outcome = move.kind === 'done' ? outcomeLines(move.answer) : { moved: [], notMoved: [] };
+  if (move.kind === 'done') return { ...DONE_MOVE, ...outcomeLines(move.answer) };
   return {
     heading: KEY_CARD_COPY.agentsHeading,
     agents: offer.agents.map(agentLine),
     more: offer.more > 0 ? KEY_CARD_COPY.moreAgents(offer.more) : null,
     action: moveAction(move),
     refusal: move.kind === 'refused' ? move.words : null,
-    ...outcome,
+    moved: [],
+    notMoved: [],
   };
 }
 
@@ -154,18 +173,25 @@ function resultView(card: KeyCardRow, state: KeyCardState): ResultView | null {
   };
 }
 
-function refusalOf(state: KeyCardState): string | null {
+/** A role that is known and may not save a key is told so; an unknown role is told nothing yet. */
+function refusalOf(state: KeyCardState, role: RoleOf): string | null {
   if (state.phase === 'forbidden') return state.sentence;
-  return state.phase === 'form' ? state.refusal : null;
+  if (state.phase !== 'form') return null;
+  if (role && !roleCan(role, 'manageKeys')) return KEY_CARD_COPY.forbidden;
+  return state.refusal;
 }
 
-export function keyCardView(card: KeyCardRow, state: KeyCardState): KeyCardView {
+type RoleOf = WorkspaceRole | null | undefined;
+
+/** The card for the session's role: the form only for an owner or an admin. */
+export function keyCardView(card: KeyCardRow, state: KeyCardState, role: RoleOf): KeyCardView {
   return {
     eyebrow: KEY_CARD_COPY.eyebrow,
     title: KEY_CARD_COPY.keyField(card.label),
     reason: card.reason,
-    form: formView(card, state),
-    refusal: refusalOf(state),
+    form: roleCan(role, 'manageKeys') ? formView(card, state) : null,
+    refusal: refusalOf(state, role),
     result: resultView(card, state),
+    unchecked: state.phase === 'unchecked' ? KEY_CARD_COPY.unchecked(card.label) : null,
   };
 }

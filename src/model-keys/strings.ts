@@ -17,6 +17,9 @@ export const KEY_CARD_COPY = Object.freeze({
   savingLabel: (label: string) => `Saving the ${label} key`,
   /** A key the provider refused, when its words are not a sentence to show. */
   refused: (label: string) => `${label} did not accept this key. Check it and try again.`,
+  /** A key that was saved and could not be checked just now: no form, the key cleared. */
+  unchecked: (label: string) =>
+    `The ${label} key is saved. It could not be checked just now. You can test it in Settings → Models on the web.`,
   /** A 403 that carries no sentence of its own. */
   forbidden: 'Only an owner or admin of this workspace can save a key.',
   works: (label: string) => `${label} has a key that works.`,

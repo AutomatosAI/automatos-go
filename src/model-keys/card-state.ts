@@ -2,15 +2,22 @@
 // message, the composer, a store, persisted storage, a log or an event. It is held while it is typed
 // and while its save is out, and dropped the moment the save answers, whatever the answer. The address
 // stays (it is not a secret), so a refused key is typed again beside it.
-//   form → saving → saved (the key passed: what it did next, then "Move them too") | form again (the
-//   provider refused the key, or the save failed: the words why) | forbidden (403: the sentence, no
-//   form). Nothing is moved without the press: the move is its own event.
+//   form → saving → saved (the key passed: what it did next, then "Move them too") | unchecked (the
+//   key is saved and could not be checked just now: no form) | form again (the provider refused the
+//   key, or the save failed: the words why) | forbidden (403: the sentence, no form). Nothing is moved without the press: the move is its own event.
 
 import { isApiError } from '../api/errors';
 import { isUserSentence, refusalText } from '../chat/cards/actions';
 import type { KeySaveBody } from './api';
 import type { KeySaved, MoveAnswer } from './answers';
-import { KEY_ADDRESS_MAX_CHARS, KEY_MAX_CHARS, KEY_WORKS, SERVER_LINE_MAX_CHARS } from './config';
+import {
+  KEY_ADDRESS_MAX_CHARS,
+  KEY_MAX_CHARS,
+  KEY_NOT_CHECKED,
+  KEY_WORKS,
+  OWN_SERVER_PROVIDER,
+  SERVER_LINE_MAX_CHARS,
+} from './config';
 import type { KeyCardRow } from './rows';
 import { KEY_CARD_COPY } from './strings';
 
@@ -31,6 +38,8 @@ export type KeyCardState =
     }
   | { readonly phase: 'saving'; readonly key: string; readonly address: string }
   | { readonly phase: 'forbidden'; readonly sentence: string }
+  /** The key is saved and could not be checked just now: no form, the key cleared. */
+  | { readonly phase: 'unchecked' }
   | { readonly phase: 'saved'; readonly saved: KeySaved; readonly move: MoveState };
 
 export type KeyCardEvent =
@@ -64,15 +73,23 @@ export function keyPassed(saved: KeySaved): boolean {
   return saved.validation ? saved.validation.valid : saved.check_status === KEY_WORKS;
 }
 
+/** The key was saved and the provider's check could not run just now: neither passed nor refused. */
+export function keyUnchecked(saved: KeySaved): boolean {
+  return !saved.validation && saved.check_status === KEY_NOT_CHECKED;
+}
+
 /** Save can be pressed: a key typed, and the address where the provider needs one. */
-export function canSave(card: Pick<KeyCardRow, 'needsAddress'>, state: KeyCardState): boolean {
+export function canSave(
+  card: Pick<KeyCardRow, 'provider' | 'needsAddress'>,
+  state: KeyCardState,
+): boolean {
   if (state.phase !== 'form') return false;
   const key = state.key.trim();
   const address = state.address.trim();
   if (key.length > KEY_MAX_CHARS || address.length > KEY_ADDRESS_MAX_CHARS) return false;
-  // a provider saved with an address may take no key (your own model server); the server decides
-  if (card.needsAddress) return address !== '';
-  return key !== '';
+  if (card.needsAddress && address === '') return false;
+  // only your own model server is saved with an address and no key; every other provider needs a key
+  return key !== '' || card.provider === OWN_SERVER_PROVIDER;
 }
 
 /** POST /api/keys's body for the form as it stands; null while Save cannot be pressed. */
@@ -81,13 +98,15 @@ export function saveBody(
   state: KeyCardState,
 ): KeySaveBody | null {
   if (state.phase !== 'form' || !canSave(card, state)) return null;
-  const body = { provider: card.provider, api_key: state.key.trim() };
-  return card.needsAddress ? { ...body, base_url: state.address.trim() } : body;
+  const key = state.key.trim();
+  const keyed = key === '' ? { provider: card.provider } : { provider: card.provider, api_key: key };
+  return card.needsAddress ? { ...keyed, base_url: state.address.trim() } : keyed;
 }
 
 function answered(state: KeyCardState, saved: KeySaved, label: string): KeyCardState {
   if (state.phase !== 'saving') return state;
   if (keyPassed(saved)) return { phase: 'saved', saved, move: OFFERED };
+  if (keyUnchecked(saved)) return { phase: 'unchecked' };
   const refusal = shownSentence(saved.validation?.message) ?? KEY_CARD_COPY.refused(label);
   return { phase: 'form', key: '', address: state.address, refusal };
 }

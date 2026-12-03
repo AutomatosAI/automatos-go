@@ -53,6 +53,15 @@ export const AZURE_CARD: KeyCardRow = Object.freeze({
   reason: null,
 });
 
+export const OWN_SERVER_CARD: KeyCardRow = Object.freeze({
+  kind: 'model_key',
+  key: 'm-7-model-key-own_server',
+  provider: 'own_server',
+  label: 'Your model server',
+  needsAddress: true,
+  reason: null,
+});
+
 const KEY_ROW = {
   id: 12,
   provider: 'openai',
