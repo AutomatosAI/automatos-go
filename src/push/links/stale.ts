@@ -13,7 +13,8 @@
 // null with their approval sheet (`sheet`): the push then opens the notifications inbox with it first
 // and the sheet over it (handler.ts sheetOnTap), and the inbox row opens that sheet too. A Mission
 // with no chat that has moved on (running, done, failed) opens the Board, where its tasks are. Any
-// other target with nowhere to open resolves to route null alone. The
+// other target with nowhere to open resolves to route null alone. A provider (PRD-287's alert, a key
+// that stopped working or a model retired) asks nothing and opens Auto's chat (D19). The
 // checks are a port (staleChecksFor binds the push API); nothing here retries or caches, and the
 // log carries kinds only.
 
@@ -193,6 +194,8 @@ function resolvers(checks: StaleChecks): Readonly<Record<RecordKind, Resolver>> 
       const gone = 'found' in probed ? !waiting : probed.failed === 'not_found';
       return gone ? moved(null, PUSH_LINK_COPY.postGone) : opened(routes.cc.social(id));
     },
+    // a provider's key or model: nothing to read again; Auto's chat is where the key card is
+    provider: async () => opened(routes.home),
     chat: async (id, check) => {
       const failure = failed(await check((signal) => checks.getChat(id, signal)));
       if (failure === 'not_found' || failure === 'forbidden') {

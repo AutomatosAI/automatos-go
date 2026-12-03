@@ -18,6 +18,8 @@ import {
   APPROVAL_LINK_TYPE,
   CHAT_LINK_TYPE,
   MISSION_LINK_TYPE,
+  MODEL_KEY_LINK_TYPE,
+  MODEL_LINK_TYPE,
   QUESTION_LINK_TYPE,
   SOCIAL_POST_LINK_TYPE,
   TAP_LOG_ITEM,
@@ -36,6 +38,8 @@ const KNOWN_LINK_TYPES: ReadonlySet<string> = new Set([
   CHAT_LINK_TYPE,
   APPROVAL_LINK_TYPE,
   MISSION_LINK_TYPE,
+  MODEL_KEY_LINK_TYPE,
+  MODEL_LINK_TYPE,
 ]);
 const OTHER_LINK_TYPE = 'other';
 /** A reason is a short word of this code's own; anything longer is cut. */

@@ -3,10 +3,12 @@
 // question), 'task' → the ticket, 'social_post' → the post as it will publish, 'chat' → the
 // conversation. 'approval_grant' and 'mission' name a record with no fixed screen on the phone (D3):
 // its card sits in the chat it was raised in (D30), so where it opens is looked up first
-// (links/stale.ts); anything else or nothing is 'none', which opens the notifications inbox. A
-// signed link is authentic, not necessarily well formed: a link_id reaches a route builder only
-// once it has its record's shape (a grant: a positive row id; a ticket: the board's row id, digits;
-// a post, a chat and a Mission: a UUID), else 'none'. Every route comes from the foundation's
+// (links/stale.ts). 'model_key' and 'model' (PRD-287 US-406, D19) name a provider by its slug: a key
+// that stopped working or a model that was retired, fixed by the key card Auto offers in its chat, so
+// both open Auto's chat (home, the Auto thread). Anything else or nothing is 'none', which opens the
+// notifications inbox. A signed link is authentic, not necessarily well formed: a link_id reaches a
+// route builder only once it has its record's shape (a grant: a positive row id; a ticket: the
+// board's row id, digits; a post, a chat and a Mission: a UUID; a provider: its slug), else 'none'. Every route comes from the foundation's
 // builders (src/navigation/routes.ts), never a path written here; whether the record is still there
 // is src/push/links/stale.ts's question.
 
@@ -15,6 +17,9 @@ import {
   APPROVAL_LINK_TYPE,
   CHAT_LINK_TYPE,
   MISSION_LINK_TYPE,
+  MODEL_KEY_LINK_TYPE,
+  MODEL_LINK_TYPE,
+  PROVIDER_SLUG_PATTERN,
   QUESTION_LINK_TYPE,
   ROW_ID_PATTERN,
   SOCIAL_POST_LINK_TYPE,
@@ -23,8 +28,15 @@ import {
 } from '../config';
 import type { PushLink } from '../inbound/intent';
 
-/** A record a push can open. */
-export type RecordKind = 'question' | 'ticket' | 'social' | 'chat' | 'approval' | 'mission';
+/** A record a push can open; 'provider' is a provider whose key or model stopped working. */
+export type RecordKind =
+  | 'question'
+  | 'ticket'
+  | 'social'
+  | 'chat'
+  | 'approval'
+  | 'mission'
+  | 'provider';
 
 export type LinkTarget = Readonly<{ kind: RecordKind; id: string }> | Readonly<{ kind: 'home' }>;
 
@@ -32,6 +44,7 @@ type LinkRule = Readonly<{ kind: RecordKind; fits: (id: string) => boolean }>;
 
 const isRowId = (id: string) => ROW_ID_PATTERN.test(id);
 const isUuid = (id: string) => UUID_PATTERN.test(id);
+const isProviderSlug = (id: string) => PROVIDER_SLUG_PATTERN.test(id);
 
 const RULES: ReadonlyMap<string, LinkRule> = new Map<string, LinkRule>([
   [QUESTION_LINK_TYPE, { kind: 'question', fits: isRowId }],
@@ -40,6 +53,8 @@ const RULES: ReadonlyMap<string, LinkRule> = new Map<string, LinkRule>([
   [CHAT_LINK_TYPE, { kind: 'chat', fits: isUuid }],
   [APPROVAL_LINK_TYPE, { kind: 'approval', fits: isRowId }],
   [MISSION_LINK_TYPE, { kind: 'mission', fits: isUuid }],
+  [MODEL_KEY_LINK_TYPE, { kind: 'provider', fits: isProviderSlug }],
+  [MODEL_LINK_TYPE, { kind: 'provider', fits: isProviderSlug }],
 ]);
 
 /** No record the phone can open: no link, a type with no screen, or an id of the wrong shape. */
@@ -67,6 +82,8 @@ export function routeFor(target: LinkTarget): string | null {
       return routes.cc.social(target.id);
     case 'chat':
       return routes.chat(target.id);
+    case 'provider':
+      return routes.home;
     case 'approval':
     case 'mission':
     case 'home':

@@ -173,12 +173,15 @@ before it counts as handled once its key is gone.
 | `task` | The ticket |
 | `social_post` | The post as it will publish |
 | `chat` | The conversation |
-| anything else | Home, where the needs strip is |
+| `approval_grant`, `mission` | The chat the card sits in, looked up first (`stale.ts`); else the inbox with the approval sheet where it is offered, or the Board for a Mission that has moved on |
+| `model_key`, `model` (PRD-287 US-406, `link_id` the provider's slug) | Auto's chat (home), with nothing read again first: Auto says what stopped working and offers the key card ([proactive-auto.md](proactive-auto.md) has the thread's parts; the card is `src/model-keys/`) |
+| anything else, or a `link_id` of the wrong shape | The notifications inbox, the push's own row first |
 
 Before it opens, the phone asks for the record again with the person's own credentials, for up to
 4 s. Gone → a plain line ("That question was already answered or closed." and so on) and a fallback
 screen. A network failure or a timeout opens the screen anyway. A chat's 403 counts as gone, because
-another person's chat id would silently start a new chat.
+another person's chat id would silently start a new chat. A `model_key` or `model` alert has no
+record to ask for, and a push of either received while the person is on home still shows its banner.
 
 **Android channels** (`A4:src/push/platform/channels.ts`): Questions, Ready for review, Auto. All
 three hide their text on the lock screen.

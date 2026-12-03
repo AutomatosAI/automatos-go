@@ -49,10 +49,12 @@ export function refreshAfterPush(queryClient: Pick<QueryClient, 'invalidateQueri
  * The person is on the screen of the record the push's signed link names. A push that names no
  * record the phone has a screen for (an approval, a Mission plan, no link at all) is never "on
  * screen": home is where it would have fallen back to, not its screen, so it keeps its banner there.
+ * Nor is a provider's alert (PRD-287): it opens home, Auto's chat, but home does not show it.
  */
 function onTarget(payload: PushPayload, currentRoute: string | null): boolean {
   const target = targetFor(payload);
-  return currentRoute !== null && target.kind !== 'home' && routeFor(target) === currentRoute;
+  if (target.kind === 'home' || target.kind === 'provider') return false;
+  return currentRoute !== null && routeFor(target) === currentRoute;
 }
 
 function refreshed(deps: IncomingDeps): void {
