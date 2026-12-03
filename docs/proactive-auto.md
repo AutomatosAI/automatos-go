@@ -187,6 +187,12 @@ layouts use `mutedForeground` except Needs you's.
   while the open list has it and it is not the pinned one, `started` for 4 s after a Start from it,
   `text` otherwise.
 - Both options off gives the rows as before.
+- Always, with no option: an Auto row for a message with `model_key@1` parts carries one key card
+  per provider after its other `cards` (`{kind: 'model_key', key, provider, label, needsAddress,
+  reason}`, [src/model-keys/rows.ts](../src/model-keys/rows.ts), PRD-287 US-407). Every layout
+  that draws a reply's cards draws it (`ThreadCards`); HUD offers the newest reply's from a line
+  under its chip ([HudKeyCard.tsx](../src/model-keys/HudKeyCard.tsx)). A part that carries a key is
+  dropped like an unknown part.
 
 **Focus.** `MessageList` (Studio) and `PlayThread` take `focusMessageId` and `onFocused`. They call
 `useFocusScroll`, which scrolls once to the row whose `key` is the message id (`focusIndex`,

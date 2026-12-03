@@ -1,9 +1,11 @@
 // Auto's cards where the thread places them (inside a reply, or after the saved messages when the
-// reply was never saved): each card by its kind. The outcome goes to the thread (onSettled), so a
+// reply was never saved): each card by its kind. A key card (PRD-287 US-407) keeps what it did in its
+// own state (src/model-keys/KeyCard.tsx): it is no card the thread files. The outcome goes to the thread (onSettled), so a
 // card drawn again keeps it.
 
 import { View } from 'react-native';
 
+import { KeyCard } from '../../model-keys/KeyCard';
 import type { WebLinkTarget } from '../../navigation/web-links';
 import { useTokens } from '../../styles/theme';
 import type { SettleCard } from './model';
@@ -35,6 +37,8 @@ function ThreadCard({
       return <ToolApprovalCard card={card} onSettled={onSettled} />;
     case 'withdraw':
       return <WithdrawOfferCard card={card} onSettled={onSettled} />;
+    case 'model_key':
+      return <KeyCard card={card} />;
   }
 }
 

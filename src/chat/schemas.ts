@@ -8,6 +8,8 @@
 import { z } from 'zod';
 
 import { BriefPartSchema } from '../brief/schema';
+import { MODEL_KEY_PART_TYPE } from '../model-keys/config';
+import { ModelKeyPartSchema, withoutKeyCarrier } from '../model-keys/schema';
 import { SuggestionPartSchema } from '../suggestions/schema';
 import type { Receipt, TaskCardData } from '../core/web/types';
 import { logger } from '../lib/logger';
@@ -81,9 +83,11 @@ export const TaskCardSchema: z.ZodType<TaskCardData, z.ZodTypeDef, unknown> = z.
  * the thread draws it as the brief card where discovery lists `brief`, and the text part stays the
  * answer everywhere else. A suggestion@1 part names the suggestion a post in the Auto thread
  * delivered (§6.5.1, src/suggestions/schema.ts): the thread draws its card while it is open, the
- * text otherwise. Any other part type is left out.
+ * text otherwise. A model_key@1 part asks for a provider's key (PRD-287 US-407,
+ * src/model-keys/schema.ts): the thread draws the key card under the reply's words; one that carries
+ * a key is refused whole (withoutKeyCarrier). Any other part type is left out.
  */
-export const MessagePartSchema = z.discriminatedUnion('type', [
+const PartUnion = z.discriminatedUnion('type', [
   z.object({ type: z.literal('text'), text: z.string() }),
   z.object({ type: z.literal('reasoning'), reasoning: z.string() }),
   z.object({ type: z.literal('narration'), narration: z.string() }),
@@ -98,15 +102,27 @@ export const MessagePartSchema = z.discriminatedUnion('type', [
   }),
   BriefPartSchema,
   SuggestionPartSchema,
+  ModelKeyPartSchema,
 ]);
 
-export type MessagePart = z.output<typeof MessagePartSchema>;
+export const MessagePartSchema = z.preprocess(withoutKeyCarrier, PartUnion);
 
-/** A card's data posted beside Auto's text (PRD-268 §6.11.2): drawn by the layouts, not the core. */
+export type MessagePart = z.output<typeof PartUnion>;
+
+/**
+ * A card's data posted beside Auto's text (PRD-268 §6.11.2, PRD-287 US-407): drawn by the layouts,
+ * not the core.
+ */
 export type StructuredPart =
-  z.output<typeof BriefPartSchema> | z.output<typeof SuggestionPartSchema>;
+  | z.output<typeof BriefPartSchema>
+  | z.output<typeof SuggestionPartSchema>
+  | z.output<typeof ModelKeyPartSchema>;
 
-const STRUCTURED_TYPES: ReadonlySet<string> = new Set(['brief@1', 'suggestion@1']);
+const STRUCTURED_TYPES: ReadonlySet<string> = new Set([
+  'brief@1',
+  'suggestion@1',
+  MODEL_KEY_PART_TYPE,
+]);
 
 /** The parts the vendored core's ChatMessage knows (its MessagePart); every helper of it reads these. */
 export type CorePart = Exclude<MessagePart, StructuredPart>;
@@ -160,7 +176,7 @@ type ParsedMessage = z.output<typeof StoredMessageObject>;
 export type StoredMessage = Readonly<
   Omit<ParsedMessage, 'parts'> & {
     parts: CorePart[];
-    /** The structured parts (brief@1, suggestion@1), beside the core's; absent when there are none. */
+    /** The structured parts (brief@1, suggestion@1, model_key@1), beside the core's; absent when none. */
     structured?: readonly StructuredPart[];
   }
 >;
