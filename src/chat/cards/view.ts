@@ -28,6 +28,7 @@ import {
   type FiledCard,
   type ThreadCard,
 } from './model';
+import type { KeyCardRow } from '../../model-keys/rows';
 import { oversightView, ownWord, type OversightView } from './oversight';
 import { toolRow, withdrawRow, type ToolApprovalRow, type WithdrawRow } from './view-tools';
 
@@ -72,7 +73,8 @@ export type PlanRow = {
   readonly view: ApprovalView | null;
 };
 
-export type CardRow = SuggestionRow | PlanRow | ToolApprovalRow | WithdrawRow;
+/** A key card (PRD-287 US-407) comes from a saved reply's model_key@1 part, not a filed card. */
+export type CardRow = SuggestionRow | PlanRow | ToolApprovalRow | WithdrawRow | KeyCardRow;
 
 export type CardContext = {
   readonly chatId: string | null;

@@ -155,6 +155,7 @@ src/release/         Settings → Privacy & legal (legal-links.ts, privacy-secti
   __tests__/settings/  what the audits read that differs by app (rule 14.2; see Release (A7))
 src/approvals/       the approval sheet: an approval grant's view, Approve & run or Deny
 src/brief/           the brief card in Auto's thread, read from a brief part of a message
+src/model-keys/      Auto's key card: a model_key@1 part, the key typed and saved (POST /api/keys), Move them too
 src/consent/         the AI-provider consent sheet, and when it is needed again
 src/session/         the reinstall check before anything renders (InstallGate), the role refresh, the session's refusals
 src/step-up/         Face ID before approve or answer (the only importer of expo-local-authentication)

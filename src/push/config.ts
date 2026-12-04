@@ -92,6 +92,17 @@ export const CHAT_LINK_TYPE = 'chat';
  */
 export const APPROVAL_LINK_TYPE = 'approval_grant';
 export const MISSION_LINK_TYPE = 'mission';
+
+/**
+ * The link types of PRD-287's "stopped working" alert (core core/llm/model_notice.py, US-406): a key
+ * in use was refused (`model_key`) or a model agents are on was retired (`model`), link_id the
+ * provider's slug. Neither names a record with a screen on the phone: a tap opens Auto's chat, where
+ * Auto says what failed and offers the key card (D19).
+ */
+export const MODEL_KEY_LINK_TYPE = 'model_key';
+export const MODEL_LINK_TYPE = 'model';
+/** A provider's slug, as the key card's part carries it too (src/model-keys/config.ts). */
+export { PROVIDER_SLUG_PATTERN } from '../model-keys/config';
 /** An approval grant's subject_type for a task the board held (core core/models/approval_grants.py). */
 export const BOARD_TASK_SUBJECT = 'board_task';
 /** A Mission run's state while its plan waits for an answer (core orchestration_enums.py RunState). */

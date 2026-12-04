@@ -1029,7 +1029,7 @@ answers these:
 
 | Terms draft (section 09) | On the merged app | Evidence |
 |---|---|---|
-| "Free, and nothing to buy … It offers no purchases, subscriptions, credits or keys." | True. No plan, credit or price anywhere in the app (D8). | `src/release/__tests__/store-copy.test.ts` (BILLING) |
+| "Free, and nothing to buy … It offers no purchases, subscriptions, credits or keys." | True for what is sold: no plan, credit or price anywhere in the app (D8), and the app sells no key. It does take one: when Auto asks in a reply, the workspace's owner or admin can type the workspace's own key for a model provider into Auto's key card (PRD-287 US-407). The key goes once to the person's own Automatos server (`POST /api/keys`) over the app's normal connection and is held in the card's memory only until that answers: it is not stored on the phone, not logged and not put in a message. If "or keys" could read as "you cannot enter a key", reword it. | `store-copy.test.ts` (BILLING); `src/model-keys/__tests__/card.test.ts` (the key in no state after the save) |
 | "You cannot create an account in the app." | True. The app only signs in, with no pointer to making an account (D64). | `store-copy.test.ts` (SIGNUP) |
 | "A notification about an agent's question can show the question and its answer options." | The text, yes. The options are answered in the app: the notification's buttons are "Reply…" (a typed answer) and "Open". | `src/push/__tests__/platform.test.ts`; "Notifications" above |
 | "Answering from a notification needs an unlocked phone. Approving work opens the app first." | True. "Reply…" requires an unlocked phone, and every action opens the app. | as above |

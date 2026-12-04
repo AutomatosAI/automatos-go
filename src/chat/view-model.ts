@@ -14,8 +14,9 @@
 // row where the caller says briefs are drawn (discovery lists `brief`): the layouts then draw the
 // brief card in place of the answer, which stays the row's text for everything else (Report this,
 // HUD's transcript, an older server). Where the caller says suggestions are drawn, a suggestion's
-// post is a 'suggestion' row carrying its Auto row (suggestion-row.ts). The components only draw
-// these rows.
+// post is a 'suggestion' row carrying its Auto row (suggestion-row.ts). A saved reply's model_key@1
+// parts (PRD-287 US-407) are key cards after its other cards (src/model-keys/rows.ts), in every
+// layout that draws a reply's cards. The components only draw these rows.
 
 import { ApiError } from '../api/errors';
 import { boundedRetryAfterSeconds } from '../api/retry-after';
@@ -34,6 +35,7 @@ import { joinLabel } from '../ui/paint';
 import { errorCopy } from '../ui/variants';
 import { briefOf } from '../brief/model';
 import type { Brief } from '../brief/schema';
+import { keyCardRows } from '../model-keys/rows';
 import { placedCards, type CardRow, type PlacedCards, type TicketRow } from './cards/view';
 import { ticketRows } from './cards/view-tools';
 import { canSend, shownMessages, type ThreadFailure, type ThreadState } from './controller/thread';
@@ -245,6 +247,7 @@ function storedRow(
   }
   const row = autoRow({
     ...base,
+    cards: [...cards, ...keyCardRows(message)],
     brief: options.briefs ? briefOf(message) : null,
     tickets: ticketRows(
       message.parts.flatMap((part) => (part.type === 'task_card' ? [part.card] : [])),

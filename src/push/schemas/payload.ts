@@ -22,6 +22,10 @@ const PushPayloadShape = z.object({
   workspace_id: z.string().min(1),
   notification_id: Signed,
   grant_id: Signed,
+  /**
+   * question | task | social_post | chat | approval_grant | mission | model_key | model, or any other
+   * string (links/targets.ts opens what it knows and the inbox for the rest).
+   */
   link_type: Signed,
   link_id: Signed,
   ticket_number: Signed,

@@ -20,6 +20,9 @@
 //   An approval (PRD-268 US-G08, src/approvals/use-hud-approval.tsx): HUD draws no thread cards, so
 // a card waiting with an ApprovalView opens its answer sheet by itself, once; closed unanswered,
 // '◆ WAITING FOR YOU · OPEN' under the state chip opens it again.
+//   A key card (PRD-287 US-407, src/model-keys/HudKeyCard.tsx): when Auto's newest reply asks for a
+// provider's key, '◆ OPENAI KEY · OPEN' under the state chip opens the card in a Sheet; an approval
+// waiting takes that place first.
 //   Report this (D15, P001R-AF-1): a long-press or the accessible action on Auto's saved reply in the
 // transcript opens the foundation's one ReportSheet (A2's useMessageReport), mounted once beside
 // TYPE's Sheet, never inside it.
@@ -37,6 +40,7 @@ import { DiscussionBar } from '../../chat/discussion/DiscussionBar';
 import { HomeMenu } from '../../chat/home/HomeMenu';
 import { useHudApproval } from '../../approvals/use-hud-approval';
 import { menuHere } from '../../chat/home/menu';
+import { useHudKeyCard } from '../../model-keys/HudKeyCard';
 import { useHomeMenu } from '../../chat/home/use-home-menu';
 import { useMessageReport } from '../../chat/report/use-message-report';
 import type { ChatFile } from '../../chat/request';
@@ -76,6 +80,7 @@ export function HudHome({ chatId, ticketId = null }: HudHomeProps) {
   const { state, stop } = home.thread;
   const menu = useHomeMenu(menuHere(state, ticketId));
   const approval = useHudApproval(state, home.thread.settleCard);
+  const keyCard = useHudKeyCard(state);
   const turn = useMemo(() => hudTurn(state), [state]);
   const voice = useHudHomeVoice(home, turn);
   const { report, sheet } = useMessageReport();
@@ -105,7 +110,7 @@ export function HudHome({ chatId, ticketId = null }: HudHomeProps) {
         next={<HudNext />}
         onMenu={menu.open}
         levels={voice.levels}
-        underChip={approval.line}
+        underChip={approval.line ?? keyCard.line}
         quickAsk={{
           ...voice.core,
           line: <VoiceLine line={voice.line} onAction={voice.lineAction} />,

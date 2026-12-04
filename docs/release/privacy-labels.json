@@ -255,7 +255,7 @@
       "linked": true,
       "tracking": false,
       "purposes": ["AppFunctionality"],
-      "source": "Messages to Auto, files attached from Files, answers to agents' questions (in the app and from a notification), approvals, ticket and social-post verdicts with their notes, a thumbs up or down on the day's brief; Auto Live transcripts once it ships.",
+      "source": "Messages to Auto, files attached from Files, answers to agents' questions (in the app and from a notification), approvals, ticket and social-post verdicts with their notes, a thumbs up or down on the day's brief, a model provider's key an owner or admin types into Auto's key card (sent once to the person's own Automatos server over the app's normal connection; not stored on the phone and not logged); Auto Live transcripts once it ships.",
       "evidence": [
         "src/chat/request.ts",
         "src/chat/attachments/pickers.ts",

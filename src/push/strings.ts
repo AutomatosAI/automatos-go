@@ -273,6 +273,8 @@ export const PUSH_TAPS_COPY = Object.freeze({
     social_post: 'Social post',
     approval_grant: 'Approval',
     mission: 'Mission plan',
+    model_key: 'Model key',
+    model: 'Model',
     other: 'Other link',
   } as Readonly<Record<string, string>>),
   noLink: 'No link',
