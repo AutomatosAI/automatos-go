@@ -13,6 +13,9 @@
 // name it reads given twice, or a value longer than PARAM_VALUE_MAX_LENGTH refuses the whole link;
 // any other name is ignored, since the route is rebuilt from the names the table reads. Every id
 // is held to isUsableId (routes.ts) exactly as it came: a padded one is refused, never trimmed.
+// Command Center links come in two forms that open the same screen: the old `?tab=<section>` (kept
+// in stored rows forever) and the web's own addresses `/command-center/<section>` (core PRD-292),
+// whose section is taken as written and whose query may not name `tab`.
 // Parsed by hand, not with URL: React Native's URL is a partial polyfill.
 
 import { withoutTrailingSlash } from '../api/url';
@@ -159,10 +162,49 @@ function boardRoute(query: Query): string {
   return questionId ? routes.cc.questions : routes.cc.board;
 }
 
-function commandCentreRoute({ query }: ReadLink): string | null {
-  const tab = query.get('tab') || 'summary';
+/** A tab's route (the same table for `?tab=<tab>` and `/command-center/<tab>`); null: no screen. */
+function tabRoute(tab: string, query: Query): string | null {
   if (BOARD_TABS.has(tab)) return boardRoute(query);
   return TAB_ROUTES.get(tab) ?? null;
+}
+
+function commandCentreRoute({ query }: ReadLink): string | null {
+  return tabRoute(query.get('tab') || 'summary', query);
+}
+
+const COMMAND_CENTRE_PATH = '/command-center';
+const COMMAND_CENTRE_SECTION_NAMES: readonly string[] = ['task_id', 'question'];
+
+/**
+ * The section of a /command-center/<section> link (the web's own addresses for its tabs, core
+ * PRD-292): the one segment after the path, as written (never decoded, so an encoded slash or
+ * '%62oard' is no section), or null when the path is not that form. A path with a second segment
+ * has a section with a slash in it, which no tab is, so it is the unknown tab's answer.
+ */
+function commandCentreSection(path: string): string | null {
+  const prefix = `${COMMAND_CENTRE_PATH}/`;
+  return path.startsWith(prefix) ? path.slice(prefix.length) : null;
+}
+
+/**
+ * /command-center/<section>[?task_id=<row id>[&question=<grant id>]]: the screen `?tab=<section>`
+ * opens, by the same limits (readQuery's). Its query may not carry `tab` at all (the stricter of
+ * ignoring it and refusing the link: two sections in one link is how two readers disagree), and a
+ * section longer than PARAM_VALUE_MAX_LENGTH is refused as a `tab` value that long is.
+ */
+function sectionAnswer(link: SplitLink, section: string, from: From): Answer {
+  const entry = LINKS.get(COMMAND_CENTRE_PATH);
+  if (entry === undefined || !entry.from.includes(from)) return 'unmapped';
+  if (section.length > PARAM_VALUE_MAX_LENGTH) return 'refused';
+  const query = readQuery(link.search, COMMAND_CENTRE_SECTION_NAMES);
+  if (query === null || namesTab(link.search)) return 'refused';
+  const route = tabRoute(section, query);
+  return route === null ? 'unmapped' : { route };
+}
+
+/** Whether the query names `tab` (written or escaped), even with a value that cannot be decoded. */
+function namesTab(search: string): boolean {
+  return search !== '' && search.split('&').some((part) => pairOf(part).name === 'tab');
 }
 
 /** /deliverables?deliverable=<id> (DELIVERABLE_PARAM), or the gallery. */
@@ -210,6 +252,8 @@ const LINKS: ReadonlyMap<string, Entry> = new Map<string, Entry>([
 ]);
 
 function routeFor(link: SplitLink, from: From): Answer {
+  const section = commandCentreSection(link.path);
+  if (section !== null) return sectionAnswer(link, section, from);
   const entry = LINKS.get(link.path);
   if (entry === undefined || !entry.from.includes(from)) return 'unmapped';
   const query = readQuery(link.search, entry.reads);

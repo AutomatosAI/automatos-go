@@ -80,6 +80,61 @@ describe('appPathForSystemLink: a web link opens the screen it means', () => {
   });
 });
 
+describe('appPathForSystemLink: /command-center/<section> opens what ?tab=<section> opens', () => {
+  it('opens the same screen as the tab form, from https, automatos:// or a path', () => {
+    const pairs: readonly (readonly [string, string, string])[] = [
+      ['/command-center/board', '/command-center?tab=board', routes.cc.board],
+      ['/command-center/summary', '/command-center?tab=summary', routes.cc.board],
+      ['/command-center/questions', '/command-center?tab=questions', routes.cc.questions],
+      ['/command-center/calendar', '/command-center?tab=calendar', routes.cc.calendar],
+      [
+        '/command-center/board?task_id=419',
+        '/command-center?tab=board&task_id=419',
+        routes.cc.ticket(419),
+      ],
+      [
+        '/command-center/board?task_id=419&question=g-9',
+        '/command-center?tab=board&task_id=419&question=g-9',
+        routes.cc.ticket(419, 'g-9'),
+      ],
+    ];
+    for (const [section, tab, route] of pairs) {
+      for (const prefix of [WEB, 'automatos://', '']) {
+        const join = (path: string) => `${prefix}${prefix === 'automatos://' ? path.slice(1) : path}`;
+        expect(open(join(section))).toBe(route);
+        expect(open(join(tab))).toBe(route);
+      }
+    }
+  });
+
+  it('opens Lost for the sections the phone has no screen for, as the tab form does', () => {
+    for (const section of ['activity', 'feed', 'history', 'watchlist', 'governance', 'unknown']) {
+      expect(open(`${WEB}/command-center/${section}`)).toBe(routes.lost);
+      expect(open(`${WEB}/command-center?tab=${section}`)).toBe(routes.lost);
+    }
+  });
+
+  it('opens Lost for a hostile section or query', () => {
+    for (const link of [
+      `${WEB}/command-center/..`,
+      `${WEB}/command-center/board/x`,
+      `${WEB}/command-center/board%2Fx`,
+      `${WEB}/command-center/bo%61rd`,
+      `${WEB}/command-center/board?tab=calendar`,
+      `${WEB}/command-center/board?task_id=1&task_id=2`,
+      `automatos://command-center/${'a'.repeat(LINK_MAX_LENGTH)}`,
+    ]) {
+      expect(open(link)).toBe(routes.lost);
+    }
+  });
+
+  it('opens the Board for a task id that is no row id, as the tab form does', () => {
+    for (const id of ['abc', '%20419', '%230419']) {
+      expect(open(`${WEB}/command-center/board?task_id=${id}`)).toBe(routes.cc.board);
+    }
+  });
+});
+
 describe('appPathForSystemLink: the pairing link opens its screen once it reads as one', () => {
   it('opens the pairing screen with the server and the code, from https, automatos:// or a path', () => {
     for (const link of [

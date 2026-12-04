@@ -71,6 +71,69 @@ describe('appRouteForWebLink: the web links the phone has screens for', () => {
   });
 });
 
+describe('appRouteForWebLink: /command-center/<section> opens what ?tab=<section> opens', () => {
+  it('opens the Board, Questions and Calendar sections, and Summary on the Board', () => {
+    expect(open('/command-center/board')).toEqual({ app: routes.cc.board });
+    expect(open('/command-center/summary')).toEqual({ app: routes.cc.board });
+    expect(open('/command-center/questions')).toEqual({ app: routes.cc.questions });
+    expect(open('/command-center/calendar')).toEqual({ app: routes.cc.calendar });
+    expect(open('/command-center/calendar/#today')).toEqual({ app: routes.cc.calendar });
+  });
+
+  it('opens a ticket, and the question it opens at, by the same ids as the tab form', () => {
+    expect(open('/command-center/board?task_id=42')).toEqual({ app: routes.cc.ticket(42) });
+    expect(open('/command-center/board?task_id=42&question=g-9')).toEqual({
+      app: routes.cc.ticket(42, 'g-9'),
+    });
+    expect(open('/command-center/board?question=g-9')).toEqual({ app: routes.cc.questions });
+    expect(open('/command-center/board?task_id=42&runtime=1')).toEqual({
+      app: routes.cc.ticket(42),
+    });
+  });
+
+  it('keeps the tab form opening what it opened', () => {
+    expect(open('/command-center?tab=board&task_id=42&question=g-9')).toEqual({
+      app: routes.cc.ticket(42, 'g-9'),
+    });
+    expect(open('/command-center?tab=questions')).toEqual({ app: routes.cc.questions });
+    expect(open('/command-center?tab=calendar')).toEqual({ app: routes.cc.calendar });
+  });
+
+  it('opens the Board for a task id that is no row id, as the tab form does', () => {
+    for (const id of ['%230419', 'abc', '%20419', '']) {
+      expect(open(`/command-center/board?task_id=${id}`)).toEqual(
+        open(`/command-center?tab=board&task_id=${id}`),
+      );
+      expect(open(`/command-center/board?task_id=${id}`)).toEqual({ app: routes.cc.board });
+    }
+  });
+
+  it('refuses a link whose query names tab: two sections in one link', () => {
+    for (const link of [
+      '/command-center/board?tab=calendar',
+      '/command-center/board?task_id=42&tab=board',
+      '/command-center/calendar?ta%62=board',
+      '/command-center/board?tab=%E0%A4%A',
+    ]) {
+      expect(open(link)).toBeNull();
+    }
+  });
+
+  it('opens Studio for a section that is no tab: a second segment, dots, an encoded slash', () => {
+    for (const section of ['board/x', '..', '.', 'board%2Fx', 'bo%61rd', 'Board', 'board%00']) {
+      expect(open(`/command-center/${section}`)).toEqual({
+        external: `${WEB}/command-center/${section}`,
+      });
+    }
+    expect(open('/command-center//board')).toEqual({ external: `${WEB}/command-center//board` });
+  });
+
+  it('refuses a repeated task_id, as the tab form does', () => {
+    expect(open('/command-center/board?task_id=1&task_id=2')).toBeNull();
+    expect(open('/command-center?tab=board&task_id=1&task_id=2')).toBeNull();
+  });
+});
+
 describe('appRouteForWebLink: everything else opens Studio in the system browser', () => {
   it('sends an agent link to EXPO_PUBLIC_WEB_URL + the path, query and all', () => {
     expect(open('/agents?agent=a-1&panel=reports')).toEqual({
@@ -83,6 +146,17 @@ describe('appRouteForWebLink: everything else opens Studio in the system browser
     for (const tab of ['activity', 'watchlist', 'governance', 'unknown']) {
       expect(open(`/command-center?tab=${tab}`)).toEqual({
         external: `${WEB}/command-center?tab=${tab}`,
+      });
+    }
+  });
+
+  it('sends the section addresses the phone has no screen for to Studio, as the tab form goes', () => {
+    for (const section of ['activity', 'feed', 'history', 'watchlist', 'governance', 'unknown']) {
+      expect(open(`/command-center/${section}`)).toEqual({
+        external: `${WEB}/command-center/${section}`,
+      });
+      expect(open(`/command-center?tab=${section}`)).toEqual({
+        external: `${WEB}/command-center?tab=${section}`,
       });
     }
   });
