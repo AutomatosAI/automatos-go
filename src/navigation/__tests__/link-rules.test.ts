@@ -142,6 +142,44 @@ describe('an id is taken exactly as it came', () => {
   });
 });
 
+describe('/command-center/<section> is held to the same limits as ?tab=<section>', () => {
+  it('reads a section of PARAM_VALUE_MAX_LENGTH at the most: Studio at the cap, nothing one over', () => {
+    const section = (length: number) => `/command-center/${'a'.repeat(length)}`;
+    expect(appRouteForWebLink(section(PARAM_VALUE_MAX_LENGTH), WEB)).toEqual({
+      external: `${WEB}${section(PARAM_VALUE_MAX_LENGTH)}`,
+    });
+    expect(appRouteForWebLink(section(PARAM_VALUE_MAX_LENGTH + 1), WEB)).toBeNull();
+    expect(open(`${WEB}${section(PARAM_VALUE_MAX_LENGTH)}`)).toBe(routes.lost);
+    expect(open(`${WEB}${section(PARAM_VALUE_MAX_LENGTH + 1)}`)).toBe(routes.lost);
+  });
+
+  it('refuses more than the query pairs cap, a repeated task_id or question, and any tab', () => {
+    const extra = Array.from({ length: QUERY_PAIRS_MAX }, (_, at) => `x${at}=1`).join('&');
+    for (const link of [
+      `${WEB}/command-center/board?task_id=1&${extra}`,
+      `${WEB}/command-center/board?task_id=1&task_id=2`,
+      `${WEB}/command-center/board?task_id=1&tas%6B_id=2`,
+      `${WEB}/command-center/board?question=a&question=b`,
+      `${WEB}/command-center/board?tab=board`,
+      `${WEB}/command-center/board?tab=board&tab=board`,
+    ]) {
+      expect(open(link)).toBe(routes.lost);
+    }
+    expect(appRouteForWebLink('/command-center/board?task_id=1&task_id=2', WEB)).toBeNull();
+    expect(appRouteForWebLink('/command-center/board?tab=board', WEB)).toBeNull();
+  });
+
+  it('takes a task id exactly as it came: padded, non-numeric or double-encoded opens the Board', () => {
+    for (const id of ['%20419', '419%20', 'abc', '4%2F1', '4%252F1']) {
+      expect(open(`${WEB}/command-center/board?task_id=${id}`)).toBe(routes.cc.board);
+      expect(open(`${WEB}/command-center?tab=board&task_id=${id}`)).toBe(routes.cc.board);
+    }
+    expect(open(`${WEB}/command-center/board?task_id=419&question=%09g-9`)).toBe(
+      routes.cc.ticket(419),
+    );
+  });
+});
+
 describe("Expo Go's addresses open Lost in a release build", () => {
   it('opens Lost for exp://, exps:// and the /--/ form in any scheme or path', () => {
     for (const link of [
