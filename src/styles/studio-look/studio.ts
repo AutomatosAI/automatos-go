@@ -8,7 +8,8 @@
 //   radii    tokens/studio-look.ts studioLookRadii (radius / 8 times each step)
 //   edge     the look's border width (Studio's hairline is 1)
 //   shadows  tokens/studio-look.ts studioLookShadows, in the tone's text colour for 'offset'
-//   type     Studio's faces swapped for the look's families (fonts.ts, type.ts)
+//   type     Studio's faces swapped for the look's families (fonts.ts, type.ts); a runtime-loaded
+//            family (JetBrains Mono) only once it has loaded, Studio's own face until then
 //   controls tokens/studio-look.ts studioLookControls (the density's multiplier)
 //   motion   'reduced' and 'off' still Studio's loops (resolve.ts motionOf); the OS wins over 'full'
 
@@ -24,7 +25,15 @@ import {
 import { threadPaint } from '../tokens/thread';
 import type { ColourScheme, Tokens } from '../tokens/types';
 import { styleType, type StyleType } from '../typeface/scale';
-import { faceSwap, isStudioOwnFamilies, lookFamilies, type FaceSwap } from './fonts';
+import {
+  NONE_LOADED,
+  faceSwap,
+  isStudioOwnFamilies,
+  lookFamilies,
+  runtimeFamiliesOf,
+  type FaceSwap,
+  type LoadedFamilies,
+} from './fonts';
 import type { StudioLookPaint } from './paint';
 import { swappedStyleType, swappedTypeScale } from './type';
 
@@ -37,22 +46,44 @@ export type StudioLookParts = {
   readonly edgeWidth: number;
 };
 
-const swaps = new WeakMap<StudioLookPaint, FaceSwap | null>();
-
-/** The look's face swap, or null when its fonts are Studio's own; once per look. */
-function swapOf(look: StudioLookPaint): FaceSwap | null {
-  if (swaps.has(look)) return swaps.get(look) ?? null;
-  const families = lookFamilies(look.fonts);
-  const swap = isStudioOwnFamilies(families) ? null : faceSwap(families);
-  swaps.set(look, swap);
-  return swap;
+/** Which of the runtime families the look names have loaded: what its faces depend on. */
+function loadedKey(look: StudioLookPaint, loaded: LoadedFamilies): string {
+  return runtimeFamiliesOf(look.fonts)
+    .filter((family) => loaded.has(family))
+    .join('|');
 }
 
-function lookTokens(look: StudioLookPaint, scheme: ColourScheme, radii: StyleRadii): Tokens {
+/** Once per look and key: the same value back while neither changes. */
+function oncePerLook<V>() {
+  const kept = new WeakMap<StudioLookPaint, ReadonlyMap<string, V>>();
+  return (look: StudioLookPaint, key: string, build: () => V): V => {
+    const known = kept.get(look) ?? new Map<string, V>();
+    if (known.has(key)) return known.get(key) as V;
+    const value = build();
+    kept.set(look, new Map(known).set(key, value));
+    return value;
+  };
+}
+
+const swaps = oncePerLook<FaceSwap | null>();
+
+/** The look's face swap, or null when its fonts paint as Studio's own; once per look and key. */
+function swapOf(look: StudioLookPaint, loaded: LoadedFamilies): FaceSwap | null {
+  return swaps(look, loadedKey(look, loaded), () => {
+    const families = lookFamilies(look.fonts, loaded);
+    return isStudioOwnFamilies(families) ? null : faceSwap(families);
+  });
+}
+
+function lookTokens(
+  look: StudioLookPaint,
+  scheme: ColourScheme,
+  radii: StyleRadii,
+  swap: FaceSwap | null,
+): Tokens {
   const own = studioTokens(scheme);
   const colours = look.colours ? look.colours[scheme] : own.colours;
   const shadows = studioLookShadows(look.shadow, colours.foreground);
-  const swap = swapOf(look);
   const unchanged =
     colours === own.colours && radii === STYLE_RADII.studio && shadows === STUDIO_SHADOWS;
   if (unchanged && !swap) return own;
@@ -66,12 +97,16 @@ function lookTokens(look: StudioLookPaint, scheme: ColourScheme, radii: StyleRad
   });
 }
 
-function build(look: StudioLookPaint, scheme: ColourScheme): StudioLookParts {
+function build(
+  look: StudioLookPaint,
+  scheme: ColourScheme,
+  loaded: LoadedFamilies,
+): StudioLookParts {
   const radii = studioLookRadii(look.radius);
-  const swap = swapOf(look);
+  const swap = swapOf(look, loaded);
   const type = styleType({ layout: 'studio' });
   return Object.freeze({
-    tokens: lookTokens(look, scheme, radii),
+    tokens: lookTokens(look, scheme, radii, swap),
     radii,
     type: swap ? swappedStyleType(type, swap) : type,
     controls: studioLookControls(look.density),
@@ -79,16 +114,19 @@ function build(look: StudioLookPaint, scheme: ColourScheme): StudioLookParts {
   });
 }
 
-const built = new WeakMap<StudioLookPaint, Partial<Record<ColourScheme, StudioLookParts>>>();
+const built = oncePerLook<StudioLookParts>();
 
-/** Studio's parts in this look and tone: the same object back while the look is the same. */
-export function studioLookParts(look: StudioLookPaint, scheme: ColourScheme): StudioLookParts {
-  const sets = built.get(look) ?? {};
-  const found = sets[scheme];
-  if (found) return found;
-  const parts = build(look, scheme);
-  built.set(look, { ...sets, [scheme]: parts });
-  return parts;
+/**
+ * Studio's parts in this look and tone, given the runtime families loaded: the same object back
+ * while the look, the tone and the loaded families it names are the same.
+ */
+export function studioLookParts(
+  look: StudioLookPaint,
+  scheme: ColourScheme,
+  loaded: LoadedFamilies = NONE_LOADED,
+): StudioLookParts {
+  const key = `${scheme}|${loadedKey(look, loaded)}`;
+  return built(look, key, () => build(look, scheme, loaded));
 }
 
 /** Studio's own parts (no look): what the phone paints for plain Studio. */

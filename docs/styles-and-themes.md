@@ -18,19 +18,19 @@ State on 31 Oct 2026. All five styles are on `main`: Studio, Play and HUD (A5, #
 
 ## Status
 
-| Part | Status |
-|---|---|
-| Studio style, Light/Dark following the iPhone, the AI label | On `main` |
-| Style registry, the flip, Studio's Light / Dark / System control, the Style and look screen (`/settings/style`) | On `main` (A5) |
-| Same as Studio, installed themes with a `mobile` block | On `main` (A5) |
-| Play: tokens, glow, the Companion home, Conversations, Shelf, "Make it yours" (`/settings/look/play`) | On `main` (A5) |
-| HUD: tokens, grid, glow, the voice-first core as home, the Looks drawer (`/settings/look/hud`) | On `main` (A5) |
-| Play and HUD looks kept in step with the web; `StyleSync` mounted once in the signed-in shell | On `main` (A5) |
-| Auto the mascot (clips, stills, ring) | On `main` (A5) |
-| The Command Centre, sheets, settings, the edge screens and the voice screen dressed per style | On `main` (A5, A6) |
-| Arcade: the fourth style, its looks and Options (`/settings/look/arcade`), Press Start 2P and Pixelify Sans, Auto as a pixel sprite, the handheld home with its party, Quests and Inventory, the shared screens in its dress | On `main` (A8, #35) |
-| Candy: the fifth style, its looks and Make it sweet (`/settings/look/candy`), Outfit and Nunito, Auto drawn with Skia, the home's Today, Chat, Shelf and Team behind the floating tab bar, the shared screens in its dress, PRD-268's brief, suggestions and approval line | On `main` (A9, #40) |
-| Studio's own look (automatos-ai PRD-301 US-402): colours, fonts, corners, edge, shadows, density and motion painted over Studio, gated on `studio_look`; JetBrains Mono bundled | This branch; the route is core's PRD-301 US-401 |
+| Part                                                                                                                                                                                                                                                                       | Status                                          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Studio style, Light/Dark following the iPhone, the AI label                                                                                                                                                                                                                | On `main`                                       |
+| Style registry, the flip, Studio's Light / Dark / System control, the Style and look screen (`/settings/style`)                                                                                                                                                            | On `main` (A5)                                  |
+| Same as Studio, installed themes with a `mobile` block                                                                                                                                                                                                                     | On `main` (A5)                                  |
+| Play: tokens, glow, the Companion home, Conversations, Shelf, "Make it yours" (`/settings/look/play`)                                                                                                                                                                      | On `main` (A5)                                  |
+| HUD: tokens, grid, glow, the voice-first core as home, the Looks drawer (`/settings/look/hud`)                                                                                                                                                                             | On `main` (A5)                                  |
+| Play and HUD looks kept in step with the web; `StyleSync` mounted once in the signed-in shell                                                                                                                                                                              | On `main` (A5)                                  |
+| Auto the mascot (clips, stills, ring)                                                                                                                                                                                                                                      | On `main` (A5)                                  |
+| The Command Centre, sheets, settings, the edge screens and the voice screen dressed per style                                                                                                                                                                              | On `main` (A5, A6)                              |
+| Arcade: the fourth style, its looks and Options (`/settings/look/arcade`), Press Start 2P and Pixelify Sans, Auto as a pixel sprite, the handheld home with its party, Quests and Inventory, the shared screens in its dress                                               | On `main` (A8, #35)                             |
+| Candy: the fifth style, its looks and Make it sweet (`/settings/look/candy`), Outfit and Nunito, Auto drawn with Skia, the home's Today, Chat, Shelf and Team behind the floating tab bar, the shared screens in its dress, PRD-268's brief, suggestions and approval line | On `main` (A9, #40)                             |
+| Studio's own look (automatos-ai PRD-301 US-402): colours, fonts, corners, edge, shadows, density and motion painted over Studio, gated on `studio_look`; JetBrains Mono bundled, loaded at runtime                                                                         | This branch; the route is core's PRD-301 US-401 |
 
 The kits are `scripts/ralph/prd-001-styles.json` (A5), `scripts/ralph/prd-001-arcade.json` (A8)
 and `scripts/ralph/prd-001-candy.json` (A9); each story's `passes` is the truth.
@@ -47,13 +47,13 @@ Every home talks to the same Auto over A2's one thread (`src/chat/controller`). 
 style's layout picks the home ([src/styles/homes/layout.ts](../src/styles/homes/layout.ts),
 `homeFor`; [StyleHome.tsx](../src/styles/homes/StyleHome.tsx)):
 
-| Layout | What it draws |
-|---|---|
-| **Studio** | A2's home as built: the brand header with the Command Centre button and avatar, the needs strip, the thread with its cards, the composer |
-| **Play** | The Companion chat (Ember 01-02): the chat's title, "Shelf +N" and the needs line, Auto's row with his state, the thread, Play's message box; Conversations and the Shelf of Deliverables behind it |
-| **HUD** | The voice-first core: the ring core with Auto and the state chip, the YOU / AUTO transcript, the waveform, TYPE · HOLD TO TALK · STOP, COMMAND and LOOK; HIDE AUTO beside the chip folds the core away for more room for the transcript, SHOW AUTO brings it back |
+| Layout     | What it draws                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Studio** | A2's home as built: the brand header with the Command Centre button and avatar, the needs strip, the thread with its cards, the composer                                                                                                                                                                                                                                                                                                                                                     |
+| **Play**   | The Companion chat (Ember 01-02): the chat's title, "Shelf +N" and the needs line, Auto's row with his state, the thread, Play's message box; Conversations and the Shelf of Deliverables behind it                                                                                                                                                                                                                                                                                          |
+| **HUD**    | The voice-first core: the ring core with Auto and the state chip, the YOU / AUTO transcript, the waveform, TYPE · HOLD TO TALK · STOP, COMMAND and LOOK; HIDE AUTO beside the chip folds the core away for more room for the transcript, SHOW AUTO brings it back                                                                                                                                                                                                                            |
 | **Arcade** | The handheld: the status bar (Auto's mark, the counters, the pause control), the party strip (your agents, each with its state word), and a screen the D-pad switches: ◀ Chat (the story window over the thread, then the dialogue window with Auto's portrait and his reply typing out), ▲ Quests (the overworld map, the Board's tickets as quests) and ▶ Inventory (the item grid with tabs, the Deliverables as items); ▼ Menu opens the header menu; hold to talk in the round surround |
-| **Candy** | Four views switched in place: Today (the greeting, Auto, the orb with the needs-you number, the stat cards, Needs you), Chat (Auto's stage with his state pill and the pause control, the thread with the AI label first, the message box with hold to talk), Shelf (the Deliverables as candy tiles under type chips) and Team (the chat's agents and their states). Today, Shelf and Team sit behind the floating tab bar with hold to talk raised in its centre; Auto is drawn with Skia |
+| **Candy**  | Four views switched in place: Today (the greeting, Auto, the orb with the needs-you number, the stat cards, Needs you), Chat (Auto's stage with his state pill and the pause control, the thread with the AI label first, the message box with hold to talk), Shelf (the Deliverables as candy tiles under type chips) and Team (the chat's agents and their states). Today, Shelf and Team sit behind the floating tab bar with hold to talk raised in its centre; Auto is drawn with Skia  |
 
 An installed theme paints the Studio layout, so it has Studio's home. The Command Centre, sheets,
 settings, the edge screens (First open, Not running, Something went wrong, Lost) and the voice
@@ -125,12 +125,12 @@ the accent. The dress's `glyphPaint` is `'state-role'`, through `src/ui/state-to
 - Arcade's role tokens (`src/styles/tokens/arcade.ts` `ARCADE_ROLES`) follow the status bar's
   colours:
 
-  | State | Role | Arcade colour |
-  |---|---|---|
-  | Needs you | warning | `qs`, the ! counter's quest yellow |
-  | Working | running | `mp`, QUEST's mana blue |
-  | Ready, done | success | `tx`, the plain text: the ✓ and the word carry them |
-  | Failed | destructive | `hp`, HP red |
+  | State                    | Role        | Arcade colour                                                |
+  | ------------------------ | ----------- | ------------------------------------------------------------ |
+  | Needs you                | warning     | `qs`, the ! counter's quest yellow                           |
+  | Working                  | running     | `mp`, QUEST's mana blue                                      |
+  | Ready, done              | success     | `tx`, the plain text: the ✓ and the word carry them          |
+  | Failed                   | destructive | `hp`, HP red                                                 |
   | Needs setup, not checked | info, muted | `tx2`, the secondary text: the glyph and the word carry them |
 
 - The success text tone (olive) is the plain text too, and the live dot is mana blue.
@@ -217,15 +217,15 @@ the other layouts; each one with a capability shows only where discovery lists i
 (`3920359d5350960471aca1b7111f6243be537cc0`, Candy 1.0.1), and the kit's theme CLI README names Go's
 commit back. What comes from the kit, and what holds it there:
 
-| Here | From the kit's `themes/candy` | Held by |
-|---|---|---|
-| `src/styles/tokens/candy-catalogue.ts` | `src/looks/catalogue.ts`: every colour | its header's sha256 |
-| `src/styles/candy/look-schema.ts` | `looks/schema.json`, the three presets, `src/looks/spec.ts` | its header's sha256s; `look-schema.test.ts` |
-| `src/styles/candy/auto/auto-geometry.ts`, `auto-path.ts`, `state-words.ts` | `src/art/`: Auto's shapes, paints and state words | their headers; `auto-geometry.test.ts` against `__tests__/kit-auto.ts`, the kit's own code's output per state |
-| `src/styles/candy/sets.ts`, `when.ts` | `src/ui/sets.ts`, `src/ui/when.ts` | their headers; `sets.test.ts`, `when.test.ts` |
-| `src/styles/tokens/__tests__/candy-prepaint.ts` | `boot/prepaint.json`, copied for the tests | `candy.test.ts` and `candy-paint.test.ts` hold the phone's tokens equal to it |
-| `src/styles/tokens/__tests__/candy.test.ts` | `design/contrast.json`'s pairs | the test measures each on every preset |
-| `assets/fonts/outfit/`, `assets/fonts/nunito/` | Outfit and Nunito, the faces the kit ships (Outfit SemiBold and Nunito Regular are its `assets/fonts/mobile/` files, byte for byte) | `src/styles/__tests__/fonts.test.ts` (each file's sha256, as `SOURCES.md` records it) |
+| Here                                                                       | From the kit's `themes/candy`                                                                                                       | Held by                                                                                                       |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `src/styles/tokens/candy-catalogue.ts`                                     | `src/looks/catalogue.ts`: every colour                                                                                              | its header's sha256                                                                                           |
+| `src/styles/candy/look-schema.ts`                                          | `looks/schema.json`, the three presets, `src/looks/spec.ts`                                                                         | its header's sha256s; `look-schema.test.ts`                                                                   |
+| `src/styles/candy/auto/auto-geometry.ts`, `auto-path.ts`, `state-words.ts` | `src/art/`: Auto's shapes, paints and state words                                                                                   | their headers; `auto-geometry.test.ts` against `__tests__/kit-auto.ts`, the kit's own code's output per state |
+| `src/styles/candy/sets.ts`, `when.ts`                                      | `src/ui/sets.ts`, `src/ui/when.ts`                                                                                                  | their headers; `sets.test.ts`, `when.test.ts`                                                                 |
+| `src/styles/tokens/__tests__/candy-prepaint.ts`                            | `boot/prepaint.json`, copied for the tests                                                                                          | `candy.test.ts` and `candy-paint.test.ts` hold the phone's tokens equal to it                                 |
+| `src/styles/tokens/__tests__/candy.test.ts`                                | `design/contrast.json`'s pairs                                                                                                      | the test measures each on every preset                                                                        |
+| `assets/fonts/outfit/`, `assets/fonts/nunito/`                             | Outfit and Nunito, the faces the kit ships (Outfit SemiBold and Nunito Regular are its `assets/fonts/mobile/` files, byte for byte) | `src/styles/__tests__/fonts.test.ts` (each file's sha256, as `SOURCES.md` records it)                         |
 
 To follow a newer kit commit: copy each file at that commit, keep only the repo's imports and
 layout, put the new commit and each source's sha256 in its header, regenerate `kit-auto.ts` from
@@ -234,13 +234,13 @@ Go commit that has it.
 
 ## The five styles in the picker
 
-| Style | Picker line | Look page |
-|---|---|---|
-| **Studio** | "Cream paper or Studio Dark", with Light / Dark / System on its card | none: the scheme is the look |
-| **Play** | "Auto and the Ember look" | **Make it yours →** (`/settings/look/play`) |
-| **HUD** | "Voice first, glow and grid" | **Looks →** (`/settings/look/hud`) |
-| **Arcade** | "Your agents as a party, Auto in the dialogue box" | **Options →** (`/settings/look/arcade`) |
-| **Candy** | "Bright, glossy and round" | **Make it sweet →** (`/settings/look/candy`) |
+| Style      | Picker line                                                          | Look page                                    |
+| ---------- | -------------------------------------------------------------------- | -------------------------------------------- |
+| **Studio** | "Cream paper or Studio Dark", with Light / Dark / System on its card | none: the scheme is the look                 |
+| **Play**   | "Auto and the Ember look"                                            | **Make it yours →** (`/settings/look/play`)  |
+| **HUD**    | "Voice first, glow and grid"                                         | **Looks →** (`/settings/look/hud`)           |
+| **Arcade** | "Your agents as a party, Auto in the dialogue box"                   | **Options →** (`/settings/look/arcade`)      |
+| **Candy**  | "Bright, glossy and round"                                           | **Make it sweet →** (`/settings/look/candy`) |
 
 Copy: [src/styles/strings.ts](../src/styles/strings.ts). Screens: `app/(app)/settings/style.tsx`
 and `app/(app)/settings/look/{play,hud,arcade,candy}.tsx`; paths in
@@ -267,14 +267,14 @@ The first row in the Studio card, just below its Light / Dark / System control
 is chosen, the phone paints what Studio shows this member, from `GET /api/themes/active`
 (`src/styles/themes/follow.ts`):
 
-| Theme active in Studio | What the phone paints |
-|---|---|
-| `automatos/play` | Play, the phone's built-in style |
-| `automatos/hud` | HUD, the phone's built-in style |
-| `automatos/arcade` | Arcade, the phone's built-in style (A8; a build from before Arcade: see below) |
-| `automatos/candy` | Candy, the phone's built-in style (A9; a build from before Candy: see below) |
-| Any other theme whose install has a `mobile` block the phone can paint | The Studio layout in that theme's colours, fonts and mascot |
-| `studio` / `classic`, no theme, a theme revoked with `disable` (`revoked` on `/active`'s answer, or `theme.revoked.level` `disable`), or no `mobile` block | Studio |
+| Theme active in Studio                                                                                                                                     | What the phone paints                                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `automatos/play`                                                                                                                                           | Play, the phone's built-in style                                               |
+| `automatos/hud`                                                                                                                                            | HUD, the phone's built-in style                                                |
+| `automatos/arcade`                                                                                                                                         | Arcade, the phone's built-in style (A8; a build from before Arcade: see below) |
+| `automatos/candy`                                                                                                                                          | Candy, the phone's built-in style (A9; a build from before Candy: see below)   |
+| Any other theme whose install has a `mobile` block the phone can paint                                                                                     | The Studio layout in that theme's colours, fonts and mascot                    |
+| `studio` / `classic`, no theme, a theme revoked with `disable` (`revoked` on `/active`'s answer, or `theme.revoked.level` `disable`), or no `mobile` block | Studio                                                                         |
 
 Only a `disable` revocation sends the phone to Studio (`src/styles/themes/follow.ts`,
 `followStudio`). A `warn` revocation still paints, as it still runs on the web (automatos-ai
@@ -363,7 +363,10 @@ fonts, shape, density and motion. The phone paints it over the built-in Studio
 - **Fonts** (`fonts.ts`): body takes the sans role, heading the serif role, code the mono role,
   each onto a family the app bundles (JetBrains Mono added for code). An id the phone does not know,
   or one in the wrong role, keeps Studio's own face for that role. Each of Studio's faces takes the
-  family's face nearest its weight.
+  family's face nearest its weight. JetBrains Mono is the one family not embedded in the native
+  build: `studio-look/use-look-fonts.ts` loads its two Metro-bundled TTFs with expo-font's
+  `loadAsync` once a kept look names it (an update, no native build), and code stays in Geist Mono
+  until it has loaded or if it fails (logged).
 - A look of Studio's own values (radius 8, border 1, shadow `soft`, `standard`, `full`, Studio's
   fonts, tokens null) paints today's Studio exactly: the same token objects.
 
@@ -454,13 +457,13 @@ Candy's own text steps is under 12 pt.
 
 `src/styles/mascot/media.ts` picks how Auto shows in each state:
 
-| Case | What plays |
-|---|---|
-| iOS, motion on, no shell tint | The HEVC-alpha clip through expo-video |
-| iOS, motion on, a tinted shell | The same clip through Skia under the shell's colour matrix |
-| Android, Reduce Motion, or no clip | The state's still image (tinted if the shell is) |
-| A theme that brings Auto | That theme's own files, untinted; a state not on the phone yet keeps the bundled Auto |
-| A theme with mascot mode `none` | No mascot |
+| Case                               | What plays                                                                            |
+| ---------------------------------- | ------------------------------------------------------------------------------------- |
+| iOS, motion on, no shell tint      | The HEVC-alpha clip through expo-video                                                |
+| iOS, motion on, a tinted shell     | The same clip through Skia under the shell's colour matrix                            |
+| Android, Reduce Motion, or no clip | The state's still image (tinted if the shell is)                                      |
+| A theme that brings Auto           | That theme's own files, untinted; a state not on the phone yet keeps the bundled Auto |
+| A theme with mascot mode `none`    | No mascot                                                                             |
 
 Arcade never shows the bundled clips (the registry's `'never'`): Auto there is the pixel sprite.
 Candy never shows them either: Auto there is drawn with Skia (see "The five layouts").
@@ -484,15 +487,15 @@ and a per-process guard lets only one instance read (`src/styles/sync/reader-gua
 
 `src/styles/routes.ts`, checked by `npm run check:routes`:
 
-| Route | What the phone reads or writes |
-|---|---|
-| `GET /api/themes/installed` | The workspace's installs: name, version, revocation |
-| `GET /api/themes/active` | What this member sees in Studio: `{choice, source, theme, revoked?}` |
-| `GET /api/themes/mobile/{install_id}` | One install as phone data (on the server since the re-pin to `8c9361687`) |
-| `GET /api/themes/files/{digest}/{path}` | A font or mascot file the answer above names |
-| `GET /api/themes/looks/{theme_id}` | This member's looks for Play, HUD, Arcade or Candy |
-| `PUT /api/themes/looks/{theme_id}` | Replaces them: `{looks, active}` |
-| `GET /api/themes/studio-look/resolved` | Studio's own look for this member (PRD-301; `pendingUpstream` until core's US-401 is at the pin) |
+| Route                                   | What the phone reads or writes                                                                   |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `GET /api/themes/installed`             | The workspace's installs: name, version, revocation                                              |
+| `GET /api/themes/active`                | What this member sees in Studio: `{choice, source, theme, revoked?}`                             |
+| `GET /api/themes/mobile/{install_id}`   | One install as phone data (on the server since the re-pin to `8c9361687`)                        |
+| `GET /api/themes/files/{digest}/{path}` | A font or mascot file the answer above names                                                     |
+| `GET /api/themes/looks/{theme_id}`      | This member's looks for Play, HUD, Arcade or Candy                                               |
+| `PUT /api/themes/looks/{theme_id}`      | Replaces them: `{looks, active}`                                                                 |
+| `GET /api/themes/studio-look/resolved`  | Studio's own look for this member (PRD-301; `pendingUpstream` until core's US-401 is at the pin) |
 
 A paired phone (self-hosted only) counts as a member of exactly the workspace it paired to
 (automatos-ai `orchestrator/services/themes/membership.py`, `PERSON_AUTH_TYPES`). automatos-ai

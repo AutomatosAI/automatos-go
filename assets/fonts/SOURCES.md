@@ -1,10 +1,14 @@
 # Font sources
 
-The thirteen families every style uses, as static TTF instances embedded by the `expo-font`
-config plugin (PRD-001 §4.6, D57, K6; Press Start 2P and Pixelify Sans for Arcade, D-ARC-4;
-Outfit and Nunito for Candy, D-CAN-4; JetBrains Mono for a Studio look's code face, automatos-ai
-PRD-301 D11). All thirteen are licensed under the SIL Open Font License 1.1; each family directory
-carries its licence file. No font is fetched at runtime.
+The thirteen families every style uses, as static TTF instances (PRD-001 §4.6, D57, K6; Press
+Start 2P and Pixelify Sans for Arcade, D-ARC-4; Outfit and Nunito for Candy, D-CAN-4; JetBrains
+Mono for a Studio look's code face, automatos-ai PRD-301 D11). Twelve are embedded by the
+`expo-font` config plugin (app.json). JetBrains Mono is not: Metro bundles it and expo-font's
+`loadAsync` registers it under its PostScript names while a Studio look names it
+(`src/styles/studio-look/use-look-fonts.ts`), so it shipped as an update with no native build
+(`load: 'runtime'` in `src/styles/fonts.ts`). All thirteen are licensed under the SIL Open Font
+License 1.1; each family directory carries its licence file. No font is fetched from a font
+service.
 
 Each file is named after its PostScript name (nameID 6): iOS finds an embedded font by its
 PostScript name and Android by its file name in `assets/fonts/`, so one `fontFamily` string
@@ -197,6 +201,7 @@ google/fonts' at `a5bd0ea8`.
 
 Downloaded unchanged from JetBrains/JetBrainsMono v2.304, so each file's sha256 equals its
 source's. A Studio look's code face (PRD-301 §4.6): 400 for running code, 700 for its bold.
+Loaded at runtime, not embedded: app.json does not list these two files.
 
 | File                        | Source (JetBrains/JetBrainsMono @ cd5227bd, v2.304)                                                                          | Command                                                                           | sha256                                                             |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------ |

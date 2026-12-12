@@ -1,6 +1,7 @@
 // A look's font ids on the phone (PRD-301 §4.6): body → the sans role, heading → the serif role,
 // code → the mono role, each onto a bundled family; an unknown id, or one in the wrong role, keeps
-// Studio's own; each of Studio's faces swapped for the nearest weight the family bundles.
+// Studio's own; each of Studio's faces swapped for the nearest weight the family bundles. JetBrains
+// Mono is loaded at runtime: until it has loaded, code keeps Studio's Geist Mono.
 
 import { describe, expect, it } from 'vitest';
 
@@ -8,25 +9,53 @@ import { FONT_FAMILIES, TYPE_FAMILIES, fontFace } from '../../fonts';
 import { STUDIO_TYPE } from '../../type';
 import { styleType } from '../../typeface/scale';
 import {
+  NONE_LOADED,
   STUDIO_LOOK_FONTS,
   STUDIO_OWN_FAMILIES,
   faceSwap,
   isStudioOwnFamilies,
   lookFamilies,
+  runtimeFacesOf,
+  runtimeFamiliesOf,
 } from '../fonts';
 import { swappedStyleType, swappedTypeScale } from '../type';
 
 const ps = (...args: Parameters<typeof fontFace>) => fontFace(...args)?.postscriptName;
+const JBM_LOADED = new Set([FONT_FAMILIES.jetbrainsMono]);
 
 describe('lookFamilies', () => {
   it('maps body, heading and code onto the bundled families', () => {
     expect(
-      lookFamilies({ body: 'nunito', heading: 'instrument-serif', code: 'jetbrains-mono' }),
+      lookFamilies(
+        { body: 'nunito', heading: 'instrument-serif', code: 'jetbrains-mono' },
+        JBM_LOADED,
+      ),
     ).toEqual({
       sans: FONT_FAMILIES.nunito,
       serif: FONT_FAMILIES.instrumentSerif,
       mono: FONT_FAMILIES.jetbrainsMono,
     });
+  });
+
+  it("keeps Studio's Geist Mono for JetBrains Mono until it has loaded", () => {
+    const fonts = { body: 'nunito', heading: 'newsreader', code: 'jetbrains-mono' };
+    expect(lookFamilies(fonts).mono).toBe(TYPE_FAMILIES.mono);
+    expect(lookFamilies(fonts, NONE_LOADED).mono).toBe(TYPE_FAMILIES.mono);
+    expect(lookFamilies(fonts, JBM_LOADED).mono).toBe(FONT_FAMILIES.jetbrainsMono);
+  });
+
+  it('names the runtime families a look needs loaded, once each, in the right role only', () => {
+    expect(
+      runtimeFamiliesOf({ body: 'geist', heading: 'newsreader', code: 'jetbrains-mono' }),
+    ).toEqual([FONT_FAMILIES.jetbrainsMono]);
+    expect(runtimeFamiliesOf({ body: 'jetbrains-mono', heading: 'x', code: 'geist-mono' })).toEqual(
+      [],
+    );
+    expect(runtimeFacesOf(FONT_FAMILIES.jetbrainsMono).map((face) => face.postscriptName)).toEqual([
+      'JetBrainsMono-Regular',
+      'JetBrainsMono-Bold',
+    ]);
+    expect(runtimeFacesOf(FONT_FAMILIES.geistMono)).toEqual([]);
   });
 
   it("falls back to Studio's own for an unknown id, per role", () => {
@@ -68,7 +97,10 @@ describe('lookFamilies', () => {
 
 describe('faceSwap', () => {
   const swap = faceSwap(
-    lookFamilies({ body: 'nunito', heading: 'instrument-serif', code: 'jetbrains-mono' }),
+    lookFamilies(
+      { body: 'nunito', heading: 'instrument-serif', code: 'jetbrains-mono' },
+      JBM_LOADED,
+    ),
   );
 
   it('takes the nearest weight the family bundles; a tie takes the lighter', () => {

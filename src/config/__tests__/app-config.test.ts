@@ -27,6 +27,7 @@ import {
   REQUIRED_KEYS,
 } from '../../release/__tests__/settings/app-config';
 import { APP_IDENTITY } from '../../release/__tests__/settings/identity';
+import { RUNTIME_FONT_FILES } from '../../styles/fonts';
 
 const { name: appName, slug, scheme, version, bundleId, links } = APP_IDENTITY;
 const ASSOCIATED_DOMAINS = [`applinks:${links.applinks}`, `webcredentials:${links.webcredentials}`];
@@ -210,9 +211,12 @@ describe('app.json plugins: every native module wired in the first build (US-002
 const FONTS_DIR = 'assets/fonts';
 
 // Every TTF under assets/fonts/<family>/, as the './'-relative path app.json uses.
+/** The TTFs the native build embeds: all under assets/fonts but fonts.ts's load: 'runtime' faces. */
 function fontFilesOnDisk(): string[] {
+  const runtime = new Set(RUNTIME_FONT_FILES);
   return readdirSync(path.join(PROJECT_ROOT, FONTS_DIR), { recursive: true, encoding: 'utf8' })
     .filter((file) => file.endsWith('.ttf'))
+    .filter((file) => !runtime.has(file.split(path.sep).join('/')))
     .map((file) => `./${FONTS_DIR}/${file.split(path.sep).join('/')}`)
     .sort();
 }
@@ -222,9 +226,18 @@ describe('app.json embeds every bundled font (US-002d, K6)', () => {
     fonts?: string[];
   };
 
-  it('the expo-font plugin lists exactly the TTFs on disk', () => {
-    expect(fontFilesOnDisk()).toHaveLength(30);
+  it('the expo-font plugin lists exactly the embedded TTFs on disk', () => {
+    expect(fontFilesOnDisk()).toHaveLength(28);
     expect([...(fonts.fonts ?? [])].sort()).toEqual(fontFilesOnDisk());
+  });
+
+  it('lists no runtime-loaded face (a new embedded font would cost a native build)', () => {
+    expect(RUNTIME_FONT_FILES).toEqual([
+      'jetbrains-mono/JetBrainsMono-Regular.ttf',
+      'jetbrains-mono/JetBrainsMono-Bold.ttf',
+    ]);
+    const listed = (fonts.fonts ?? []).map((file) => file.replace(`./${FONTS_DIR}/`, ''));
+    expect(listed.filter((file) => RUNTIME_FONT_FILES.includes(file))).toEqual([]);
   });
 
   it('lists each font once and only by its shared fonts list (same files on iOS and Android)', () => {

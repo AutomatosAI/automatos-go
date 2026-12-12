@@ -97,7 +97,8 @@ describe('what the look paints', () => {
 
   it("puts the look's faces on Studio's type; an unknown id keeps Studio's", () => {
     const fonts = { body: 'outfit', heading: 'unknown-face', code: 'jetbrains-mono' };
-    const style = resolveStyle(input(STUDIO, { studioLook: lookPaint({ fonts }) }));
+    const lookFonts = new Set([FONT_FAMILIES.jetbrainsMono]);
+    const style = resolveStyle(input(STUDIO, { studioLook: lookPaint({ fonts }), lookFonts }));
     expect(style.tokens.type.body1.fontFamily).toBe(
       fontFace(FONT_FAMILIES.outfit, 600)?.postscriptName,
     );
@@ -105,6 +106,24 @@ describe('what the look paints', () => {
     expect(style.type.mono(13, 400).fontFamily).toBe('JetBrainsMono-Regular');
     const unknown = lookPaint({ fonts: { body: 'x', heading: 'y', code: 'z' } });
     expect(resolveStyle(input(STUDIO, { studioLook: unknown })).tokens).toBe(studioTokens('light'));
+  });
+
+  it('draws code in Geist Mono until JetBrains Mono has loaded, then in JetBrains Mono', () => {
+    const look = lookPaint({
+      fonts: { body: 'geist', heading: 'newsreader', code: 'jetbrains-mono' },
+    });
+    const before = resolveStyle(input(STUDIO, { studioLook: look }));
+    expect(before.type.mono(13, 400).fontFamily).toBe('GeistMono-Regular');
+    expect(before.tokens).toBe(studioTokens('light'));
+    const after = resolveStyle(
+      input(STUDIO, { studioLook: look, lookFonts: new Set([FONT_FAMILIES.jetbrainsMono]) }),
+    );
+    expect(after.type.mono(13, 600).fontFamily).toBe('JetBrainsMono-Bold');
+    expect(after.type).not.toBe(before.type);
+    const again = resolveStyle(
+      input(STUDIO, { studioLook: look, lookFonts: new Set([FONT_FAMILIES.jetbrainsMono]) }),
+    );
+    expect(again.type).toBe(after.type);
   });
 
   it('is the same object for the same look, so memoised styles hold', () => {

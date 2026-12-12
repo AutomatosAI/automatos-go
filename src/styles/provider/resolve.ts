@@ -37,6 +37,7 @@ import type { ControlSizes } from '../controls';
 import { STYLE_CONTROLS } from '../tokens/controls';
 import { STYLE_RADII, type StyleRadii } from '../tokens/radii';
 import { STUDIO_EDGE_WIDTH } from '../tokens/studio-look';
+import type { LoadedFamilies } from '../studio-look/fonts';
 import type { StudioLookPaint } from '../studio-look/paint';
 import { studioLookParts, studioOwnParts } from '../studio-look/studio';
 import {
@@ -76,6 +77,8 @@ export type StyleInput = {
   readonly reduceMotion: boolean;
   /** Studio's own look (PRD-301), kept from the last read; null or absent: plain Studio. */
   readonly studioLook?: StudioLookPaint | null;
+  /** The runtime-loaded families (JetBrains Mono) loaded this launch; absent: none yet. */
+  readonly lookFonts?: LoadedFamilies;
 };
 
 /** Why loops are off: the phone's Reduce Motion, or HUD's look with motion 'off' or Candy's 'paused'. */
@@ -160,8 +163,12 @@ const candyRadiiOf = oncePerObject((look: CandyLook): StyleRadii => candyRadii(l
 
 type Painted = Omit<ResolvedStyle, 'choice' | 'motion'>;
 
-function studio(scheme: ColourScheme, look?: StudioLookPaint | null): Painted {
-  const parts = look ? studioLookParts(look, scheme) : studioOwnParts(scheme);
+function studio(
+  scheme: ColourScheme,
+  look?: StudioLookPaint | null,
+  loaded?: LoadedFamilies,
+): Painted {
+  const parts = look ? studioLookParts(look, scheme, loaded) : studioOwnParts(scheme);
   return { layout: 'studio', tone: scheme, ...parts, mascot: 'none' };
 }
 
@@ -253,7 +260,8 @@ function painted(input: StyleInput): Painted {
   if (choice.id === 'hud') return hud(input.hudLook);
   if (choice.id === 'arcade') return arcade(input.arcadeLook ?? ARCADE_DEFAULT_LOOK);
   if (choice.id === 'candy') return candy(input.candyLook ?? CANDY_DEFAULT_LOOK);
-  return studio(resolveScheme(input.studioScheme, input.systemScheme), input.studioLook);
+  const scheme = resolveScheme(input.studioScheme, input.systemScheme);
+  return studio(scheme, input.studioLook, input.lookFonts);
 }
 
 /** The Studio look painted now: the kept one, while the built-in Studio is the style. */

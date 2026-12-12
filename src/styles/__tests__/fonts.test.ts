@@ -8,7 +8,14 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { FONT_FACES, FONT_FAMILIES, TYPE_FAMILIES, fontFace } from '../fonts';
+import {
+  FONT_FACES,
+  FONT_FAMILIES,
+  RUNTIME_FAMILIES,
+  RUNTIME_FONT_FILES,
+  TYPE_FAMILIES,
+  fontFace,
+} from '../fonts';
 
 const FONTS_DIR = path.resolve(__dirname, '../../../assets/fonts');
 const SFNT_TRUETYPE = 0x00010000;
@@ -283,5 +290,24 @@ describe('JetBrains Mono (PRD-301 US-402)', () => {
     expect(readFileSync(path.join(FONTS_DIR, 'jetbrains-mono', 'OFL.txt'), 'utf8')).toContain(
       'SIL Open Font License, Version 1.1',
     );
+  });
+
+  it('is the one family loaded at runtime (not embedded, so no native build)', () => {
+    expect([...RUNTIME_FAMILIES]).toEqual([FONT_FAMILIES.jetbrainsMono]);
+    const runtime = faces.filter((item) => item.load === 'runtime').map((item) => item.file);
+    expect(runtime).toEqual([...RUNTIME_FONT_FILES]);
+    expect(RUNTIME_FONT_FILES).toEqual(
+      Object.keys(JETBRAINS_FILES).filter((f) => f.endsWith('.ttf')),
+    );
+  });
+
+  it('is required, file by file, by the loader Metro bundles it through', () => {
+    const loader = readFileSync(
+      path.join(__dirname, '..', 'studio-look', 'use-look-fonts.ts'),
+      'utf8',
+    );
+    for (const file of RUNTIME_FONT_FILES) {
+      expect(loader).toContain(`'${file}': require('../../../assets/fonts/${file}')`);
+    }
   });
 });

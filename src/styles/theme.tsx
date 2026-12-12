@@ -30,6 +30,7 @@ import { CrossfadeRoot, useCrossfade } from './provider/Crossfade';
 import { useReduceMotion } from './provider/reduce-motion';
 import { resolveStyle, type ResolvedStyle, type StyleInput } from './provider/resolve';
 import { appStyleSources, createStyleStore, type StyleStoreApi } from './provider/store';
+import { useLookFonts } from './studio-look/use-look-fonts';
 import { useThemeFontLoader } from './themes/fonts';
 import {
   appearanceOverride,
@@ -88,6 +89,7 @@ export function ThemeProvider({ children, storage }: ThemeProviderProps) {
   const reduceMotion = useReduceMotion();
   const crossfade = useCrossfade();
   useThemeFontLoader(styleStore);
+  const lookFonts = useLookFonts(studioLook);
 
   useEffect(() => {
     Appearance.setColorScheme(appearanceOverride(choice));
@@ -114,6 +116,7 @@ export function ThemeProvider({ children, storage }: ThemeProviderProps) {
       themeFonts,
       reduceMotion,
       studioLook,
+      lookFonts,
     }),
     [
       styleChoice,
@@ -127,6 +130,7 @@ export function ThemeProvider({ children, storage }: ThemeProviderProps) {
       themeFonts,
       reduceMotion,
       studioLook,
+      lookFonts,
     ],
   );
   const style = useMemo(() => resolveStyle(input), [input]);
