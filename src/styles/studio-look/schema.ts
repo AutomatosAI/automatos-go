@@ -1,8 +1,8 @@
 // Studio's own look as the phone reads it (automatos-ai PRD-301 §4.1, §4.9): GET
 // /api/themes/studio-look/resolved, core's ResolvedStudioLook (frontend/lib/studio-look/contract.ts).
-// Strict on what the phone reads, as data only (D-NO-CODE): each tone's tokens limited to the 24
-// MOBILE_TOKEN_NAMES, each an 'H S% L%' triplet the vendored converter reads (an unknown name or a
-// bad triplet refuses the answer, so the phone keeps what it had); fonts as ids of core's bundled
+// Strict on what the phone reads, as data only (D-NO-CODE): of each tone's tokens it keeps the 24
+// MOBILE_TOKEN_NAMES, each an 'H S% L%' triplet the vendored converter reads (a bad kept triplet
+// refuses the answer, so the phone keeps what it had; core's other names are ignored); fonts as ids of core's bundled
 // list with the heading's weight and case; shape, density and motion as the contract's fixed words
 // and numbers. Fields the phone does not read (sources, preset, the colours themselves) are ignored.
 
@@ -49,16 +49,17 @@ function isTriplet(value: string): boolean {
 
 const TripletSchema = z.string().refine(isTriplet, "not an 'H S% L%' triplet");
 
-/** One tone's tokens: only MOBILE_TOKEN_NAMES, each a triplet. */
+/**
+ * One tone's tokens. Core sends every Studio token (37: triplets, status colours and pre-wrapped
+ * aliases); the phone keeps the 24 MOBILE_TOKEN_NAMES, ignores the rest whatever their form, and
+ * refuses the answer when a kept value is not a triplet.
+ */
 const ToneTokensSchema = z
-  .record(z.string(), TripletSchema)
-  .superRefine((tokens, context) => {
-    for (const name of Object.keys(tokens)) {
-      if (!TOKEN_NAMES.has(name)) {
-        context.addIssue({ code: z.ZodIssueCode.custom, message: `${name} is not a mobile token` });
-      }
-    }
-  })
+  .record(z.string(), z.unknown())
+  .transform((tokens) =>
+    Object.fromEntries(Object.entries(tokens).filter(([name]) => TOKEN_NAMES.has(name))),
+  )
+  .pipe(z.record(z.string(), TripletSchema))
   .transform((tokens) => Object.freeze({ ...tokens }));
 
 const FontIdSchema = z.string().min(1).max(FONT_ID_MAX).regex(FONT_ID);

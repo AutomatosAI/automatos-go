@@ -2,7 +2,7 @@
 // JetBrains Mono, automatos-ai PRD-301 D11). Each is a TTF bundled by Metro (the require()s below)
 // and registered with expo-font's loadAsync under its PostScript name, once per launch, only while
 // the kept look names it; so it ships in an update, with no native build. Until a family has
-// loaded, or if it fails to load (logged), the look paints that role in Studio's own family
+// loaded, or if it fails to load (logged, tried again on the next look change), the look paints that role in Studio's own family
 // (fonts.ts lookFamily). Nothing is fetched from a font service.
 
 import * as Font from 'expo-font';
@@ -36,7 +36,11 @@ async function register(family: FontFamily): Promise<void> {
     await Font.loadAsync(sources);
     loadedThisLaunch.add(family);
   } catch (error) {
-    logger.warn(`[styles] ${family} could not be loaded; Studio's face stays`, error);
+    loading.delete(family);
+    logger.warn(
+      `[styles] ${family} could not be loaded; Studio's face stays until the next try`,
+      error,
+    );
   }
 }
 
@@ -55,7 +59,9 @@ export function useLookFonts(look: StudioLookPaint | null): LoadedFamilies {
     if (missing.length === 0) return undefined;
     let live = true;
     void Promise.all(missing.map(load)).then(() => {
-      if (live) setLoaded(new Set(loadedThisLaunch));
+      if (live && missing.some((family) => loadedThisLaunch.has(family))) {
+        setLoaded(new Set(loadedThisLaunch));
+      }
     });
     return () => {
       live = false;

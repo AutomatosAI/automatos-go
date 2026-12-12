@@ -1,6 +1,6 @@
 // The resolved look's schema (PRD-301 §4.9): it reads core's contract shape, ignores what the phone
-// does not read, and refuses a token outside the 24 mobile names, a value that is not an
-// 'H S% L%' triplet, and a shape, density or motion outside the contract's words and numbers.
+// does not read (core's tokens outside the 24 mobile names among them), and refuses a kept value
+// that is not an 'H S% L%' triplet, and a shape, density or motion outside the contract's words and numbers.
 
 import { describe, expect, it } from 'vitest';
 
@@ -38,11 +38,25 @@ describe('ResolvedStudioLookSchema', () => {
     expect(parse(resolved({ tokens: { light: all, dark: all } })).success).toBe(true);
   });
 
-  it('refuses a token outside the mobile names', () => {
-    const tokens = { light: { ...DAY, '--sidebar': '0 0% 100%' }, dark: NIGHT };
-    expect(parse(resolved({ tokens })).success).toBe(false);
-    const chart = { light: DAY, dark: { ...NIGHT, '--chart-1': '10 50% 50%' } };
-    expect(parse(resolved({ tokens: chart })).success).toBe(false);
+  it("keeps the 24 mobile names of core's full tone and ignores its other names, aliases included", () => {
+    const mobile = Object.fromEntries(MOBILE_TOKEN_NAMES.map((name) => [name, '30 40% 50%']));
+    const studioOnly = {
+      '--success': '142 70% 35%',
+      '--warning': '38 92% 40%',
+      '--warn-ink': '30 80% 30%',
+      '--info': '210 80% 45%',
+      '--running': '200 80% 45%',
+      '--sidebar': '0 0% 100%',
+      '--chart-1': '10 50% 50%',
+      '--paper': ['hsl', '(30 40% 50%)'].join(''),
+      '--bg-1': ['hsl', '(30 40% 50% / 0.5)'].join(''),
+      '--fg-3': ['hsl', '(30 40% 50% / 0.6)'].join(''),
+    };
+    const full = { ...mobile, ...studioOnly };
+    const parsed = ResolvedStudioLookSchema.parse(
+      resolved({ tokens: { light: full, dark: full } }),
+    );
+    expect(parsed.tokens).toEqual({ light: mobile, dark: mobile });
   });
 
   it.each([

@@ -144,8 +144,8 @@ describe("Studio's look in the theme read", () => {
     );
   });
 
-  it("keeps the phone's look when the answer is refused (an unknown token name)", async () => {
-    const tokens = { light: { '--sidebar': '0 0% 100%' }, dark: {} };
+  it("keeps the phone's look when the answer is refused (a mobile token that is not a triplet)", async () => {
+    const tokens = { light: { '--background': '0 0% 101%' }, dark: {} };
     const { store, deps } = setup(studioServer(resolved({ tokens })));
     const kept = lookPaint({ radius: 4 });
     store.getState().setStudioLook(kept);
