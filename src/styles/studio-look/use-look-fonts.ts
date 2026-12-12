@@ -56,7 +56,13 @@ export function useLookFonts(look: StudioLookPaint | null): LoadedFamilies {
   const wanted = useMemo(() => (look ? runtimeFamiliesOf(look.fonts) : []), [look]);
   useEffect(() => {
     const missing = wanted.filter((family) => !loadedThisLaunch.has(family));
-    if (missing.length === 0) return undefined;
+    if (missing.length === 0) {
+      // a family that finished loading after an earlier look moved on is published here
+      setLoaded((shown) =>
+        shown.size === loadedThisLaunch.size ? shown : new Set(loadedThisLaunch),
+      );
+      return undefined;
+    }
     let live = true;
     void Promise.all(missing.map(load)).then(() => {
       if (live && missing.some((family) => loadedThisLaunch.has(family))) {

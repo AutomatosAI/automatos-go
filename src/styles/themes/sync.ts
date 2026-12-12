@@ -115,6 +115,7 @@ function apply(
   const flip = flipPlan(from, to, deps.reduceMotion);
   const hello = flip.changed && flip.hello;
   const swap = () => {
+    if (stale(deps)) return; // a crossfade runs the swap later: the workspace may have changed
     const state = deps.store.getState();
     state.setThemes(plan.themes);
     if (!samePaint(plan.paint, state.themePaint)) state.setThemePaint(plan.paint);

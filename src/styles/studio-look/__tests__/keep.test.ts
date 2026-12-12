@@ -101,7 +101,11 @@ describe('followedStudioLook (D4)', () => {
     expect(followedStudioLook(active({ choice: 'classic' }), kept)).toBeNull();
   });
 
-  it("keeps the phone's when the read failed", () => {
-    expect(followedStudioLook(active({ choice: 'classic' }), undefined)).toBeUndefined();
+  it('keeps no look on Classic even when the look read failed', () => {
+    expect(followedStudioLook(active({ choice: 'classic' }), undefined)).toBeNull();
+  });
+
+  it("keeps the phone's when the read failed on any other choice", () => {
+    expect(followedStudioLook(active({ choice: 'studio' }), undefined)).toBeUndefined();
   });
 });
