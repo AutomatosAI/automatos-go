@@ -367,8 +367,15 @@ fonts, shape, density and motion. The phone paints it over the built-in Studio
   build: `studio-look/use-look-fonts.ts` loads its two Metro-bundled TTFs with expo-font's
   `loadAsync` once a kept look names it (an update, no native build), and code stays in Geist Mono
   until it has loaded or if it fails (logged).
+- **Headings** (`heading.ts`): the styles Studio draws in its serif (Title 1-6, the thread's titles,
+  the serif display slots) are the headings, as the web's serif headings are. The heading weight
+  (400, 500, 600 or 700) picks the heading family's face nearest it (a tie takes the lighter; an
+  italic stays italic where the family has one); body and code keep their own weights. The heading
+  case: `uppercase` is `textTransform`; `small-caps` is `fontVariant: ['small-caps']` where the face
+  draws small capitals (`SMALL_CAPS_FACES` in `fonts.ts`, read from each TTF's GSUB), else as
+  written: no bundled face carries `smcp` today, so small-caps headings are drawn as written.
 - A look of Studio's own values (radius 8, border 1, shadow `soft`, `standard`, `full`, Studio's
-  fonts, tokens null) paints today's Studio exactly: the same token objects.
+  fonts, heading 500 as written, tokens null) paints today's Studio exactly: the same token objects.
 
 ### Which files the phone downloads
 

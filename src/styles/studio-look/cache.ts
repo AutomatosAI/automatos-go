@@ -14,6 +14,8 @@ import type { ColourName, Colours } from '../tokens/types';
 import type { StudioLookPaint } from './paint';
 import {
   STUDIO_LOOK_DENSITIES,
+  HeadingWeightSchema,
+  STUDIO_LOOK_HEADING_CASES,
   STUDIO_LOOK_MOTIONS,
   STUDIO_LOOK_RADIUS_MAX,
   STUDIO_LOOK_RADIUS_MIN,
@@ -38,7 +40,13 @@ const StoredLookSchema = z.object({
     .transform((colours) => Object.freeze(colours))
     .nullable(),
   fonts: z
-    .object({ body: FontId, heading: FontId, code: FontId })
+    .object({
+      body: FontId,
+      heading: FontId,
+      code: FontId,
+      headingWeight: HeadingWeightSchema,
+      headingCase: z.enum(STUDIO_LOOK_HEADING_CASES),
+    })
     .transform((fonts) => Object.freeze(fonts)),
   radius: z.number().int().min(STUDIO_LOOK_RADIUS_MIN).max(STUDIO_LOOK_RADIUS_MAX),
   borderWidth: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]),

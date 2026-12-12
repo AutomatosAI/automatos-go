@@ -3,8 +3,8 @@
 // Strict on what the phone reads, as data only (D-NO-CODE): each tone's tokens limited to the 24
 // MOBILE_TOKEN_NAMES, each an 'H S% L%' triplet the vendored converter reads (an unknown name or a
 // bad triplet refuses the answer, so the phone keeps what it had); fonts as ids of core's bundled
-// list; shape, density and motion as the contract's fixed words and numbers. Fields the phone does
-// not read (sources, headingWeight, headingCase, preset, the colours themselves) are ignored.
+// list with the heading's weight and case; shape, density and motion as the contract's fixed words
+// and numbers. Fields the phone does not read (sources, preset, the colours themselves) are ignored.
 
 import { z } from 'zod';
 
@@ -21,11 +21,16 @@ export const STUDIO_LOOK_BORDER_WIDTHS = [0, 1, 2, 3] as const;
 export const STUDIO_LOOK_SHADOWS = ['none', 'soft', 'raised', 'offset'] as const;
 export const STUDIO_LOOK_DENSITIES = ['compact', 'standard', 'roomy'] as const;
 export const STUDIO_LOOK_MOTIONS = ['full', 'reduced', 'off'] as const;
+/** core's HEADING_WEIGHTS and HEADING_CASES. */
+export const STUDIO_LOOK_HEADING_WEIGHTS = [400, 500, 600, 700] as const;
+export const STUDIO_LOOK_HEADING_CASES = ['as-written', 'uppercase', 'small-caps'] as const;
 
 export type StudioLookBorderWidth = (typeof STUDIO_LOOK_BORDER_WIDTHS)[number];
 export type StudioLookShadow = (typeof STUDIO_LOOK_SHADOWS)[number];
 export type StudioLookDensity = (typeof STUDIO_LOOK_DENSITIES)[number];
 export type StudioLookMotion = (typeof STUDIO_LOOK_MOTIONS)[number];
+export type StudioLookHeadingWeight = (typeof STUDIO_LOOK_HEADING_WEIGHTS)[number];
+export type StudioLookHeadingCase = (typeof STUDIO_LOOK_HEADING_CASES)[number];
 
 /** A font id of core's list (studio_fonts.json): lower-case words joined by '-'. */
 const FONT_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -58,7 +63,21 @@ const ToneTokensSchema = z
 
 const FontIdSchema = z.string().min(1).max(FONT_ID_MAX).regex(FONT_ID);
 
-const FontsSchema = z.object({ body: FontIdSchema, heading: FontIdSchema, code: FontIdSchema });
+/** The heading's weight: one of core's four. */
+export const HeadingWeightSchema = z.union([
+  z.literal(400),
+  z.literal(500),
+  z.literal(600),
+  z.literal(700),
+]);
+
+const FontsSchema = z.object({
+  body: FontIdSchema,
+  heading: FontIdSchema,
+  code: FontIdSchema,
+  headingWeight: HeadingWeightSchema,
+  headingCase: z.enum(STUDIO_LOOK_HEADING_CASES),
+});
 
 const ShapeSchema = z.object({
   radius: z.number().int().min(STUDIO_LOOK_RADIUS_MIN).max(STUDIO_LOOK_RADIUS_MAX),
@@ -84,4 +103,6 @@ export const ResolvedStudioLookSchema = z.object({
 
 export type ResolvedStudioLook = Readonly<z.output<typeof ResolvedStudioLookSchema>>;
 export type StudioLookAnswer = NonNullable<ResolvedStudioLook['look']>;
-export type StudioLookFontIds = StudioLookAnswer['fonts'];
+export type StudioLookFonts = StudioLookAnswer['fonts'];
+/** The three font ids alone (body, heading, code). */
+export type StudioLookFontIds = Pick<StudioLookFonts, 'body' | 'heading' | 'code'>;

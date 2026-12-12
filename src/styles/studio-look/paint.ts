@@ -13,7 +13,7 @@ import type {
   ResolvedStudioLook,
   StudioLookBorderWidth,
   StudioLookDensity,
-  StudioLookFontIds,
+  StudioLookFonts,
   StudioLookMotion,
   StudioLookShadow,
 } from './schema';
@@ -21,7 +21,8 @@ import type {
 export type StudioLookPaint = {
   /** null: Studio's own colours (the answer's tokens were null). */
   readonly colours: Readonly<Record<ColourScheme, Colours>> | null;
-  readonly fonts: StudioLookFontIds;
+  /** The three ids, and the heading's weight and case. */
+  readonly fonts: StudioLookFonts;
   readonly radius: number;
   readonly borderWidth: StudioLookBorderWidth;
   readonly shadow: StudioLookShadow;

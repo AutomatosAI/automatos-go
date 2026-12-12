@@ -92,7 +92,7 @@ export type TypeStyle = {
   readonly lineHeight: number;
   readonly letterSpacing: number;
   readonly textTransform?: 'uppercase';
-  readonly fontVariant?: 'tabular-nums'[];
+  readonly fontVariant?: ('tabular-nums' | 'small-caps')[];
 };
 
 export type TypeScale = Readonly<Record<TypeRole, TypeStyle>>;

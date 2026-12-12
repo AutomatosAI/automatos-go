@@ -136,3 +136,11 @@ export const RUNTIME_FAMILIES: ReadonlySet<FontFamily> = new Set(
 export const RUNTIME_FONT_FILES: readonly string[] = Object.freeze(
   FACE_LIST.filter((item) => item.load === 'runtime').map((item) => item.file),
 );
+
+/**
+ * The faces whose TTF carries the OpenType small-caps feature (smcp), so `fontVariant:
+ * ['small-caps']` draws small capitals with them: none of the bundled faces does. A Studio look's
+ * small-caps headings are drawn as written in a face not listed here (studio-look/heading.ts);
+ * __tests__/fonts.test.ts reads every file's GSUB features against this set.
+ */
+export const SMALL_CAPS_FACES: ReadonlySet<string> = new Set<string>();

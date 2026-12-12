@@ -18,6 +18,7 @@ import {
   TYPE_FAMILIES,
   type FontFace,
   type FontFamily,
+  type FontWeight,
 } from '../fonts';
 import type { StudioLookFontIds } from './schema';
 
@@ -126,7 +127,10 @@ export function isStudioOwnFamilies(families: StudioLookFamilies): boolean {
 }
 
 /** Of a family's faces, the one nearest the weight in the style (else upright); a tie: lighter. */
-export function nearestFace(family: FontFamily, face: FontFace): FontFace | null {
+export function nearestFace(
+  family: FontFamily,
+  face: Pick<FontFace, 'weight' | 'style'>,
+): FontFace | null {
   const own = ALL_FACES.filter((item) => item.family === family);
   const sameStyle = own.filter((item) => item.style === face.style);
   const pool = sameStyle.length > 0 ? sameStyle : own.filter((item) => item.style === 'normal');
@@ -145,15 +149,32 @@ function targetOf(family: FontFamily, families: StudioLookFamilies): FontFamily 
   return null;
 }
 
-/** Studio's PostScript names → the look's; a face whose family is unchanged is left out. */
+/** Studio's heading weight: its titles are Newsreader 500 (typeface/faces.ts), core's default. */
+export const STUDIO_HEADING_WEIGHT: FontWeight = 500;
+
+/** Studio's PostScript names → the look's; a face drawn unchanged is left out. */
 export type FaceSwap = ReadonlyMap<string, string>;
 
-export function faceSwap(families: StudioLookFamilies): FaceSwap {
+/**
+ * Each of Studio's faces → the look's. A heading face (Studio's serif) takes the heading family's
+ * face nearest the heading weight, in its style (else upright); every other face the nearest to its
+ * own weight.
+ */
+export function faceSwap(
+  families: StudioLookFamilies,
+  headingWeight: FontWeight = STUDIO_HEADING_WEIGHT,
+): FaceSwap {
   const entries = ALL_FACES.flatMap((face) => {
     const target = targetOf(face.family, families);
-    if (target === null || target === face.family) return [];
-    const picked = nearestFace(target, face);
-    return picked ? [[face.postscriptName, picked.postscriptName] as const] : [];
+    const heading = face.family === STUDIO_OWN_FAMILIES.serif;
+    if (target === null || (!heading && target === face.family)) return [];
+    const picked = nearestFace(
+      target,
+      heading ? { weight: headingWeight, style: face.style } : face,
+    );
+    return picked && picked.postscriptName !== face.postscriptName
+      ? [[face.postscriptName, picked.postscriptName] as const]
+      : [];
   });
   return new Map(entries);
 }

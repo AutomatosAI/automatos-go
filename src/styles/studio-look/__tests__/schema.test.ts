@@ -19,6 +19,8 @@ describe('ResolvedStudioLookSchema', () => {
       body: 'geist',
       heading: 'newsreader',
       code: 'jetbrains-mono',
+      headingWeight: 500,
+      headingCase: 'as-written',
     });
     expect(parsed.look?.shape).toEqual({ radius: 8, borderWidth: 1, shadow: 'soft' });
     expect(parsed.look?.density).toBe('compact');
@@ -63,6 +65,9 @@ describe('ResolvedStudioLookSchema', () => {
     ['an unknown density', look({ density: 'tight' })],
     ['an unknown motion', look({ motion: 'slow' })],
     ['a font id that is not an id', look({ fonts: { body: 'Geist, sans-serif' } })],
+    ['a heading weight outside 400-700', look({ fonts: { headingWeight: 300 } })],
+    ['a heading weight between steps', look({ fonts: { headingWeight: 550 } })],
+    ['a heading case outside the three', look({ fonts: { headingCase: 'lowercase' } })],
   ])('refuses %s', (_what, body) => {
     expect(parse(resolved({ look: body })).success).toBe(false);
   });

@@ -32,7 +32,13 @@ describe('studioLookPaint', () => {
     expect(paint?.colours?.light.background).not.toBe(STUDIO_COLOURS.light.background);
     expect(paint?.colours?.light.destructive).toBe(STUDIO_COLOURS.light.destructive);
     expect(paint?.motion).toBe('reduced');
-    expect(paint?.fonts).toEqual({ body: 'geist', heading: 'newsreader', code: 'geist-mono' });
+    expect(paint?.fonts).toEqual({
+      body: 'geist',
+      heading: 'newsreader',
+      code: 'geist-mono',
+      headingWeight: 500,
+      headingCase: 'as-written',
+    });
   });
 
   it("keeps no colours when the tokens are null (Studio's own)", () => {
@@ -50,6 +56,13 @@ describe('studioLookPaint', () => {
 });
 
 describe('the kept look', () => {
+  it("keeps the heading's weight and case", () => {
+    const fonts = { headingWeight: 700, headingCase: 'uppercase' };
+    const kept = studioLookPaint(parse(resolved({ look: look({ fonts }) })));
+    expect(kept?.fonts).toMatchObject(fonts);
+    expect(parseStudioLook(serialiseStudioLook(kept))).toEqual(kept);
+  });
+
   it('round-trips through styles.studioLook', () => {
     const storage = memoryStorage();
     const kept = studioLookPaint(parse(resolved()));
@@ -65,8 +78,13 @@ describe('the kept look', () => {
     expect(parseStudioLook('not json')).toBeNull();
     expect(parseStudioLook(JSON.stringify({ v: 2, look: lookPaint() }))).toBeNull();
     expect(parseStudioLook(serialiseStudioLook({ ...lookPaint(), radius: 99 }))).toBeNull();
-    const bad = { ...lookPaint(), fonts: { body: 'A B', heading: 'x', code: 'y' } };
+    const bad = { ...lookPaint(), fonts: { ...lookPaint().fonts, body: 'A B' } };
     expect(parseStudioLook(serialiseStudioLook(bad))).toBeNull();
+    const { headingWeight: _weight, ...noWeight } = lookPaint().fonts;
+    const unweighted = JSON.stringify({ v: 1, look: { ...lookPaint(), fonts: noWeight } });
+    expect(parseStudioLook(unweighted)).toBeNull();
+    const heavy = { ...lookPaint(), fonts: { ...lookPaint().fonts, headingWeight: 800 } };
+    expect(parseStudioLook(JSON.stringify({ v: 1, look: heavy }))).toBeNull();
     expect(parseStudioLook(serialiseStudioLook(lookPaint()))).toEqual(lookPaint());
   });
 });

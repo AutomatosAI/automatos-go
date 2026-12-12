@@ -26,7 +26,13 @@ export const DAY = Object.freeze({
 });
 
 export type LookOverrides = {
-  readonly fonts?: Partial<{ body: string; heading: string; code: string }>;
+  readonly fonts?: Partial<{
+    body: string;
+    heading: string;
+    code: string;
+    headingWeight: number;
+    headingCase: string;
+  }>;
   readonly shape?: Partial<{ radius: number; borderWidth: number; shadow: string }>;
   readonly density?: string;
   readonly motion?: string;
@@ -72,16 +78,30 @@ export function resolved(
   };
 }
 
-/** A kept look with Studio's own values unless overridden. */
-export function lookPaint(overrides: Partial<StudioLookPaint> = {}): StudioLookPaint {
+/** Studio's own fonts as a kept look holds them. */
+export const OWN_FONTS: StudioLookPaint['fonts'] = Object.freeze({
+  body: 'geist',
+  heading: 'newsreader',
+  code: 'geist-mono',
+  headingWeight: 500,
+  headingCase: 'as-written',
+});
+
+type PaintOverrides = Omit<Partial<StudioLookPaint>, 'fonts'> & {
+  readonly fonts?: Partial<StudioLookPaint['fonts']>;
+};
+
+/** A kept look with Studio's own values unless overridden (fonts field by field). */
+export function lookPaint(overrides: PaintOverrides = {}): StudioLookPaint {
+  const { fonts, ...rest } = overrides;
   return {
     colours: null,
-    fonts: { body: 'geist', heading: 'newsreader', code: 'geist-mono' },
+    fonts: { ...OWN_FONTS, ...fonts },
     radius: 8,
     borderWidth: 1,
     shadow: 'soft',
     density: 'standard',
     motion: 'full',
-    ...overrides,
+    ...rest,
   };
 }

@@ -121,16 +121,22 @@ describe('faceSwap', () => {
 
   it("swaps only Studio's three families", () => {
     expect(swap.has('Rajdhani-Bold')).toBe(false);
-    expect(faceSwap(STUDIO_OWN_FAMILIES).size).toBe(0);
+    // Studio's own families at its heading weight: only its unused Newsreader faces move to 500
+    const own = faceSwap(STUDIO_OWN_FAMILIES);
+    expect([...own.keys()].every((face) => face.startsWith('Newsreader'))).toBe(true);
+    expect(new Set(own.values())).toEqual(
+      new Set(['Newsreader16pt16pt-Medium', 'Newsreader16pt16pt-MediumItalic']),
+    );
   });
 
   it("puts the look's faces on Studio's scale and style type, sizes unchanged", () => {
-    const scale = swappedTypeScale(STUDIO_TYPE, swap);
+    const faces = { swap, headingCase: 'as-written' } as const;
+    const scale = swappedTypeScale(STUDIO_TYPE, faces);
     expect(scale.body1.fontFamily).toBe(ps(FONT_FAMILIES.nunito, 400));
     expect(scale.body1.fontSize).toBe(STUDIO_TYPE.body1.fontSize);
     expect(scale.title1.fontFamily).toBe('InstrumentSerif-Regular');
-    expect(swappedTypeScale(STUDIO_TYPE, swap)).toBe(scale);
-    const type = swappedStyleType(styleType({ layout: 'studio' }), swap);
+    expect(swappedTypeScale(STUDIO_TYPE, faces)).toBe(scale);
+    const type = swappedStyleType(styleType({ layout: 'studio' }), faces);
     expect(type.mono(13, 600).fontFamily).toBe('JetBrainsMono-Bold');
   });
 });

@@ -8,7 +8,8 @@
 //   radii    tokens/studio-look.ts studioLookRadii (radius / 8 times each step)
 //   edge     the look's border width (Studio's hairline is 1)
 //   shadows  tokens/studio-look.ts studioLookShadows, in the tone's text colour for 'offset'
-//   type     Studio's faces swapped for the look's families (fonts.ts, type.ts); a runtime-loaded
+//   type     Studio's faces swapped for the look's families, its headings at the look's heading
+//            weight and in its case (fonts.ts, heading.ts, type.ts); a runtime-loaded
 //            family (JetBrains Mono) only once it has loaded, Studio's own face until then
 //   controls tokens/studio-look.ts studioLookControls (the density's multiplier)
 //   motion   'reduced' and 'off' still Studio's loops (resolve.ts motionOf); the OS wins over 'full'
@@ -25,15 +26,8 @@ import {
 import { threadPaint } from '../tokens/thread';
 import type { ColourScheme, Tokens } from '../tokens/types';
 import { styleType, type StyleType } from '../typeface/scale';
-import {
-  NONE_LOADED,
-  faceSwap,
-  isStudioOwnFamilies,
-  lookFamilies,
-  runtimeFamiliesOf,
-  type FaceSwap,
-  type LoadedFamilies,
-} from './fonts';
+import { NONE_LOADED, runtimeFamiliesOf, type LoadedFamilies } from './fonts';
+import { lookFaces, type LookFaces } from './heading';
 import type { StudioLookPaint } from './paint';
 import { swappedStyleType, swappedTypeScale } from './type';
 
@@ -65,34 +59,31 @@ function oncePerLook<V>() {
   };
 }
 
-const swaps = oncePerLook<FaceSwap | null>();
+const faceSets = oncePerLook<LookFaces | null>();
 
-/** The look's face swap, or null when its fonts paint as Studio's own; once per look and key. */
-function swapOf(look: StudioLookPaint, loaded: LoadedFamilies): FaceSwap | null {
-  return swaps(look, loadedKey(look, loaded), () => {
-    const families = lookFamilies(look.fonts, loaded);
-    return isStudioOwnFamilies(families) ? null : faceSwap(families);
-  });
+/** The look's faces, or null when it draws Studio's own; once per look and key. */
+function facesOf(look: StudioLookPaint, loaded: LoadedFamilies): LookFaces | null {
+  return faceSets(look, loadedKey(look, loaded), () => lookFaces(look.fonts, loaded));
 }
 
 function lookTokens(
   look: StudioLookPaint,
   scheme: ColourScheme,
   radii: StyleRadii,
-  swap: FaceSwap | null,
+  faces: LookFaces | null,
 ): Tokens {
   const own = studioTokens(scheme);
   const colours = look.colours ? look.colours[scheme] : own.colours;
   const shadows = studioLookShadows(look.shadow, colours.foreground);
   const unchanged =
     colours === own.colours && radii === STYLE_RADII.studio && shadows === STUDIO_SHADOWS;
-  if (unchanged && !swap) return own;
+  if (unchanged && !faces) return own;
   return Object.freeze({
     ...own,
     colours,
     radii,
     shadows,
-    type: swap ? swappedTypeScale(own.type, swap) : own.type,
+    type: faces ? swappedTypeScale(own.type, faces) : own.type,
     thread: look.colours ? threadPaint(colours, STUDIO_THREAD[scheme].sail) : own.thread,
   });
 }
@@ -103,12 +94,12 @@ function build(
   loaded: LoadedFamilies,
 ): StudioLookParts {
   const radii = studioLookRadii(look.radius);
-  const swap = swapOf(look, loaded);
+  const faces = facesOf(look, loaded);
   const type = styleType({ layout: 'studio' });
   return Object.freeze({
-    tokens: lookTokens(look, scheme, radii, swap),
+    tokens: lookTokens(look, scheme, radii, faces),
     radii,
-    type: swap ? swappedStyleType(type, swap) : type,
+    type: faces ? swappedStyleType(type, faces) : type,
     controls: studioLookControls(look.density),
     edgeWidth: look.borderWidth,
   });

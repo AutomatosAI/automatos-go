@@ -13,6 +13,7 @@ import {
   FONT_FAMILIES,
   RUNTIME_FAMILIES,
   RUNTIME_FONT_FILES,
+  SMALL_CAPS_FACES,
   TYPE_FAMILIES,
   fontFace,
 } from '../fonts';
@@ -309,5 +310,28 @@ describe('JetBrains Mono (PRD-301 US-402)', () => {
     for (const file of RUNTIME_FONT_FILES) {
       expect(loader).toContain(`'${file}': require('../../../assets/fonts/${file}')`);
     }
+  });
+});
+
+/** The OpenType feature tags a TTF's GSUB lists (its FeatureList), none when it has no GSUB. */
+function gsubFeatures(file: string): Set<string> {
+  const font = readFileSync(path.join(FONTS_DIR, file));
+  const gsub = readTables(font).get('GSUB');
+  if (!gsub) return new Set();
+  const list = gsub.offset + font.readUInt16BE(gsub.offset + 6);
+  const count = font.readUInt16BE(list);
+  const tags = Array.from({ length: count }, (_, i) =>
+    font.toString('latin1', list + 2 + i * 6, list + 6 + i * 6),
+  );
+  return new Set(tags);
+}
+
+describe("small capitals (a Studio look's heading case, PRD-301)", () => {
+  it('lists exactly the faces whose TTF carries smcp: none of the bundled ones', () => {
+    const drawn = faces
+      .filter((item) => gsubFeatures(item.file).has('smcp'))
+      .map((item) => item.postscriptName);
+    expect(drawn).toEqual([...SMALL_CAPS_FACES]);
+    expect(gsubFeatures('geist/Geist-Regular.ttf').has('liga')).toBe(true);
   });
 });
