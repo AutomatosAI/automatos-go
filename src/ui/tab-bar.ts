@@ -253,3 +253,13 @@ export function tabBarFrame(
     rule: 'top',
   });
 }
+
+/** The bar's rule at the style's edge width (a Studio look's border width; 0 hides it). */
+export function tabBarRule(
+  rule: TabBarFrame['rule'],
+  edgeWidth: number,
+): Readonly<{ borderTopWidth: number } | { borderWidth: number }> {
+  return Object.freeze(
+    rule === 'around' ? { borderWidth: edgeWidth } : { borderTopWidth: edgeWidth },
+  );
+}

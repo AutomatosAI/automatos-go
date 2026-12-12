@@ -55,6 +55,7 @@ export function IconButton({
             width: box,
             height: box,
             borderRadius: round ? dress.radii.full : dress.button.radius,
+            borderWidth: dress.edgeWidth,
             backgroundColor: tone.backgroundColor,
             borderColor: tone.borderColor,
             opacity: tone.opacity,

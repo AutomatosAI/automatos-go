@@ -23,6 +23,7 @@ import {
   refuseMissingTabs,
   tabBarFrame,
   tabBarHidden,
+  tabBarRule,
   tabInk,
   tabItems,
   tabMinHeight,
@@ -307,4 +308,17 @@ describe("the template's bar reads in every palette (rule 10.4)", () => {
       }
     },
   );
+});
+
+describe("the bar's rule (a Studio look's border width, PRD-301)", () => {
+  it('is across the top when docked and all round when it floats, at the edge width', () => {
+    expect(tabBarRule('top', 1)).toEqual({ borderTopWidth: 1 });
+    expect(tabBarRule('around', 1)).toEqual({ borderWidth: 1 });
+    expect(tabBarRule('top', 3)).toEqual({ borderTopWidth: 3 });
+  });
+
+  it('is hidden at 0', () => {
+    expect(tabBarRule('top', 0)).toEqual({ borderTopWidth: 0 });
+    expect(tabBarRule('around', 0)).toEqual({ borderWidth: 0 });
+  });
 });

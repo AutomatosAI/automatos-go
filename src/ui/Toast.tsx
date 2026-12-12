@@ -9,9 +9,9 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import CircleCheck from 'lucide-react-native/icons/circle-check';
 
-import { useTokens } from '../styles/theme';
+import { useStyle } from '../styles/theme';
 import { Text } from './Text';
-import { TOAST_LOOKS, type ToastPlacement } from './overlay';
+import { TOAST_LOOKS, toastEdge, type ToastPlacement } from './overlay';
 import { ICON_STROKE } from './paint';
 import { useAnnounce } from './use-announce';
 import { BUTTON_LABEL_WEIGHT } from './variants';
@@ -24,7 +24,8 @@ export type ToastProps = {
 };
 
 export function Toast({ message, placement }: ToastProps) {
-  const { colours, radii, spacing, shadows } = useTokens();
+  const { tokens, edgeWidth } = useStyle();
+  const { colours, radii, spacing, shadows } = tokens;
   const insets = useSafeAreaInsets();
   const look = TOAST_LOOKS[placement];
   useAnnounce(message);
@@ -49,7 +50,7 @@ export function Toast({ message, placement }: ToastProps) {
           paddingVertical: spacing[look.paddingY],
           borderRadius: radii[look.radius],
           backgroundColor: colours[look.background],
-          borderColor: look.border ? colours[look.border] : 'transparent',
+          ...toastEdge(look, edgeWidth, colours),
           boxShadow: shadows.toast,
         },
       ]}
@@ -67,6 +68,6 @@ export function Toast({ message, placement }: ToastProps) {
 }
 
 const styles = StyleSheet.create({
-  toast: { position: 'absolute', flexDirection: 'row', alignItems: 'center', borderWidth: 1 },
+  toast: { position: 'absolute', flexDirection: 'row', alignItems: 'center' },
   words: { flex: 1 },
 });

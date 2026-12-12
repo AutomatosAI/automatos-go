@@ -124,7 +124,6 @@ export const HAIRLINE = 1;
 /** Arcade's chip ring (theme.css --arcade-chip-ring: inset 0 0 0 2px the window border). */
 export const ARCADE_CHIP_RING = 2;
 
-
 const paintOf = (control: Pick<ControlPaint, 'backgroundColor' | 'borderColor' | 'color'>) => ({
   background: control.backgroundColor,
   border: control.borderColor,
@@ -186,6 +185,19 @@ export function studioPaints(colours: Colours): DressPaints {
       bracket: null,
     },
     slider: null,
+  };
+}
+
+/**
+ * Studio's paints with a Studio look's edge (PRD-301) on the panels and pills; 1, the hairline,
+ * leaves them as they are.
+ */
+export function studioEdges(paints: DressPaints, edge: number): DressPaints {
+  if (edge === HAIRLINE) return paints;
+  return {
+    ...paints,
+    pill: { ...paints.pill, borderWidth: edge, selectedBorderWidth: edge },
+    panel: { ...paints.panel, borderWidth: edge, selectedBorderWidth: edge },
   };
 }
 

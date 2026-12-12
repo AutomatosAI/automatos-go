@@ -1,9 +1,14 @@
 # Font sources
 
-The twelve families every style uses, as static TTF instances embedded by the `expo-font`
-config plugin (PRD-001 §4.6, D57, K6; Press Start 2P and Pixelify Sans for Arcade, D-ARC-4;
-Outfit and Nunito for Candy, D-CAN-4). All twelve are licensed under the SIL Open Font License
-1.1; each family directory carries its licence file. No font is fetched at runtime.
+The thirteen families every style uses, as static TTF instances (PRD-001 §4.6, D57, K6; Press
+Start 2P and Pixelify Sans for Arcade, D-ARC-4; Outfit and Nunito for Candy, D-CAN-4; JetBrains
+Mono for a Studio look's code face, automatos-ai PRD-301 D11). Twelve are embedded by the
+`expo-font` config plugin (app.json). JetBrains Mono is not: Metro bundles it and expo-font's
+`loadAsync` registers it under its PostScript names while a Studio look names it
+(`src/styles/studio-look/use-look-fonts.ts`), so it shipped as an update with no native build
+(`load: 'runtime'` in `src/styles/fonts.ts`). All thirteen are licensed under the SIL Open Font
+License 1.1; each family directory carries its licence file. No font is fetched from a font
+service.
 
 Each file is named after its PostScript name (nameID 6): iOS finds an embedded font by its
 PostScript name and Android by its file name in `assets/fonts/`, so one `fontFamily` string
@@ -41,6 +46,11 @@ are (the fontsource builds in automatos-ai name Newsreader `Newsreader16pt16pt-*
   `Nunito-Regular.ttf` are the same bytes as the design kit's
   `themes/candy/assets/fonts/mobile/candy-title.ttf` and `candy-body.ttf` at
   `3920359d5350960471aca1b7111f6243be537cc0` (AutomatosAI/automatos-design-kit).
+- **JetBrains/JetBrainsMono** — the v2.304 release tag, commit
+  `cd5227bd1f61dff3bbd6c814ceaf7ffd95e947d9`: the static instances in `fonts/ttf/` and the root
+  `OFL.txt`, downloaded unchanged (each file's git blob matches that commit). The upstream file
+  names are the PostScript names already, so nothing is renamed. automatos-ai copies the same two
+  files for Studio's web look (PRD-301 §4.6).
 
 Every output was copied into `assets/fonts/<family>/` with `cp`. In the commands below:
 
@@ -53,6 +63,7 @@ PX=https://raw.githubusercontent.com/eifetx/Pixelify-Sans/39df74aba80df815754603
 GS=https://fonts.gstatic.com/s
 OF=https://raw.githubusercontent.com/google/fonts/29e94d990c84a54f83644e7c43f42dfc9e1a4ac7/ofl/outfit
 NU=https://raw.githubusercontent.com/google/fonts/a5bd0ea86b2576f86672aab557a6024d272187a5/ofl/nunito
+JB=https://raw.githubusercontent.com/JetBrains/JetBrainsMono/cd5227bd1f61dff3bbd6c814ceaf7ffd95e947d9
 ```
 
 ## Geist — `geist/`
@@ -185,3 +196,15 @@ google/fonts' at `a5bd0ea8`.
 | `Nunito-Bold.ttf`      | https://fonts.gstatic.com/s/nunito/v32/XRXI3I6Li01BKofiOc5wtlZ2di8HDFwmRTM.ttf (Nunito v32, 700) | `curl -fsSL -o Nunito-Bold.ttf $GS/nunito/v32/XRXI3I6Li01BKofiOc5wtlZ2di8HDFwmRTM.ttf`      | `1a025dfce6e6e03bbe31ba82277ec5ed96df8b8dd58b3df6267269490b90b1dc` |
 | `Nunito-ExtraBold.ttf` | https://fonts.gstatic.com/s/nunito/v32/XRXI3I6Li01BKofiOc5wtlZ2di8HDDsmRTM.ttf (Nunito v32, 800) | `curl -fsSL -o Nunito-ExtraBold.ttf $GS/nunito/v32/XRXI3I6Li01BKofiOc5wtlZ2di8HDDsmRTM.ttf` | `c5776505c7b3df3c3ca763477b795d6bbc6517760bede0462ab77d1fb44954a6` |
 | `OFL.txt`              | https://github.com/google/fonts/blob/a5bd0ea86b2576f86672aab557a6024d272187a5/ofl/nunito/OFL.txt | `curl -fsSL -o OFL.txt $NU/OFL.txt`                                                         | `580df76c95a1ec5ab878ceb25bb3d85c6a076804e9c970c8c6972aea775fdf65` |
+
+## JetBrains Mono — `jetbrains-mono/`
+
+Downloaded unchanged from JetBrains/JetBrainsMono v2.304, so each file's sha256 equals its
+source's. A Studio look's code face (PRD-301 §4.6): 400 for running code, 700 for its bold.
+Loaded at runtime, not embedded: app.json does not list these two files.
+
+| File                        | Source (JetBrains/JetBrainsMono @ cd5227bd, v2.304)                                                                          | Command                                                                           | sha256                                                             |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `JetBrainsMono-Regular.ttf` | https://github.com/JetBrains/JetBrainsMono/blob/cd5227bd1f61dff3bbd6c814ceaf7ffd95e947d9/fonts/ttf/JetBrainsMono-Regular.ttf | `curl -fsSL -o JetBrainsMono-Regular.ttf $JB/fonts/ttf/JetBrainsMono-Regular.ttf` | `a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f` |
+| `JetBrainsMono-Bold.ttf`    | https://github.com/JetBrains/JetBrainsMono/blob/cd5227bd1f61dff3bbd6c814ceaf7ffd95e947d9/fonts/ttf/JetBrainsMono-Bold.ttf    | `curl -fsSL -o JetBrainsMono-Bold.ttf $JB/fonts/ttf/JetBrainsMono-Bold.ttf`       | `5590990c82e097397517f275f430af4546e1c45cff408bde4255dad142479dcb` |
+| `OFL.txt`                   | https://github.com/JetBrains/JetBrainsMono/blob/cd5227bd1f61dff3bbd6c814ceaf7ffd95e947d9/OFL.txt                             | `curl -fsSL -o OFL.txt $JB/OFL.txt`                                               | `30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad` |

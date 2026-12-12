@@ -59,6 +59,11 @@ export const CAPABILITIES = [
    * no person or device) for the server to line its own timing lines up by.
    */
   'turn_timing',
+  /**
+   * automatos-ai PRD-301 US-401: Studio's own look for this member, GET
+   * /api/themes/studio-look/resolved; the phone paints it over Studio only where a server lists it.
+   */
+  'studio_look',
 ] as const;
 
 export type Capability = (typeof CAPABILITIES)[number];

@@ -8,8 +8,12 @@
 //             held is kept when its install is still offered (the next launch's first frame of
 //             that theme needs no read) and dropped when it is not (uninstalled, withdrawn)
 //   lost      the theme on screen is gone: the toast says the phone is back on Studio
+//   studioLook  Studio's own look to keep (PRD-301, studio-look/follow.ts); undefined: keep the
+//             phone's (the look's read failed, or this read did not ask)
 
 import { paintedChoice, type PhoneChoice, type StyleChoice } from '../registry/style-id';
+import type { StudioLookRead } from '../studio-look/api';
+import { followedStudioLook } from '../studio-look/follow';
 import { choiceAfterLoss, followStudio, paintedInstall, themeGone } from './follow';
 import { offeredPaint, type OfferedTheme } from './installed';
 import type { Active, MobileTheme } from './schemas';
@@ -25,6 +29,8 @@ export type ThemeSnapshot = {
 export type ThemeRead = {
   readonly active: Active;
   readonly offered: readonly OfferedTheme[];
+  /** Studio's own look as read (studio-look/api.ts); undefined: not read, keep the phone's. */
+  readonly studioLook?: StudioLookRead;
 };
 
 export type ThemePlan = {
@@ -33,6 +39,7 @@ export type ThemePlan = {
   readonly themes: readonly OfferedTheme[];
   readonly paint: ThemePaint | null;
   readonly lost: boolean;
+  readonly studioLook: StudioLookRead;
 };
 
 function offeredAnswer(installId: string, themes: readonly OfferedTheme[]): MobileTheme | null {
@@ -64,6 +71,7 @@ export function planRead(snapshot: ThemeSnapshot, read: ThemeRead): ThemePlan {
     themes: read.offered,
     paint: offeredPaint(paintedInstall(choice, followed), read.offered) ?? kept,
     lost: gone && shownInstall(snapshot) !== null,
+    studioLook: followedStudioLook(read.active, read.studioLook),
   });
 }
 

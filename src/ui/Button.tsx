@@ -71,6 +71,7 @@ export function Button({
             paddingHorizontal: spacing[metrics.paddingX],
             gap: spacing[metrics.gap],
             borderRadius: dress.button.radius,
+            borderWidth: dress.edgeWidth,
             backgroundColor: tone.backgroundColor,
             borderColor: tone.borderColor,
             opacity: tone.opacity,

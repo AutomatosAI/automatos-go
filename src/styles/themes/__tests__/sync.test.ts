@@ -221,6 +221,24 @@ describe('one read at a time per session', () => {
     expect(store.getState().themes).toEqual([]);
     expect(store.getState().followed).toEqual(builtinChoice('studio'));
   });
+
+  it("a crossfade's swap that runs after the workspace changed writes nothing", async () => {
+    const { store, crossfade, deps } = setup();
+    const held: (() => void)[] = [];
+    crossfade.mockImplementation((swap: () => void) => {
+      held.push(swap);
+    });
+    await refreshThemes(deps);
+    expect(held).toHaveLength(1);
+    await refreshThemes({
+      ...deps,
+      session: sessionKey(SERVER.apiUrl, 'ws-2'),
+      client: serverWith({}),
+    });
+    held[0]?.();
+    expect(store.getState().themes).toEqual([]);
+    expect(store.getState().themePaint).toBeNull();
+  });
 });
 
 describe('watchPaintFiles', () => {

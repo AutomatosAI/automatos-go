@@ -30,6 +30,7 @@ import { CrossfadeRoot, useCrossfade } from './provider/Crossfade';
 import { useReduceMotion } from './provider/reduce-motion';
 import { resolveStyle, type ResolvedStyle, type StyleInput } from './provider/resolve';
 import { appStyleSources, createStyleStore, type StyleStoreApi } from './provider/store';
+import { useLookFonts } from './studio-look/use-look-fonts';
 import { useThemeFontLoader } from './themes/fonts';
 import {
   appearanceOverride,
@@ -65,8 +66,9 @@ function useStyleParts(store: StyleStoreApi) {
   const candyLook = useStore(store, (state) => state.candyLooks.active);
   const themePaint = useStore(store, (state) => state.themePaint);
   const themeFonts = useStore(store, (state) => state.themeFonts);
+  const studioLook = useStore(store, (state) => state.studioLook);
   const choice = useMemo(() => paintedChoice(phoneChoice, followed), [phoneChoice, followed]);
-  return { choice, playLook, hudLook, arcadeLook, candyLook, themePaint, themeFonts };
+  return { choice, playLook, hudLook, arcadeLook, candyLook, themePaint, themeFonts, studioLook };
 }
 
 export function ThemeProvider({ children, storage }: ThemeProviderProps) {
@@ -82,10 +84,12 @@ export function ThemeProvider({ children, storage }: ThemeProviderProps) {
     candyLook,
     themePaint,
     themeFonts,
+    studioLook,
   } = useStyleParts(styleStore);
   const reduceMotion = useReduceMotion();
   const crossfade = useCrossfade();
   useThemeFontLoader(styleStore);
+  const lookFonts = useLookFonts(studioLook);
 
   useEffect(() => {
     Appearance.setColorScheme(appearanceOverride(choice));
@@ -111,6 +115,8 @@ export function ThemeProvider({ children, storage }: ThemeProviderProps) {
       themePaint,
       themeFonts,
       reduceMotion,
+      studioLook,
+      lookFonts,
     }),
     [
       styleChoice,
@@ -123,6 +129,8 @@ export function ThemeProvider({ children, storage }: ThemeProviderProps) {
       themePaint,
       themeFonts,
       reduceMotion,
+      studioLook,
+      lookFonts,
     ],
   );
   const style = useMemo(() => resolveStyle(input), [input]);

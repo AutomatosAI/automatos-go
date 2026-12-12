@@ -74,6 +74,15 @@ describe('STYLE_FACES', () => {
     }
   });
 
+  it("asks only for embedded faces: a runtime-loaded one (JetBrains Mono) is a look's alone", () => {
+    for (const id of BUILT_IN_STYLE_IDS) {
+      for (const item of facesOf(STYLE_FACES[id])) {
+        const load = fontFace(item.family, item.weight, item.style)?.load;
+        expect({ id, ...item, load }).toEqual({ id, ...item, load: 'embedded' });
+      }
+    }
+  });
+
   it('reads the display faces by font knob', () => {
     expect(playDisplayFace('serif')).toBe(STYLE_FACES.play.display.serif);
     expect(hudDisplayFace('chakra')).toBe(STYLE_FACES.hud.display.chakra);

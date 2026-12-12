@@ -5,7 +5,7 @@ import type { LucideIcon } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 import Inbox from 'lucide-react-native/icons/inbox';
 
-import { useTokens } from '../styles/theme';
+import { useStyle } from '../styles/theme';
 import { Button } from './Button';
 import { Text } from './Text';
 import { ICON_STROKE, tint } from './paint';
@@ -25,7 +25,8 @@ export type EmptyStateProps = {
 };
 
 export function EmptyState({ title, message, icon: Icon = Inbox, action }: EmptyStateProps) {
-  const { colours, radii, spacing } = useTokens();
+  const { tokens, edgeWidth } = useStyle();
+  const { colours, radii, spacing } = tokens;
   return (
     <View style={[styles.state, { padding: spacing.space9, gap: spacing.space3 }]}>
       <View
@@ -33,6 +34,7 @@ export function EmptyState({ title, message, icon: Icon = Inbox, action }: Empty
           styles.tile,
           {
             borderRadius: radii.panel,
+            borderWidth: edgeWidth,
             backgroundColor: tint(colours.secondary, TILE_FILL_ALPHA),
             borderColor: tint(colours.border, TILE_BORDER_ALPHA),
           },
@@ -61,7 +63,6 @@ const styles = StyleSheet.create({
   tile: {
     width: TILE_SIZE,
     height: TILE_SIZE,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },

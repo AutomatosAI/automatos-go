@@ -8,7 +8,15 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { FONT_FACES, FONT_FAMILIES, TYPE_FAMILIES, fontFace } from '../fonts';
+import {
+  FONT_FACES,
+  FONT_FAMILIES,
+  RUNTIME_FAMILIES,
+  RUNTIME_FONT_FILES,
+  SMALL_CAPS_FACES,
+  TYPE_FAMILIES,
+  fontFace,
+} from '../fonts';
 
 const FONTS_DIR = path.resolve(__dirname, '../../../assets/fonts');
 const SFNT_TRUETYPE = 0x00010000;
@@ -114,12 +122,12 @@ describe('bundled TTFs (US-002d, K6)', () => {
 });
 
 describe('FONT_FACES', () => {
-  it('bundles the twelve families (D57, D-ARC-4, D-CAN-4)', () => {
+  it('bundles the thirteen families (D57, D-ARC-4, D-CAN-4, PRD-301 D11)', () => {
     expect(new Set(faces.map((face) => face.family))).toEqual(
       new Set(Object.values(FONT_FAMILIES)),
     );
-    expect(Object.keys(FONT_FAMILIES)).toHaveLength(12);
-    expect(familyDirs).toHaveLength(12);
+    expect(Object.keys(FONT_FAMILIES)).toHaveLength(13);
+    expect(familyDirs).toHaveLength(13);
   });
 
   it('bundles a face for every weight the type scale and the HUD presets use', () => {
@@ -232,7 +240,7 @@ describe("Candy's faces (US-023d, D-CAN-4)", () => {
 
   it("records Google Fonts' static instances and the licences' commits", () => {
     const sources = readFileSync(path.join(FONTS_DIR, 'SOURCES.md'), 'utf8');
-    expect(sources).toMatch(/^The twelve families/m);
+    expect(sources).toMatch(/^The thirteen families/m);
     expect(sources).toContain('fonts.gstatic.com/s/outfit/v15/');
     expect(sources).toContain('fonts.gstatic.com/s/nunito/v32/');
     expect(sources).toContain('29e94d990c84a54f83644e7c43f42dfc9e1a4ac7');
@@ -246,5 +254,84 @@ describe("Candy's faces (US-023d, D-CAN-4)", () => {
         'SIL Open Font License, Version 1.1',
       );
     }
+  });
+});
+
+/** A Studio look's code face (automatos-ai PRD-301 D11): JetBrains Mono v2.304's static 400 and
+ * 700 and its OFL, each as SOURCES.md records it; core's web look copies the same two files. */
+const JETBRAINS_FILES = {
+  'jetbrains-mono/JetBrainsMono-Regular.ttf':
+    'a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f',
+  'jetbrains-mono/JetBrainsMono-Bold.ttf':
+    '5590990c82e097397517f275f430af4546e1c45cff408bde4255dad142479dcb',
+  'jetbrains-mono/OFL.txt': '30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad',
+} as const;
+
+describe('JetBrains Mono (PRD-301 US-402)', () => {
+  it('bundles 400 and 700 under the names core copies', () => {
+    expect(fontFace(FONT_FAMILIES.jetbrainsMono, 400)?.file).toBe(
+      'jetbrains-mono/JetBrainsMono-Regular.ttf',
+    );
+    expect(fontFace(FONT_FAMILIES.jetbrainsMono, 700)?.file).toBe(
+      'jetbrains-mono/JetBrainsMono-Bold.ttf',
+    );
+    expect(fontFace(FONT_FAMILIES.jetbrainsMono, 500)).toBeUndefined();
+  });
+
+  it('holds every new file to its sha256, recorded in SOURCES.md with the release commit', () => {
+    const sources = readFileSync(path.join(FONTS_DIR, 'SOURCES.md'), 'utf8');
+    for (const [file, hash] of Object.entries(JETBRAINS_FILES)) {
+      expect({ file, hash: sha256(file) }).toEqual({ file, hash });
+      expect({ file, recorded: sources.includes(hash) }).toEqual({ file, recorded: true });
+    }
+    expect(sources).toContain('cd5227bd1f61dff3bbd6c814ceaf7ffd95e947d9');
+  });
+
+  it('carries its OFL beside its fonts', () => {
+    expect(readFileSync(path.join(FONTS_DIR, 'jetbrains-mono', 'OFL.txt'), 'utf8')).toContain(
+      'SIL Open Font License, Version 1.1',
+    );
+  });
+
+  it('is the one family loaded at runtime (not embedded, so no native build)', () => {
+    expect([...RUNTIME_FAMILIES]).toEqual([FONT_FAMILIES.jetbrainsMono]);
+    const runtime = faces.filter((item) => item.load === 'runtime').map((item) => item.file);
+    expect(runtime).toEqual([...RUNTIME_FONT_FILES]);
+    expect(RUNTIME_FONT_FILES).toEqual(
+      Object.keys(JETBRAINS_FILES).filter((f) => f.endsWith('.ttf')),
+    );
+  });
+
+  it('is required, file by file, by the loader Metro bundles it through', () => {
+    const loader = readFileSync(
+      path.join(__dirname, '..', 'studio-look', 'use-look-fonts.ts'),
+      'utf8',
+    );
+    for (const file of RUNTIME_FONT_FILES) {
+      expect(loader).toContain(`'${file}': require('../../../assets/fonts/${file}')`);
+    }
+  });
+});
+
+/** The OpenType feature tags a TTF's GSUB lists (its FeatureList), none when it has no GSUB. */
+function gsubFeatures(file: string): Set<string> {
+  const font = readFileSync(path.join(FONTS_DIR, file));
+  const gsub = readTables(font).get('GSUB');
+  if (!gsub) return new Set();
+  const list = gsub.offset + font.readUInt16BE(gsub.offset + 6);
+  const count = font.readUInt16BE(list);
+  const tags = Array.from({ length: count }, (_, i) =>
+    font.toString('latin1', list + 2 + i * 6, list + 6 + i * 6),
+  );
+  return new Set(tags);
+}
+
+describe("small capitals (a Studio look's heading case, PRD-301)", () => {
+  it('lists exactly the faces whose TTF carries smcp: none of the bundled ones', () => {
+    const drawn = faces
+      .filter((item) => gsubFeatures(item.file).has('smcp'))
+      .map((item) => item.postscriptName);
+    expect(drawn).toEqual([...SMALL_CAPS_FACES]);
+    expect(gsubFeatures('geist/Geist-Regular.ttf').has('liga')).toBe(true);
   });
 });

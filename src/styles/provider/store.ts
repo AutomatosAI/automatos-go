@@ -10,7 +10,8 @@
 // what 'Same as Studio' painted and the theme painting in US-016i's (styles.theme.followed,
 // styles.theme.paint, themes/cache.ts), Play's looks in US-017d's (styles.play.looks,
 // play/look-store.ts) with each theme's look sync marks beside them (styles.*.looks.sync,
-// sync/look-marks.ts). The installs the last read offered, the fonts loaded for the painting and
+// sync/look-marks.ts), and Studio's own look (PRD-301) in styles.studioLook (studio-look/cache.ts).
+// The installs the last read offered, the fonts loaded for the painting and
 // the look sync's standing with the server are this launch's only (ThemeSync, themes/fonts.ts and
 // LookSync fill them). Pure over zustand's vanilla store and the KeyValueStorage port, so it runs
 // in vitest; theme.tsx hands it the foundation's appStorage.
@@ -34,6 +35,8 @@ import type { PlayLooks } from '../play/play-looks';
 import { createStyleChoiceStore, type StyleChoiceStore } from '../registry/choice-store';
 import { DEFAULT_CHOICE } from '../registry/registry';
 import type { PhoneChoice, StyleChoice } from '../registry/style-id';
+import { studioLookPart } from '../studio-look/cache';
+import type { StudioLookPaint } from '../studio-look/paint';
 import { themeFollowedPart, themePaintPart } from '../themes/cache';
 import type { OfferedTheme } from '../themes/installed';
 import type { LoadedThemeFonts, ThemePaint } from '../themes/types';
@@ -62,6 +65,8 @@ export type StyleSources = {
   readonly candyMotionPaused?: StyleSource<boolean>;
   /** HUD's core folded away on HUD's home; this launch only, shown, when absent. */
   readonly hudCoreFolded?: StyleSource<boolean>;
+  /** Studio's own look at the last read (PRD-301); this launch only, none, when absent. */
+  readonly studioLook?: StyleSource<StudioLookPaint | null>;
 };
 
 /** Each theme's look sync standing (sync/look-sync-run.ts keeps it). */
@@ -85,6 +90,8 @@ export type StyleState = {
   /** HUD's core folded away by the person on HUD's home: the rings and Auto hidden, the chip kept. */
   readonly hudCoreFolded: boolean;
   readonly themePaint: ThemePaint | null;
+  /** Studio's own look (PRD-301): painted while the built-in Studio is the style; null: plain. */
+  readonly studioLook: StudioLookPaint | null;
   /** The installs the last read offered (the picker's rows under Studio), this launch only. */
   readonly themes: readonly OfferedTheme[];
   /** The theme fonts loaded for the painting (themes/fonts.ts), this launch only. */
@@ -121,6 +128,8 @@ export type StyleActions = {
   /** One theme's look sync standing; its marks are kept on the phone (false: not saved). */
   readonly setLookSync: (key: LookThemeKey, status: LookSyncStatus) => boolean;
   readonly setThemePaint: (paint: ThemePaint | null) => boolean;
+  /** Studio's own look, kept for the next launch's first frame; false when not saved. */
+  readonly setStudioLook: (look: StudioLookPaint | null) => boolean;
   /** What 'Same as Studio' paints now, kept for the next launch's first frame. */
   readonly setFollowed: (followed: StyleChoice, options?: FlipOptions) => boolean;
   readonly setThemes: (themes: readonly OfferedTheme[]) => void;
@@ -159,6 +168,7 @@ export function appStyleSources(storage: () => KeyValueStorage): StyleSources {
     arcadeMotionPaused: createMotionPauseSource(storage),
     candyMotionPaused: createCandyMotionPauseSource(storage),
     hudCoreFolded: createHudCoreFoldSource(storage),
+    studioLook: studioLookPart(storage),
   });
 }
 
@@ -176,6 +186,11 @@ function lookSyncOf(marks: Readonly<Record<LookThemeKey, StyleSource<LookMarks>>
   return Object.freeze(Object.fromEntries(statuses) as Record<LookThemeKey, LookSyncStatus>);
 }
 
+/** Studio's own look as kept (PRD-301); none when no source keeps it. */
+function keptStudioLook(sources: StyleSources): StudioLookPaint | null {
+  return sources.studioLook ? sources.studioLook.get() : null;
+}
+
 /** Every part read now, synchronously: the state the first frame paints. */
 export function hydrateStyleState(sources: StyleSources): StyleState {
   const playLooks = sources.playLooks.get();
@@ -191,6 +206,7 @@ export function hydrateStyleState(sources: StyleSources): StyleState {
     candyMotionPaused: sources.candyMotionPaused?.get() ?? false,
     hudCoreFolded: sources.hudCoreFolded?.get() ?? false,
     themePaint: sources.themePaint.get(),
+    studioLook: keptStudioLook(sources),
     themes: NO_THEMES,
     themeFonts: null,
     playEntries: 0,
@@ -271,6 +287,7 @@ function candyActions(
  */
 export function createStyleStore(sources: StyleSources): StyleStoreApi {
   const followed = sources.followed ?? memorySource<StyleChoice>(DEFAULT_CHOICE);
+  const studioLook = sources.studioLook ?? memorySource<StudioLookPaint | null>(null);
   const marks = marksSources(sources);
   return createStore<StyleStore>()((set, get) => ({
     ...hydrateStyleState(sources),
@@ -301,6 +318,11 @@ export function createStyleStore(sources: StyleSources): StyleStoreApi {
     setThemePaint: (paint) => {
       const saved = sources.themePaint.set(paint);
       set({ themePaint: sources.themePaint.get() });
+      return saved;
+    },
+    setStudioLook: (look) => {
+      const saved = studioLook.set(look);
+      set({ studioLook: studioLook.get() });
       return saved;
     },
     setLookSync: (key, status) => {
