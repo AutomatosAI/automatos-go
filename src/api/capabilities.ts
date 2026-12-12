@@ -94,3 +94,11 @@ export function canFirstClause(discovery: GateInput): boolean {
 export function canTurnTiming(discovery: GateInput): boolean {
   return has(discovery, 'turn_timing');
 }
+
+/**
+ * Studio's own look (automatos-ai PRD-301 §4.9): GET /api/themes/studio-look/resolved. Without it
+ * the phone paints plain Studio, as an older server shows it.
+ */
+export function canStudioLook(discovery: GateInput): boolean {
+  return has(discovery, 'studio_look');
+}

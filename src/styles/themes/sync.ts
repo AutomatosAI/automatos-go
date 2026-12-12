@@ -1,5 +1,6 @@
-// One read of the workspace's themes, applied to the style store (D-PHONE-CHOICE, D58): /active
-// and the offered installs (api.ts, installed.ts), decided by plan.ts, then the painted theme's
+// One read of the workspace's themes, applied to the style store (D-PHONE-CHOICE, D58): /active,
+// the offered installs (api.ts, installed.ts) and Studio's own look under studio_look (PRD-301,
+// studio-look/api.ts, kept like the painting), decided by plan.ts, then the painted theme's
 // fonts downloaded and loaded before the swap, so a theme arrives with its colours and its faces
 // in one crossfade (a change of the painted style plays the flip's crossfade and, into Play,
 // Auto's hello). Its mascot files follow (watchPaintFiles). A read that fails keeps what the phone
@@ -16,6 +17,8 @@ import type { RunCrossfade } from '../provider/context';
 import { flipPlan } from '../provider/flip-plan';
 import type { StyleState, StyleStoreApi } from '../provider/store';
 import { sameChoice, samePhoneChoice } from '../registry/style-id';
+import { readStudioLook } from '../studio-look/api';
+import { sameStudioLook } from '../studio-look/cache';
 import { themeReader, type ThemeReader } from './api';
 import { serialiseThemePaint } from './cache';
 import { cachePaintFiles } from './files';
@@ -66,9 +69,18 @@ function stale(deps: ThemeSyncDeps): boolean {
   return latestSession !== deps.session;
 }
 
-async function readThemes(reader: ThemeReader, discovery: GateInput): Promise<ThemeRead> {
-  const [active, offered] = await Promise.all([reader.active(), offeredThemes(reader, discovery)]);
-  return { active, offered };
+/** /active, the offered installs and Studio's own look (PRD-301: its own failure keeps the look). */
+async function readThemes(
+  reader: ThemeReader,
+  client: ApiClient,
+  discovery: GateInput,
+): Promise<ThemeRead> {
+  const [active, offered, studioLook] = await Promise.all([
+    reader.active(),
+    offeredThemes(reader, discovery),
+    readStudioLook(client, discovery),
+  ]);
+  return { active, offered, studioLook };
 }
 
 function snapshotOf(state: StyleState): ThemeSnapshot {
@@ -106,6 +118,8 @@ function apply(
     const state = deps.store.getState();
     state.setThemes(plan.themes);
     if (!samePaint(plan.paint, state.themePaint)) state.setThemePaint(plan.paint);
+    const look = plan.studioLook;
+    if (look !== undefined && !sameStudioLook(look, state.studioLook)) state.setStudioLook(look);
     if (fonts) state.setThemeFonts(fonts);
     if (!sameChoice(plan.followed, state.followed)) state.setFollowed(plan.followed, { hello });
     if (!samePhoneChoice(plan.choice, state.choice)) state.setChoice(plan.choice);
@@ -117,7 +131,7 @@ function apply(
 async function readAndApply(deps: ThemeSyncDeps): Promise<void> {
   let read: ThemeRead;
   try {
-    read = await readThemes(themeReader(deps.client), deps.discovery);
+    read = await readThemes(themeReader(deps.client), deps.client, deps.discovery);
   } catch (error) {
     logger.warn('[styles] the workspace themes could not be read; keeping the last answers', error);
     return;

@@ -13,6 +13,7 @@ import {
   canServerVoice,
   canSpokenMode,
   canSpokenUnitEnds,
+  canStudioLook,
   canSuggestions,
   canTurnTiming,
   canVoiceLive,
@@ -41,6 +42,7 @@ const GATES: readonly [Capability, (discovery: GateInput) => boolean][] = [
   ['spoken_unit_ends', canSpokenUnitEnds],
   ['tts_first_clause', canFirstClause],
   ['turn_timing', canTurnTiming],
+  ['studio_look', canStudioLook],
 ];
 
 describe('capability gates', () => {

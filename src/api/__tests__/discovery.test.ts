@@ -112,7 +112,7 @@ describe('DiscoverySchema', () => {
     ).toBe(false);
   });
 
-  it('knows exactly the six capabilities of PRD-266 §4.1, then tts, digest_now, PRD-268 W2, readiness, approval_view and the three voice-latency names', () => {
+  it('knows exactly the six capabilities of PRD-266 §4.1, then tts, digest_now, PRD-268 W2, readiness, approval_view, the three voice-latency names and studio_look (PRD-301)', () => {
     expect([...CAPABILITIES]).toEqual([
       ...SAAS_DOCUMENT.capabilities,
       'tts',
@@ -124,7 +124,17 @@ describe('DiscoverySchema', () => {
       'spoken_unit_ends',
       'tts_first_clause',
       'turn_timing',
+      'studio_look',
     ]);
+  });
+
+  it('keeps studio_look when a server lists it (core PRD-301 US-401), and nothing without it', () => {
+    const listed = DiscoverySchema.parse({
+      ...SAAS_DOCUMENT,
+      capabilities: [...SAAS_DOCUMENT.capabilities, 'studio_look'],
+    });
+    expect(listed.capabilities).toContain('studio_look');
+    expect(DiscoverySchema.parse(SAAS_DOCUMENT).capabilities).not.toContain('studio_look');
   });
 
   it.each(['spoken_unit_ends', 'tts_first_clause', 'turn_timing'] as const)(

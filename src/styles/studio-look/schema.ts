@@ -1,0 +1,87 @@
+// Studio's own look as the phone reads it (automatos-ai PRD-301 §4.1, §4.9): GET
+// /api/themes/studio-look/resolved, core's ResolvedStudioLook (frontend/lib/studio-look/contract.ts).
+// Strict on what the phone reads, as data only (D-NO-CODE): each tone's tokens limited to the 24
+// MOBILE_TOKEN_NAMES, each an 'H S% L%' triplet the vendored converter reads (an unknown name or a
+// bad triplet refuses the answer, so the phone keeps what it had); fonts as ids of core's bundled
+// list; shape, density and motion as the contract's fixed words and numbers. Fields the phone does
+// not read (sources, headingWeight, headingCase, preset, the colours themselves) are ignored.
+
+import { z } from 'zod';
+
+import { tripletToHex } from '../../core/web/lib/look-kit/hsl';
+import { MOBILE_TOKEN_NAMES } from '../themes/paint';
+
+/** core's STUDIO_LOOK_SCHEMA. */
+export const STUDIO_LOOK_SCHEMA = 'automatos-studio-look/v1';
+
+/** core's RADIUS_MIN and RADIUS_MAX: whole px. */
+export const STUDIO_LOOK_RADIUS_MIN = 0;
+export const STUDIO_LOOK_RADIUS_MAX = 24;
+export const STUDIO_LOOK_BORDER_WIDTHS = [0, 1, 2, 3] as const;
+export const STUDIO_LOOK_SHADOWS = ['none', 'soft', 'raised', 'offset'] as const;
+export const STUDIO_LOOK_DENSITIES = ['compact', 'standard', 'roomy'] as const;
+export const STUDIO_LOOK_MOTIONS = ['full', 'reduced', 'off'] as const;
+
+export type StudioLookBorderWidth = (typeof STUDIO_LOOK_BORDER_WIDTHS)[number];
+export type StudioLookShadow = (typeof STUDIO_LOOK_SHADOWS)[number];
+export type StudioLookDensity = (typeof STUDIO_LOOK_DENSITIES)[number];
+export type StudioLookMotion = (typeof STUDIO_LOOK_MOTIONS)[number];
+
+/** A font id of core's list (studio_fonts.json): lower-case words joined by '-'. */
+const FONT_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const FONT_ID_MAX = 64;
+
+const TOKEN_NAMES: ReadonlySet<string> = new Set(MOBILE_TOKEN_NAMES);
+
+function isTriplet(value: string): boolean {
+  try {
+    tripletToHex(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const TripletSchema = z.string().refine(isTriplet, "not an 'H S% L%' triplet");
+
+/** One tone's tokens: only MOBILE_TOKEN_NAMES, each a triplet. */
+const ToneTokensSchema = z
+  .record(z.string(), TripletSchema)
+  .superRefine((tokens, context) => {
+    for (const name of Object.keys(tokens)) {
+      if (!TOKEN_NAMES.has(name)) {
+        context.addIssue({ code: z.ZodIssueCode.custom, message: `${name} is not a mobile token` });
+      }
+    }
+  })
+  .transform((tokens) => Object.freeze({ ...tokens }));
+
+const FontIdSchema = z.string().min(1).max(FONT_ID_MAX).regex(FONT_ID);
+
+const FontsSchema = z.object({ body: FontIdSchema, heading: FontIdSchema, code: FontIdSchema });
+
+const ShapeSchema = z.object({
+  radius: z.number().int().min(STUDIO_LOOK_RADIUS_MIN).max(STUDIO_LOOK_RADIUS_MAX),
+  borderWidth: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]),
+  shadow: z.enum(STUDIO_LOOK_SHADOWS),
+});
+
+const LookSchema = z.object({
+  schema: z.literal(STUDIO_LOOK_SCHEMA),
+  fonts: FontsSchema,
+  shape: ShapeSchema,
+  density: z.enum(STUDIO_LOOK_DENSITIES),
+  motion: z.enum(STUDIO_LOOK_MOTIONS),
+});
+
+export const ResolvedStudioLookSchema = z.object({
+  schema: z.literal(STUDIO_LOOK_SCHEMA),
+  /** null: nobody set anything, plain Studio. */
+  look: LookSchema.nullable(),
+  /** null: the resolved colours are Studio's own, so the phone paints its own Studio colours. */
+  tokens: z.object({ light: ToneTokensSchema, dark: ToneTokensSchema }).nullable(),
+});
+
+export type ResolvedStudioLook = Readonly<z.output<typeof ResolvedStudioLookSchema>>;
+export type StudioLookAnswer = NonNullable<ResolvedStudioLook['look']>;
+export type StudioLookFontIds = StudioLookAnswer['fonts'];
