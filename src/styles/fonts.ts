@@ -1,5 +1,6 @@
-// The twelve font families every style uses (PRD-001 §4.6, D57, K6; Press Start 2P and Pixelify
-// Sans for Arcade, D-ARC-4; Outfit and Nunito for Candy, D-CAN-4). Each face is a static TTF in assets/fonts/<family>/, embedded natively by
+// The thirteen font families every style uses (PRD-001 §4.6, D57, K6; Press Start 2P and Pixelify
+// Sans for Arcade, D-ARC-4; Outfit and Nunito for Candy, D-CAN-4; JetBrains Mono for a Studio look's
+// code face, PRD-301 D11). Each face is a static TTF in assets/fonts/<family>/, embedded natively by
 // the expo-font config plugin (app.json lists every file), so no font is fetched or loaded at
 // runtime. Each file is named after its PostScript name: iOS finds an embedded font by PostScript
 // name and Android by file name, so `fontFamily: face.postscriptName` selects the same face on
@@ -19,6 +20,7 @@ export const FONT_FAMILIES = {
   pixelifySans: 'Pixelify Sans',
   outfit: 'Outfit',
   nunito: 'Nunito',
+  jetbrainsMono: 'JetBrains Mono',
 } as const;
 
 export type FontFamily = (typeof FONT_FAMILIES)[keyof typeof FONT_FAMILIES];
@@ -99,6 +101,8 @@ const FACE_LIST: readonly FontFace[] = [
   face(F.nunito, 400, 'normal', 'nunito', 'Nunito-Regular'),
   face(F.nunito, 700, 'normal', 'nunito', 'Nunito-Bold'),
   face(F.nunito, 800, 'normal', 'nunito', 'Nunito-ExtraBold'),
+  face(F.jetbrainsMono, 400, 'normal', 'jetbrains-mono', 'JetBrainsMono-Regular'),
+  face(F.jetbrainsMono, 700, 'normal', 'jetbrains-mono', 'JetBrainsMono-Bold'),
 ];
 
 /** Every embedded face, keyed by family, weight and style. */
