@@ -138,6 +138,7 @@ export function TextField({
             inputStyle(tokens, tone, multiline, dress.radii.input),
             multiline ? styles.multiline : null,
             { minHeight: multiline ? field.multilineMinHeight : field.height },
+            { borderWidth: dress.edgeWidth },
           ]}
         />
       </View>

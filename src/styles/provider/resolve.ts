@@ -16,6 +16,11 @@
 //           and Nunito (typeface/candy-type.ts); never the bundled Auto (D-CAN-5)
 //   theme   the Studio layout with the theme's painting, or Studio's own while none is cached; its
 //           fonts once they are loaded (themes/fonts.ts), Studio's faces until then
+//
+// The built-in Studio takes Studio's own look when the phone keeps one (automatos-ai PRD-301, D5:
+// studio-look/studio.ts): its colours, corners, edge, shadows, faces and density, and its motion
+// 'reduced' or 'off' stills the loops (the phone's Reduce Motion still wins over 'full'). An
+// installed theme on the Studio layout never takes it.
 
 import type { Look } from '../../core/frozen/lib/looks/types';
 import { ARCADE_DEFAULT_LOOK, ARCADE_INTERFACE, type ArcadeLook } from '../arcade/look-schema';
@@ -31,7 +36,9 @@ import { playTone, playVars, type PlayVars } from '../tokens/play';
 import type { ControlSizes } from '../controls';
 import { STYLE_CONTROLS } from '../tokens/controls';
 import { STYLE_RADII, type StyleRadii } from '../tokens/radii';
-import { studioTokens } from '../tokens/studio';
+import { STUDIO_EDGE_WIDTH } from '../tokens/studio-look';
+import type { StudioLookPaint } from '../studio-look/paint';
+import { studioLookParts, studioOwnParts } from '../studio-look/studio';
 import {
   arcadeStyleTokens,
   candyStyleTokens,
@@ -67,6 +74,8 @@ export type StyleInput = {
   readonly themeFonts?: LoadedThemeFonts | null;
   /** The phone's Reduce Motion (reduce-motion.ts). */
   readonly reduceMotion: boolean;
+  /** Studio's own look (PRD-301), kept from the last read; null or absent: plain Studio. */
+  readonly studioLook?: StudioLookPaint | null;
 };
 
 /** Why loops are off: the phone's Reduce Motion, or HUD's look with motion 'off' or Candy's 'paused'. */
@@ -91,6 +100,8 @@ export type ResolvedStyle = {
   readonly type: StyleType;
   /** The controls' sizes (rule 3.5): buttons, icon buttons, fields, pills and segments. */
   readonly controls: ControlSizes;
+  /** The width of a box's edge (buttons, fields, cards, pills, rules): 1, or a Studio look's. */
+  readonly edgeWidth: number;
   /** Play only: the look, and its --pl-* variables for Play's own components. */
   readonly playLook?: Look;
   readonly play?: PlayVars;
@@ -149,16 +160,9 @@ const candyRadiiOf = oncePerObject((look: CandyLook): StyleRadii => candyRadii(l
 
 type Painted = Omit<ResolvedStyle, 'choice' | 'motion'>;
 
-function studio(scheme: ColourScheme): Painted {
-  return {
-    layout: 'studio',
-    tone: scheme,
-    tokens: studioTokens(scheme),
-    radii: STYLE_RADII.studio,
-    type: styleType({ layout: 'studio' }),
-    controls: STYLE_CONTROLS.studio,
-    mascot: 'none',
-  };
+function studio(scheme: ColourScheme, look?: StudioLookPaint | null): Painted {
+  const parts = look ? studioLookParts(look, scheme) : studioOwnParts(scheme);
+  return { layout: 'studio', tone: scheme, ...parts, mascot: 'none' };
 }
 
 function play(look: Look): Painted {
@@ -167,6 +171,7 @@ function play(look: Look): Painted {
     tone: playTone(look),
     tokens: playStyleTokens(look),
     radii: STYLE_RADII.play,
+    edgeWidth: STUDIO_EDGE_WIDTH,
     type: styleType({ layout: 'play', font: look.font }),
     controls: STYLE_CONTROLS.play,
     playLook: look,
@@ -181,6 +186,7 @@ function hud(look: HudLook): Painted {
     tone: HUD_TONE,
     tokens: hudStyleTokens(look),
     radii: STYLE_RADII.hud,
+    edgeWidth: STUDIO_EDGE_WIDTH,
     type: styleType({ layout: 'hud', font: look.font }),
     controls: STYLE_CONTROLS.hud,
     hudLook: look,
@@ -195,6 +201,7 @@ function arcade(look: ArcadeLook): Painted {
     tone: arcadeTone(look),
     tokens: arcadeStyleTokens(look),
     radii: STYLE_RADII.arcade,
+    edgeWidth: STUDIO_EDGE_WIDTH,
     type: styleType({ layout: 'arcade' }),
     controls: STYLE_CONTROLS.arcade,
     arcadeLook: look,
@@ -209,6 +216,7 @@ function candy(look: CandyLook): Painted {
     tone: candyTone(look),
     tokens: candyStyleTokens(look),
     radii: candyRadiiOf(look),
+    edgeWidth: STUDIO_EDGE_WIDTH,
     type: styleType({ layout: 'candy' }),
     controls: STYLE_CONTROLS.candy,
     candyLook: look,
@@ -245,16 +253,29 @@ function painted(input: StyleInput): Painted {
   if (choice.id === 'hud') return hud(input.hudLook);
   if (choice.id === 'arcade') return arcade(input.arcadeLook ?? ARCADE_DEFAULT_LOOK);
   if (choice.id === 'candy') return candy(input.candyLook ?? CANDY_DEFAULT_LOOK);
-  return studio(resolveScheme(input.studioScheme, input.systemScheme));
+  return studio(resolveScheme(input.studioScheme, input.systemScheme), input.studioLook);
+}
+
+/** The Studio look painted now: the kept one, while the built-in Studio is the style. */
+export function lookPainted(input: StyleInput): StudioLookPaint | null {
+  const { choice } = input;
+  return choice.kind === 'builtin' && choice.id === 'studio' ? (input.studioLook ?? null) : null;
+}
+
+function motionFor(input: StyleInput): StyleMotion {
+  const motion = motionOf(
+    layoutOf(input.choice),
+    input.hudLook,
+    input.reduceMotion,
+    input.candyLook,
+  );
+  const look = lookPainted(input);
+  return motion.loops && look && look.motion !== 'full' ? STILL_FOR_LOOK : motion;
 }
 
 export function resolveStyle(input: StyleInput): ResolvedStyle {
   const style = painted(input);
-  return Object.freeze({
-    ...style,
-    choice: input.choice,
-    motion: motionOf(layoutOf(input.choice), input.hudLook, input.reduceMotion, input.candyLook),
-  });
+  return Object.freeze({ ...style, choice: input.choice, motion: motionFor(input) });
 }
 
 /** Any style's look: Play's, HUD's, Arcade's or Candy's, told apart by its interface. */

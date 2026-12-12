@@ -1,0 +1,104 @@
+// A look's font ids on the phone (PRD-301 §4.6): body → the sans role, heading → the serif role,
+// code → the mono role, each onto a bundled family; an unknown id, or one in the wrong role, keeps
+// Studio's own; each of Studio's faces swapped for the nearest weight the family bundles.
+
+import { describe, expect, it } from 'vitest';
+
+import { FONT_FAMILIES, TYPE_FAMILIES, fontFace } from '../../fonts';
+import { STUDIO_TYPE } from '../../type';
+import { styleType } from '../../typeface/scale';
+import {
+  STUDIO_LOOK_FONTS,
+  STUDIO_OWN_FAMILIES,
+  faceSwap,
+  isStudioOwnFamilies,
+  lookFamilies,
+} from '../fonts';
+import { swappedStyleType, swappedTypeScale } from '../type';
+
+const ps = (...args: Parameters<typeof fontFace>) => fontFace(...args)?.postscriptName;
+
+describe('lookFamilies', () => {
+  it('maps body, heading and code onto the bundled families', () => {
+    expect(
+      lookFamilies({ body: 'nunito', heading: 'instrument-serif', code: 'jetbrains-mono' }),
+    ).toEqual({
+      sans: FONT_FAMILIES.nunito,
+      serif: FONT_FAMILIES.instrumentSerif,
+      mono: FONT_FAMILIES.jetbrainsMono,
+    });
+  });
+
+  it("falls back to Studio's own for an unknown id, per role", () => {
+    expect(lookFamilies({ body: 'comic-sans', heading: 'papyrus', code: 'fira-code' })).toEqual(
+      STUDIO_OWN_FAMILIES,
+    );
+    expect(lookFamilies({ body: 'outfit', heading: 'unknown', code: 'geist-mono' }).serif).toBe(
+      TYPE_FAMILIES.serif,
+    );
+  });
+
+  it("keeps Studio's own for an id in the wrong role, and never an inherited key", () => {
+    const families = lookFamilies({
+      body: 'jetbrains-mono',
+      heading: 'geist-mono',
+      code: 'nunito',
+    });
+    expect(families).toEqual(STUDIO_OWN_FAMILIES);
+    expect(lookFamilies({ body: 'constructor', heading: 'toString', code: '__proto__' })).toEqual(
+      STUDIO_OWN_FAMILIES,
+    );
+  });
+
+  it("lists the families PRD-301 §4.6 names and leaves Arcade's display faces out", () => {
+    const listed = Object.values(STUDIO_LOOK_FONTS).map((font) => font.family);
+    expect(listed).not.toContain(FONT_FAMILIES.pressStart2p);
+    expect(listed).not.toContain(FONT_FAMILIES.pixelifySans);
+    expect(listed).toHaveLength(11);
+  });
+
+  it("knows Studio's own families", () => {
+    expect(
+      isStudioOwnFamilies(
+        lookFamilies({ body: 'geist', heading: 'newsreader', code: 'geist-mono' }),
+      ),
+    ).toBe(true);
+  });
+});
+
+describe('faceSwap', () => {
+  const swap = faceSwap(
+    lookFamilies({ body: 'nunito', heading: 'instrument-serif', code: 'jetbrains-mono' }),
+  );
+
+  it('takes the nearest weight the family bundles; a tie takes the lighter', () => {
+    expect(swap.get('Geist-Regular')).toBe(ps(FONT_FAMILIES.nunito, 400));
+    expect(swap.get('Geist-SemiBold')).toBe(ps(FONT_FAMILIES.nunito, 700));
+    expect(swap.get('Geist-Medium')).toBe(ps(FONT_FAMILIES.nunito, 400));
+    expect(swap.get('GeistMono-SemiBold')).toBe('JetBrainsMono-Bold');
+    expect(swap.get('GeistMono-Medium')).toBe('JetBrainsMono-Regular');
+  });
+
+  it('keeps an italic where the family has one, else draws it upright', () => {
+    expect(swap.get('Newsreader16pt16pt-MediumItalic')).toBe('InstrumentSerif-Italic');
+    const upright = faceSwap(
+      lookFamilies({ body: 'geist', heading: 'outfit', code: 'geist-mono' }),
+    );
+    expect(upright.get('Newsreader16pt16pt-MediumItalic')).toBe('Outfit-SemiBold');
+  });
+
+  it("swaps only Studio's three families", () => {
+    expect(swap.has('Rajdhani-Bold')).toBe(false);
+    expect(faceSwap(STUDIO_OWN_FAMILIES).size).toBe(0);
+  });
+
+  it("puts the look's faces on Studio's scale and style type, sizes unchanged", () => {
+    const scale = swappedTypeScale(STUDIO_TYPE, swap);
+    expect(scale.body1.fontFamily).toBe(ps(FONT_FAMILIES.nunito, 400));
+    expect(scale.body1.fontSize).toBe(STUDIO_TYPE.body1.fontSize);
+    expect(scale.title1.fontFamily).toBe('InstrumentSerif-Regular');
+    expect(swappedTypeScale(STUDIO_TYPE, swap)).toBe(scale);
+    const type = swappedStyleType(styleType({ layout: 'studio' }), swap);
+    expect(type.mono(13, 600).fontFamily).toBe('JetBrainsMono-Bold');
+  });
+});

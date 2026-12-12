@@ -30,6 +30,7 @@ State on 31 Oct 2026. All five styles are on `main`: Studio, Play and HUD (A5, #
 | The Command Centre, sheets, settings, the edge screens and the voice screen dressed per style | On `main` (A5, A6) |
 | Arcade: the fourth style, its looks and Options (`/settings/look/arcade`), Press Start 2P and Pixelify Sans, Auto as a pixel sprite, the handheld home with its party, Quests and Inventory, the shared screens in its dress | On `main` (A8, #35) |
 | Candy: the fifth style, its looks and Make it sweet (`/settings/look/candy`), Outfit and Nunito, Auto drawn with Skia, the home's Today, Chat, Shelf and Team behind the floating tab bar, the shared screens in its dress, PRD-268's brief, suggestions and approval line | On `main` (A9, #40) |
+| Studio's own look (automatos-ai PRD-301 US-402): colours, fonts, corners, edge, shadows, density and motion painted over Studio, gated on `studio_look`; JetBrains Mono bundled | This branch; the route is core's PRD-301 US-401 |
 
 The kits are `scripts/ralph/prd-001-styles.json` (A5), `scripts/ralph/prd-001-arcade.json` (A8)
 and `scripts/ralph/prd-001-candy.json` (A9); each story's `passes` is the truth.
@@ -332,6 +333,40 @@ answer is PLAY's contract,
 [docs/theme-host/mobile.md](https://github.com/AutomatosAI/automatos-ai/blob/main/docs/theme-host/mobile.md),
 "The answer".
 
+## Studio's own look (gated on `studio_look`)
+
+automatos-ai PRD-301 lets a workspace, and each person on top, set Studio's own look: colours,
+fonts, shape, density and motion. The phone paints it over the built-in Studio
+(`src/styles/studio-look/`), from data only.
+
+- **When it is read.** With the theme read (`ThemeSync`, the same triggers: mount, foreground, the
+  picker opening), `GET /api/themes/studio-look/resolved`, only when discovery lists
+  `studio_look`. Without the capability, or on a 404, the phone keeps no look (plain Studio). When
+  only the look's read fails, or the answer does not fit the schema, the phone keeps the look it
+  had. The look is kept in MMKV (`styles.studioLook`) for the next launch's first frame.
+- **What it reads.** `ResolvedStudioLook` (core `frontend/lib/studio-look/contract.ts`): `look`
+  (null: plain Studio) with its fonts by id, `shape`, `density` and `motion`, and `tokens` per tone
+  (null: Studio's own colours). The schema (`schema.ts`) refuses a token outside the 24
+  `MOBILE_TOKEN_NAMES` and a value that is not an `H S% L%` triplet.
+- **Where it paints.** Only while the built-in Studio is the phone's style: under Same as Studio
+  when Studio shows Studio, or Studio picked on the phone. Never under Play, HUD, Arcade, Candy or an
+  installed theme on the Studio layout (D5). When Studio's choice is Classic the phone keeps no
+  look (D4: Classic takes none).
+- **How it maps** (`src/styles/tokens/studio-look.ts`, `src/styles/studio-look/studio.ts`):
+  colours per tone over Studio's (Light / Dark / System picks the tone, as for Studio); each of
+  Studio's radius steps times `radius / 8`, whole points, round things stay round; the border width
+  on every edge the dress draws (panels, pills, rules, buttons, icon buttons, fields); the shadow
+  onto Studio's shadow names (`soft` Studio's own, `none` no layer, `raised` lifted further,
+  `offset` a hard shadow in the text colour); density onto the controls' heights (compact 0.85,
+  standard 1, roomy 1.15; no pressable under the 44 pt touch); motion `reduced` or `off` stills
+  Studio's loops, and the phone's Reduce Motion still wins over `full`.
+- **Fonts** (`fonts.ts`): body takes the sans role, heading the serif role, code the mono role,
+  each onto a family the app bundles (JetBrains Mono added for code). An id the phone does not know,
+  or one in the wrong role, keeps Studio's own face for that role. Each of Studio's faces takes the
+  family's face nearest its weight.
+- A look of Studio's own values (radius 8, border 1, shadow `soft`, `standard`, `full`, Studio's
+  fonts, tokens null) paints today's Studio exactly: the same token objects.
+
 ### Which files the phone downloads
 
 `src/styles/themes/file-url.ts` and `files.ts`:
@@ -457,6 +492,7 @@ and a per-process guard lets only one instance read (`src/styles/sync/reader-gua
 | `GET /api/themes/files/{digest}/{path}` | A font or mascot file the answer above names |
 | `GET /api/themes/looks/{theme_id}` | This member's looks for Play, HUD, Arcade or Candy |
 | `PUT /api/themes/looks/{theme_id}` | Replaces them: `{looks, active}` |
+| `GET /api/themes/studio-look/resolved` | Studio's own look for this member (PRD-301; `pendingUpstream` until core's US-401 is at the pin) |
 
 A paired phone (self-hosted only) counts as a member of exactly the workspace it paired to
 (automatos-ai `orchestrator/services/themes/membership.py`, `PERSON_AUTH_TYPES`). automatos-ai

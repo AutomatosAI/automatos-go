@@ -49,6 +49,7 @@ export function CommandCentreButton() {
             paddingHorizontal: spacing.space4,
             gap: spacing.space2,
             borderRadius: dress.button.radius,
+            borderWidth: dress.edgeWidth,
             backgroundColor: tone.backgroundColor,
             borderColor: tone.borderColor,
             opacity: tone.opacity,

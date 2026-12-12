@@ -8,7 +8,7 @@
 // a button and a filter pill are tall are the style's control sizes (tokens/controls.ts, rule 3.5).
 // Pure: src/ui reads it through useDress() (use-dress.ts) and src/ui/dressed.ts.
 //
-//   Studio  exactly what the foundation draws (an installed theme too: the Studio layout, D58)
+//   Studio  exactly what the foundation draws (an installed theme too, D58), or a Studio look's edge
 //   Play    Ember: cards 14 on the surface with the ground's line, buttons 10 and 44 high in
 //           Geist 600 14, chips round and 40 high, labels Geist 500 11 in capitals at .14em
 //   HUD     its README: square panels with brackets, buttons square and at least 44 (46 in a
@@ -40,6 +40,7 @@ import {
   arcadePaints,
   hudPaints,
   playPaints,
+  studioEdges,
   studioPaints,
   type DressPaints,
 } from './paints';
@@ -115,8 +116,13 @@ export type Dress = {
   readonly ground: GroundKind;
   /** The least an edge screen's one action is tall (Candy's 50 pt pill); null: the edges' 48. */
   readonly edgeActionMinHeight: number | null;
+  /** Buttons', icon buttons' and fields' edge: the style's edgeWidth (1, or a Studio look's). */
+  readonly edgeWidth: number;
   readonly paints: DressPaints;
 };
+
+/** What each layout dresses; the edge is the style's (dressOf). */
+type LayoutDress = Omit<Dress, 'edgeWidth'>;
 
 /** CANDY-LAYOUT §7: an edge screen's primary is an accent pill 50 tall. */
 export const CANDY_EDGE_ACTION_HEIGHT = 50;
@@ -232,8 +238,8 @@ function needs<T>(vars: T | undefined, layout: Layout): T {
   return vars;
 }
 
-function studio(style: ResolvedStyle): Dress {
-  const { radii } = style;
+function studio(style: ResolvedStyle): LayoutDress {
+  const { radii, edgeWidth } = style;
   const heights = least(style);
   return {
     layout: 'studio',
@@ -244,17 +250,17 @@ function studio(style: ResolvedStyle): Dress {
     button: { ...STUDIO.button, ...heights.button, radius: radii.control },
     label: STUDIO.label,
     pill: { ...STUDIO.pill, ...heights.pill, radius: radii.pill },
-    row: ROW,
+    row: edgeWidth === HAIRLINE ? ROW : { ...ROW, separatorWidth: edgeWidth },
     radii,
     sheetRadius: radii.sheet,
     grabberRadius: GRABBER.radius,
     ground: 'plain',
     edgeActionMinHeight: null,
-    paints: studioPaints(style.tokens.colours),
+    paints: studioEdges(studioPaints(style.tokens.colours), edgeWidth),
   };
 }
 
-function play(style: ResolvedStyle): Dress {
+function play(style: ResolvedStyle): LayoutDress {
   const { radii } = style;
   const heights = least(style);
   return {
@@ -276,7 +282,7 @@ function play(style: ResolvedStyle): Dress {
   };
 }
 
-function hud(style: ResolvedStyle): Dress {
+function hud(style: ResolvedStyle): LayoutDress {
   const { radii } = style;
   const heights = least(style);
   return {
@@ -298,7 +304,7 @@ function hud(style: ResolvedStyle): Dress {
   };
 }
 
-function arcade(style: ResolvedStyle): Dress {
+function arcade(style: ResolvedStyle): LayoutDress {
   const { radii } = style;
   const heights = least(style);
   return {
@@ -320,7 +326,7 @@ function arcade(style: ResolvedStyle): Dress {
   };
 }
 
-function candy(style: ResolvedStyle): Dress {
+function candy(style: ResolvedStyle): LayoutDress {
   const { radii } = style;
   const heights = least(style);
   return {
@@ -342,7 +348,7 @@ function candy(style: ResolvedStyle): Dress {
   };
 }
 
-const DRESSES: Readonly<Record<Layout, (style: ResolvedStyle) => Dress>> = Object.freeze({
+const DRESSES: Readonly<Record<Layout, (style: ResolvedStyle) => LayoutDress>> = Object.freeze({
   studio,
   play,
   hud,
@@ -352,7 +358,7 @@ const DRESSES: Readonly<Record<Layout, (style: ResolvedStyle) => Dress>> = Objec
 
 /** What the shared primitives wear in the style this subtree paints. */
 export function dressOf(style: ResolvedStyle): Dress {
-  return Object.freeze(DRESSES[style.layout](style));
+  return Object.freeze({ ...DRESSES[style.layout](style), edgeWidth: style.edgeWidth });
 }
 
 // ── HUD's corner brackets (KS12) ────────────────────────────────────────────────────────────
