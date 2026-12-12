@@ -137,6 +137,21 @@ export const TOAST_LOOKS: Readonly<Record<ToastPlacement, ToastLook>> = Object.f
   },
 });
 
+/**
+ * The toast's edge: the style's edge width (1, or a Studio look's border width; 0 hides it), in
+ * the look's border colour, or transparent for the snackbar, which has none.
+ */
+export function toastEdge(
+  look: ToastLook,
+  edgeWidth: number,
+  colours: Colours,
+): Readonly<{ borderWidth: number; borderColor: string }> {
+  return Object.freeze({
+    borderWidth: edgeWidth,
+    borderColor: look.border ? colours[look.border] : 'transparent',
+  });
+}
+
 export type ToastItem = { readonly id: number; readonly message: string };
 
 export type ToastState = { readonly current: ToastItem | null; readonly nextId: number };

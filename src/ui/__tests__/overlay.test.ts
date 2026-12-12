@@ -19,6 +19,7 @@ import {
   sheetMotion,
   sheetOffset,
   sheetOpacity,
+  toastEdge,
   toastPlacement,
   toastReducer,
   type ToastState,
@@ -125,6 +126,19 @@ describe('the toast', () => {
       icon: false,
     });
     expect(light.colours.primary).toBe(light.colours.foreground);
+  });
+
+  it("draws its edge at the style's edge width; a Studio look's 0 hides it", () => {
+    expect(toastEdge(TOAST_LOOKS.top, 1, light.colours)).toEqual({
+      borderWidth: 1,
+      borderColor: light.colours.border,
+    });
+    expect(toastEdge(TOAST_LOOKS.top, 2, dark.colours)).toEqual({
+      borderWidth: 2,
+      borderColor: dark.colours.border,
+    });
+    expect(toastEdge(TOAST_LOOKS.top, 0, light.colours).borderWidth).toBe(0);
+    expect(toastEdge(TOAST_LOOKS.bottom, 1, light.colours).borderColor).toBe('transparent');
   });
 
   it('insets from the safe area as the prototype does', () => {

@@ -18,7 +18,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { logger } from '../lib/logger';
-import { useTokens } from '../styles/theme';
+import { useStyle } from '../styles/theme';
 import { Text } from './Text';
 import { ICON_STROKE } from './paint';
 import {
@@ -29,6 +29,7 @@ import {
   refuseMissingTabs,
   tabBarFrame,
   tabBarHidden,
+  tabBarRule,
   tabInk,
   tabItems,
   tabMinHeight,
@@ -67,7 +68,7 @@ type TabButtonProps = {
 };
 
 function TabButton({ item, chrome, onPress, onLongPress }: TabButtonProps) {
-  const { colours, radii, spacing } = useTokens();
+  const { colours, radii, spacing } = useStyle().tokens;
   const Icon = item.icon;
   const ink = tabInk(colours, item.selected);
   return (
@@ -107,7 +108,8 @@ function TabButton({ item, chrome, onPress, onLongPress }: TabButtonProps) {
 }
 
 export function TabBar({ tabs, chrome = TAB_BAR_CHROME, state, navigation }: TabBarProps) {
-  const { colours, radii, spacing } = useTokens();
+  const { tokens, edgeWidth } = useStyle();
+  const { colours, radii, spacing } = tokens;
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
   refuseMissingTabs(missingTabs(tabs, state), FAULTS);
@@ -130,7 +132,7 @@ export function TabBar({ tabs, chrome = TAB_BAR_CHROME, state, navigation }: Tab
       accessibilityRole="tablist"
       style={[
         styles.bar,
-        frame.rule === 'around' ? styles.ruleAround : styles.ruleTop,
+        tabBarRule(frame.rule, edgeWidth),
         {
           backgroundColor: colours[chrome.ground],
           borderColor: colours[chrome.rule],
@@ -158,8 +160,6 @@ export function TabBar({ tabs, chrome = TAB_BAR_CHROME, state, navigation }: Tab
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row' },
-  ruleTop: { borderTopWidth: 1 },
-  ruleAround: { borderWidth: 1 },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'flex-start' },
   mark: { width: TAB_MARK.width, height: TAB_MARK.height },
 });
