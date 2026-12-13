@@ -64,7 +64,9 @@ describe('iOS: app.json against the association (R18)', () => {
   it('names the app by its bundle id, under the Apple team every submit profile uses', () => {
     const bundleId = expo.ios.bundleIdentifier;
     expect(ios.appID.endsWith(`.${bundleId}`)).toBe(true);
-    const teamIds = Object.values(easJson.submit).map((profile) => profile.ios.appleTeamId);
+    const teamIds = Object.values(easJson.submit).flatMap((profile) =>
+      'ios' in profile ? [profile.ios.appleTeamId] : [],
+    );
     expect(teamIds.length).toBeGreaterThan(0);
     for (const teamId of teamIds) expect(ios.appID).toBe(`${teamId}.${bundleId}`);
   });

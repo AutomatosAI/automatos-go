@@ -30,8 +30,11 @@ const WORKFLOWS_DIR = '.eas/workflows';
 // EAS rejects a workflow file over 16 KiB (docs.expo.dev/eas/workflows/syntax, 'Workflow files').
 const MAX_WORKFLOW_BYTES = 16 * 1024;
 const FINGERPRINT_HASH = '${{ needs.fingerprint.outputs.ios_fingerprint_hash }}';
+const ANDROID_FINGERPRINT_HASH = '${{ needs.fingerprint.outputs.android_fingerprint_hash }}';
 const FOUND = '${{ needs.get_ios_build.outputs.build_id }}';
 const NOT_FOUND = '${{ !needs.get_ios_build.outputs.build_id }}';
+const ANDROID_FOUND = '${{ needs.get_android_build.outputs.build_id }}';
+const ANDROID_NOT_FOUND = '${{ !needs.get_android_build.outputs.build_id }}';
 const RELEASE_CHECK = 'Check the release environment (no secret in an EXPO_PUBLIC_ value)';
 const HEAD_CHECK = 'Stop if main has moved on (its own run ships this change too)';
 // commit shas for the head check: this run's, an older one and a newer one
@@ -73,6 +76,7 @@ function stepNamed(steps: readonly HookStep[], name: string): HookStep {
 }
 
 const testflightProfile = easJson.build.testflight;
+const playInternalProfile = easJson.build['play-internal'];
 
 // The link is public (the project id ships inside every binary), so it is committed. Another
 // owner, project id or update URL is another EAS project: it would never see this project's
@@ -96,16 +100,20 @@ describe('app.json carries the EAS project link', () => {
 });
 
 describe('.eas/workflows', () => {
-  it('holds exactly the TestFlight delivery and the pull request check', () => {
+  it('holds exactly the TestFlight delivery, Play internal delivery, and pull request check', () => {
     expect(readdirSync(path.join(PROJECT_ROOT, WORKFLOWS_DIR)).sort()).toEqual([
+      'play-internal.yml',
       'pr-check.yml',
       'testflight.yml',
     ]);
   });
 
-  it.each(['pr-check.yml', 'testflight.yml'])('%s fits the 16 KiB workflow limit', (file) => {
-    expect(statSync(workflowPath(file)).size).toBeLessThanOrEqual(MAX_WORKFLOW_BYTES);
-  });
+  it.each(['play-internal.yml', 'pr-check.yml', 'testflight.yml'])(
+    '%s fits the 16 KiB workflow limit',
+    (file) => {
+      expect(statSync(workflowPath(file)).size).toBeLessThanOrEqual(MAX_WORKFLOW_BYTES);
+    },
+  );
 
   it('GitHub Actions only checks: no second delivery path (testflight.yml is gone)', () => {
     // push-security.yml (A7 US-021n) reads one Expo setting; release-push-security.test.ts pins it
@@ -135,6 +143,21 @@ describe('eas.json: the profiles the workflows name', () => {
     expect(easJson.submit.testflight.ios).toEqual({
       appleTeamId: APP_IDENTITY.eas.appleTeamId,
       ascAppId: APP_IDENTITY.eas.ascAppId,
+    });
+  });
+
+  it('the play-internal profile builds an Android app-bundle on channel play-internal, env preview', () => {
+    expect(playInternalProfile).toMatchObject({
+      extends: 'production',
+      channel: 'play-internal',
+      environment: 'preview',
+      autoIncrement: true,
+      android: { buildType: 'app-bundle' },
+    });
+    expect(playInternalProfile).not.toHaveProperty('distribution');
+    expect(easJson.submit['play-internal'].android).toEqual({
+      track: 'internal',
+      releaseStatus: 'draft',
     });
   });
 });
@@ -303,6 +326,70 @@ describe('.eas/workflows/testflight.yml (every push to main)', () => {
   });
 });
 
+describe('.eas/workflows/play-internal.yml (Android internal testing, Issue #57)', () => {
+  const workflow = readWorkflow('play-internal.yml');
+  const { jobs } = workflow;
+
+  it('runs on workflow_dispatch while Play Console setup lands and never cancels a running delivery', () => {
+    expect(workflow.on).toEqual({ workflow_dispatch: {} });
+    expect(workflow.concurrency.cancel_in_progress).toBe(false);
+  });
+
+  it('fingerprints in the play-internal profile environment and looks up a matching Android build', () => {
+    expect(jobs.fingerprint).toMatchObject({
+      type: 'fingerprint',
+      environment: playInternalProfile.environment,
+    });
+    expect(jobs.get_android_build).toMatchObject({
+      type: 'get-build',
+      needs: ['fingerprint'],
+      params: {
+        platform: 'android',
+        profile: 'play-internal',
+        fingerprint_hash: ANDROID_FINGERPRINT_HASH,
+        wait_for_in_progress: true,
+      },
+    });
+  });
+
+  it('found: publishes an Android OTA update with release-env and head checks', () => {
+    expect(jobs.publish_update).toMatchObject({
+      type: 'update',
+      needs: ['get_android_build'],
+      if: ANDROID_FOUND,
+      environment: playInternalProfile.environment,
+      params: {
+        channel: playInternalProfile.channel,
+        platform: 'android',
+        upload_sentry_sourcemaps: false,
+      },
+    });
+    const steps = beforeUpdateSteps(jobs.publish_update.hooks);
+    expect(steps.map((step) => step.name)).toEqual([RELEASE_CHECK, HEAD_CHECK]);
+    expect(stepNamed(steps, RELEASE_CHECK).run.trim()).toBe(
+      'node scripts/check-release-env.js play-internal',
+    );
+  });
+
+  it('not found: builds Android with play-internal and submits to Google Play internal track', () => {
+    expect(jobs.build_android).toMatchObject({
+      type: 'build',
+      needs: ['get_android_build'],
+      if: ANDROID_NOT_FOUND,
+      params: { platform: 'android', profile: 'play-internal' },
+    });
+    expect(jobs.submit_play_internal).toEqual({
+      name: 'Send the build to Google Play internal testing',
+      needs: ['build_android'],
+      type: 'submit',
+      params: {
+        build_id: '${{ needs.build_android.outputs.build_id }}',
+        profile: 'play-internal',
+      },
+    });
+  });
+});
+
 describe('.eas/workflows/pr-check.yml (pull requests to main)', () => {
   const workflow = readWorkflow('pr-check.yml');
   const { jobs } = workflow;
@@ -312,31 +399,42 @@ describe('.eas/workflows/pr-check.yml (pull requests to main)', () => {
     expect(workflow.on).toEqual({ pull_request: { branches: ['main'] } });
   });
 
-  it('is cheap: a fingerprint, a lookup and comments, never a build, update or submit', () => {
+  it('is cheap: a fingerprint, iOS + Android lookups and comments, never a build, update or submit', () => {
     expect([...types].sort()).toEqual([
       'fingerprint',
+      'get-build',
       'get-build',
       'github-comment',
       'github-comment',
     ]);
   });
 
-  it('makes the same lookup as the delivery, without waiting', () => {
+  it('makes the same iOS and Android lookups as delivery, without waiting', () => {
     expect(jobs.fingerprint.environment).toBe(testflightProfile.environment);
     expect(jobs.get_ios_build.params).toEqual({
       platform: 'ios',
       profile: 'testflight',
       fingerprint_hash: FINGERPRINT_HASH,
     });
+    expect(jobs.get_android_build.params).toEqual({
+      platform: 'android',
+      profile: 'play-internal',
+      fingerprint_hash: ANDROID_FINGERPRINT_HASH,
+    });
   });
 
-  it('comments exactly one verdict: over the air when found, a native build when not', () => {
-    expect(jobs.comment_ota).toMatchObject({ if: FOUND, needs: ['fingerprint', 'get_ios_build'] });
+  it('comments exactly one verdict with both iOS and Android fingerprints', () => {
+    expect(jobs.comment_ota).toMatchObject({
+      if: FOUND,
+      needs: ['fingerprint', 'get_ios_build', 'get_android_build'],
+    });
     expect(jobs.comment_native).toMatchObject({
       if: NOT_FOUND,
-      needs: ['fingerprint', 'get_ios_build'],
+      needs: ['fingerprint', 'get_ios_build', 'get_android_build'],
     });
     expect(String(jobs.comment_ota.params?.payload)).toContain('over-the-air update');
+    expect(String(jobs.comment_ota.params?.payload)).toContain(ANDROID_FINGERPRINT_HASH);
     expect(String(jobs.comment_native.params?.payload)).toContain('native iOS build');
+    expect(String(jobs.comment_native.params?.payload)).toContain(ANDROID_FINGERPRINT_HASH);
   });
 });
