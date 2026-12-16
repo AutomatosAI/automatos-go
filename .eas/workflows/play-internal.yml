@@ -1,0 +1,75 @@
+# Google Play internal testing delivery on EAS Workflows (Issue #57).
+# Mirrors testflight.yml for Android, using EAS's own credentials (no EXPO_TOKEN, no Play JSON
+# key in git). Starts on workflow_dispatch while Play Console + google-services.json are set up;
+# once Play internal testing is live, add `push: { branches: ['main'] }` to match TestFlight.
+name: Play internal
+
+on:
+  workflow_dispatch: {}
+
+concurrency:
+  cancel_in_progress: false
+  group: ${{ workflow.filename }}-${{ github.ref }}
+
+jobs:
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    environment: preview
+
+  get_android_build:
+    name: Find a Play internal build with this fingerprint
+    needs: [fingerprint]
+    type: get-build
+    params:
+      platform: android
+      profile: play-internal
+      fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  publish_update:
+    name: Publish an over-the-air update (JS only)
+    needs: [get_android_build]
+    if: ${{ needs.get_android_build.outputs.build_id }}
+    type: update
+    environment: preview
+    params:
+      channel: play-internal
+      platform: android
+      upload_sentry_sourcemaps: false
+    hooks:
+      before_update:
+        - name: Check the release environment (no secret in an EXPO_PUBLIC_ value)
+          run: node scripts/check-release-env.js play-internal
+        - name: Stop if main has moved on (its own run ships this change too)
+          run: |
+            sha="${{ github.sha }}"
+            [ -n "$sha" ] || exit 0
+            export GIT_TERMINAL_PROMPT=0
+            head=$(git ls-remote origin refs/heads/main 2>/dev/null | awk '$2=="refs/heads/main"{print $1}' || true)
+            [ -n "$head" ] || head=$(git ls-remote https://github.com/AutomatosAI/automatos-go.git refs/heads/main 2>/dev/null | awk '$2=="refs/heads/main"{print $1}' || true)
+            if [ -z "$head" ]; then
+              echo "WARNING: could not read main's head, through the checkout or from the public address." >&2
+              echo "WARNING: publishing $sha without knowing it is main's head. If main has moved on, this" >&2
+              echo "WARNING: older update can land after the newer run's, and phones then run the older code." >&2
+              echo "WARNING: check that main's newest run published after this one." >&2
+              exit 0
+            fi
+            [ "$head" = "$sha" ] || { echo "main is at $head, past $sha: that run publishes both."; exit 1; }
+
+  build_android:
+    name: Build Android (native change)
+    needs: [get_android_build]
+    if: ${{ !needs.get_android_build.outputs.build_id }}
+    type: build
+    params:
+      platform: android
+      profile: play-internal
+
+  submit_play_internal:
+    name: Send the build to Google Play internal testing
+    needs: [build_android]
+    type: submit
+    params:
+      build_id: ${{ needs.build_android.outputs.build_id }}
+      profile: play-internal

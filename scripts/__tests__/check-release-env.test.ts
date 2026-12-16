@@ -66,10 +66,12 @@ describe('checkReleaseEnv', () => {
     expect(result.warnings.join('\n')).not.toContain('pk_live_');
   });
 
-  it('only warns for testflight, even with nothing set', () => {
-    const result = checkReleaseEnv({}, 'testflight');
-    expect(result.errors).toEqual([]);
-    expect(result.warnings).toHaveLength(4);
+  it('only warns for testflight and play-internal, even with nothing set', () => {
+    for (const profile of ['testflight', 'play-internal']) {
+      const result = checkReleaseEnv({}, profile);
+      expect(result.errors).toEqual([]);
+      expect(result.warnings).toHaveLength(4);
+    }
   });
 
   it('warns, never fails, on a missing Sentry DSN', () => {

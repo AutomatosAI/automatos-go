@@ -27,6 +27,15 @@
       "environment": "preview",
       "autoIncrement": true
     },
+    "play-internal": {
+      "extends": "production",
+      "channel": "play-internal",
+      "environment": "preview",
+      "autoIncrement": true,
+      "android": {
+        "buildType": "app-bundle"
+      }
+    },
     "production": {
       "channel": "production",
       "environment": "production",
@@ -38,6 +47,12 @@
       "ios": {
         "appleTeamId": "KGVA9933BG",
         "ascAppId": "6825362378"
+      }
+    },
+    "play-internal": {
+      "android": {
+        "track": "internal",
+        "releaseStatus": "draft"
       }
     },
     "production": {
