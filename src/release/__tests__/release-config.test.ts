@@ -61,17 +61,24 @@ const jobsOfType = (jobs: readonly Job[], type: string) => jobs.filter((job) => 
 const unquote = (cell: string) => cell.replace(/`/g, '').trim();
 
 const testflightProfile = easJson.build.testflight;
+const playInternalProfile = easJson.build['play-internal'];
 const productionProfile = easJson.build.production;
-const deliveryJobs = easWorkflowJobs('testflight.yml');
+const DELIVERY_WORKFLOWS = [
+  { file: 'testflight.yml', profile: testflightProfile },
+  { file: 'play-internal.yml', profile: playInternalProfile },
+] as const;
 
-describe('one EAS environment per TestFlight build and its updates (R20, D46)', () => {
-  it('the delivery publishes exactly one update, on the testflight channel, in its environment', () => {
-    const updates = jobsOfType(deliveryJobs, 'update');
-    expect(updates).toHaveLength(1);
-    const [update] = updates;
-    expect(update.environment).toBe(testflightProfile.environment);
-    expect(update.params?.channel).toBe(testflightProfile.channel);
-  });
+describe('one EAS environment per internal delivery build and its updates (R20, D46)', () => {
+  it.each(DELIVERY_WORKFLOWS)(
+    '$file publishes exactly one update, on its profile channel, in its environment',
+    ({ file, profile }) => {
+      const updates = jobsOfType(easWorkflowJobs(file), 'update');
+      expect(updates).toHaveLength(1);
+      const [update] = updates;
+      expect(update.environment).toBe(profile.environment);
+      expect(update.params?.channel).toBe(profile.channel);
+    },
+  );
 
   it('every fingerprint the lookups compare is taken in that environment too', () => {
     const fingerprints = easWorkflowFiles().flatMap((file) =>
@@ -84,12 +91,14 @@ describe('one EAS environment per TestFlight build and its updates (R20, D46)', 
   });
 
   it('no other workflow publishes an update (no second environment on the channel)', () => {
-    const others = easWorkflowFiles().filter((file) => file !== 'testflight.yml');
+    const deliveryFiles = new Set<string>(DELIVERY_WORKFLOWS.map((w) => w.file));
+    const others = easWorkflowFiles().filter((file) => !deliveryFiles.has(file));
     for (const file of others) {
       expect(jobsOfType(easWorkflowJobs(file), 'update'), file).toEqual([]);
     }
     const github = readdirSync(path.join(repoRoot(), GITHUB_WORKFLOWS));
     expect(github).not.toContain('testflight.yml');
+    expect(github).not.toContain('play-internal.yml');
     for (const file of github) {
       const text = readRepoFile(path.posix.join(GITHUB_WORKFLOWS, file));
       expect(text, file).not.toMatch(/\beas\s+update\b|--environment\b/);
@@ -97,7 +106,7 @@ describe('one EAS environment per TestFlight build and its updates (R20, D46)', 
   });
 });
 
-describe('eas.json: the store profile and the TestFlight profile', () => {
+describe('eas.json: the store profile and the internal testing profiles', () => {
   it('production is channel production, environment production', () => {
     expect(productionProfile).toMatchObject({ channel: 'production', environment: 'production' });
   });
@@ -108,6 +117,15 @@ describe('eas.json: the store profile and the TestFlight profile', () => {
     expect(channel).toBe('testflight');
     expect(environment).toEqual(expect.any(String));
     // anything else it sets, it sets as production does: the build App Review gets is the same
+    expect(productionProfile).toMatchObject(rest);
+  });
+
+  it('play-internal is the production Android AAB build on its own channel and environment', () => {
+    const { extends: base, channel, environment, android, ...rest } = playInternalProfile;
+    expect(base).toBe('production');
+    expect(channel).toBe('play-internal');
+    expect(environment).toBe(testflightProfile.environment);
+    expect(android).toEqual({ buildType: 'app-bundle' });
     expect(productionProfile).toMatchObject(rest);
   });
 
@@ -145,9 +163,12 @@ describe('scripts/check-release-env.js: the Clerk key in a store build (PRD §8)
 
   // testflight.md: the prefix is checked for production only, so a WebSummit build on the
   // development instance's key passes without a word (OT-R11 decides the key)
-  it.each(['testflight', 'preview'])('says nothing about a test key for %s', (profile) => {
-    expect(checkReleaseEnv(TEST_KEY_ENV, profile)).toEqual({ errors: [], warnings: [] });
-  });
+  it.each(['testflight', 'play-internal', 'preview'])(
+    'says nothing about a test key for %s',
+    (profile) => {
+      expect(checkReleaseEnv(TEST_KEY_ENV, profile)).toEqual({ errors: [], warnings: [] });
+    },
+  );
 
   it('checks every EXPO_PUBLIC_* value the app reads (src/lib/env.ts)', () => {
     const { errors, warnings } = checkReleaseEnv({}, 'production');
