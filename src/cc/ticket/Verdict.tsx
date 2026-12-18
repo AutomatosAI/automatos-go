@@ -1,9 +1,9 @@
-// The verdict on a ticket in Review (D-BOARD, PRD-252 R2): the line that says what approving does,
-// then Send back and Approve side by side. Send back opens the note ('What's wrong?'), which must
-// have words before the second Send back is enabled; Cancel closes it. A refusal shows in the
-// sheet in the server's words or the taxonomy's (a toast would sit under the sheet's Modal). The
-// buttons, labels and enabled states are actions.ts's verdictView; nothing shows without a role
-// that may approve (roleCan).
+// The verdict on a ticket in Review (D-BOARD, PRD-252 R2), or Approve alone on one held for
+// approval: the line that says what approving does, then Send back and Approve side by side. Send
+// back opens the note ('What's wrong?'), which must have words before the second Send back is
+// enabled; Cancel closes it. A refusal shows in the sheet in the server's words or the taxonomy's
+// (a toast would sit under the sheet's Modal). The buttons, labels and enabled states are
+// actions.ts's verdictView; nothing shows without a role that may approve (roleCan).
 
 import { StyleSheet, View } from 'react-native';
 import CircleCheck from 'lucide-react-native/icons/circle-check';
