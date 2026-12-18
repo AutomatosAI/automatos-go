@@ -191,6 +191,8 @@ export const TICKET_COPY = Object.freeze({
     publish: 'Approve and publish',
     startPost: 'Approve and start the post',
     plan: 'Approve the plan',
+    /** A ticket held for a person's approval: approving gives it, and the ticket runs. */
+    held: 'Approve and run',
   }),
   effect: Object.freeze({
     done: 'Approving marks the ticket done. Nothing else runs.',
@@ -198,6 +200,7 @@ export const TICKET_COPY = Object.freeze({
     startPost: 'Approving starts the blog post.',
     startPostOn: (topic: string) => `Approving starts a blog post on “${topic}”.`,
     plan: 'Approving starts the mission with this plan.',
+    held: 'Approving gives the approval it waits for, and it runs now.',
   }),
   approved: Object.freeze({
     done: (ticket: string) => `Approved. ${ticket} is done.`,
@@ -218,6 +221,8 @@ export const TICKET_COPY = Object.freeze({
   theAgent: 'the agent',
   /** D-ROLES: a viewer reads a ticket in Review and is told who decides it. */
   readOnly: 'Owners, admins and editors approve or send back tickets.',
+  /** D-ROLES: a viewer reads a ticket held for approval and is told who gives it. */
+  readOnlyHeld: 'Owners, admins and editors approve tickets that wait for approval.',
   /** D31: a new conversation with the ticket as its context (the chat wave renders it). */
   askAbout: (number: string) => `Ask Auto about ${number}`,
   askAboutThis: 'Ask Auto about this ticket',

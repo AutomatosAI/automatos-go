@@ -3,10 +3,13 @@
 // gets neither. A mission's own card approves its plan through the same route, but the server
 // refuses to send it back (its plan is turned down on the mission's page), so it offers Approve
 // alone; a mission step is its mission's to decide unless the owner asked to check it (F242), as
-// on the web (board-task-viewer.tsx missionDecides). Ask Auto about opens a chat with the ticket as
-// its context, so only a role that may chat is offered it (roleCan 'chat': owners, admins and
-// editors); a viewer, and a role not yet known, get none. The bodies are board/verdict.ts's; the
-// words a decision ends with (a toast, or the server's refusal) are here.
+// on the web (board-task-viewer.tsx missionDecides). A ticket held for a person's approval (Blocked,
+// the server's blocked_code 'approval': "Awaiting human approval (grant #N): …") offers Approve
+// alone, through the same route: the server gives the ticket's pending approval and the ticket runs.
+// Ask Auto about opens a chat with the ticket as its context, so only a role that may chat is
+// offered it (roleCan 'chat': owners, admins and editors); a viewer, and a role not yet known, get
+// none. The bodies are board/verdict.ts's; the words a decision ends with (a toast, or the server's
+// refusal) are here.
 
 import { isApiError, userMessage } from '../../api/errors';
 import type { WorkspaceRole } from '../../api/workspace';
@@ -24,6 +27,8 @@ const MISSION_STEP = 'orchestration_task';
 /** A mission step the owner asked to check is theirs to decide (PRD-252 R3 'asked'). */
 const OWNER_ASKED = 'asked';
 const MISSION_PLAN = 'mission_plan';
+/** Blocked on a pending approval grant (core's ticket_reasons.blocked_code). */
+const HELD_FOR_APPROVAL = 'approval';
 
 export type TicketActions = {
   readonly approve: boolean;
@@ -32,11 +37,30 @@ export type TicketActions = {
   readonly askAuto: boolean;
 };
 
-type ActionFields = Pick<TicketDetail, 'status' | 'source_type' | 'review_reason'>;
+type ActionFields = Pick<TicketDetail, 'status' | 'source_type' | 'review_reason'> & {
+  readonly blocked_code?: TicketDetail['blocked_code'];
+};
 
 /** Its mission decides it: a step in Review the owner did not ask to check. */
 function missionDecides(ticket: ActionFields): boolean {
   return ticket.source_type === MISSION_STEP && ticket.review_reason !== OWNER_ASKED;
+}
+
+/**
+ * Held for a person's approval: Approve gives it and the ticket runs. A mission's own card is
+ * decided on its mission, so it is never one.
+ */
+export function heldForApproval(ticket: ActionFields): boolean {
+  return (
+    ticket.status === 'blocked' &&
+    ticket.blocked_code === HELD_FOR_APPROVAL &&
+    ticket.source_type !== MISSION_CARD
+  );
+}
+
+/** In Review and this person's to decide (not its mission's). */
+function inReviewForYou(ticket: ActionFields): boolean {
+  return ticket.status === 'review' && !missionDecides(ticket);
 }
 
 /** Which actions the sheet shows for this ticket and this role. */
@@ -44,22 +68,23 @@ export function ticketActions(
   ticket: ActionFields,
   role: WorkspaceRole | null | undefined,
 ): TicketActions {
-  const decides = ticket.status === 'review' && roleCan(role, 'approve') && !missionDecides(ticket);
+  const mayApprove = roleCan(role, 'approve');
+  const decides = mayApprove && inReviewForYou(ticket);
   return {
-    approve: decides,
+    approve: decides || (mayApprove && heldForApproval(ticket)),
     sendBack: decides && ticket.source_type !== MISSION_CARD,
     askAuto: roleCan(role, 'chat'),
   };
 }
 
-/** A ticket in Review that this role may not decide: the sheet says who does (D-ROLES). */
+/** A ticket in Review, or held for approval, that this role may not decide: who does (D-ROLES). */
 export function readOnlyNote(
   ticket: ActionFields,
   role: WorkspaceRole | null | undefined,
 ): string | null {
-  return ticket.status === 'review' && role && !roleCan(role, 'approve')
-    ? TICKET_COPY.readOnly
-    : null;
+  if (!role || roleCan(role, 'approve')) return null;
+  if (heldForApproval(ticket)) return TICKET_COPY.readOnlyHeld;
+  return ticket.status === 'review' ? TICKET_COPY.readOnly : null;
 }
 
 export type ApproveWords = { readonly label: string; readonly effect: string };
@@ -82,6 +107,9 @@ function actionWords(action: ApprovalAction | null | undefined): ApproveWords {
 
 /** The Approve button names what approving does, and the line above it says so (approval-effect.ts). */
 export function approveWords(ticket: ApproveFields): ApproveWords {
+  if (heldForApproval(ticket)) {
+    return { label: TICKET_COPY.approve.held, effect: TICKET_COPY.effect.held };
+  }
   if (ticket.source_type === MISSION_CARD && ticket.review_reason === MISSION_PLAN) {
     return { label: TICKET_COPY.approve.plan, effect: TICKET_COPY.effect.plan };
   }

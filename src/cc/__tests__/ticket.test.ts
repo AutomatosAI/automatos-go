@@ -122,6 +122,52 @@ describe('which actions the ticket sheet shows', () => {
   });
 });
 
+// Blocked on "Awaiting human approval (grant #503): Ask before any Mission or task runs".
+const HELD = { status: 'blocked', blocked_code: 'approval', review_reason: null, result: null };
+
+describe('a ticket held for approval', () => {
+  it('offers Approve alone to owners, admins and editors: the server gives the approval', () => {
+    for (const role of WRITERS) {
+      expect(ticketActions(detail(HELD), role)).toEqual({ ...ASK_ONLY, approve: true });
+    }
+  });
+
+  it('gives a viewer none, and nothing before the role is known', () => {
+    expect(ticketActions(detail(HELD), 'viewer')).toEqual(NONE);
+    expect(ticketActions(detail(HELD), null)).toEqual(NONE);
+  });
+
+  it('offers nothing on a ticket blocked on anything else, a question included', () => {
+    for (const code of ['question', 'waiting', 'spend_ceiling', 'stopped_by_you', null]) {
+      const blocked = detail({ ...HELD, blocked_code: code });
+      expect(ticketActions(blocked, 'owner')).toEqual(ASK_ONLY);
+    }
+  });
+
+  it("leaves a mission's own card held for approval to its mission", () => {
+    const card = detail({ ...HELD, source_type: 'orchestration' });
+    expect(ticketActions(card, 'owner')).toEqual(ASK_ONLY);
+  });
+
+  it('names what approving does: it runs now', () => {
+    expect(approveWords(detail(HELD))).toEqual({
+      label: TICKET_COPY.approve.held,
+      effect: TICKET_COPY.effect.held,
+    });
+  });
+
+  it('tells a viewer who gives the approval', () => {
+    expect(readOnlyNote(detail(HELD), 'viewer')).toBe(TICKET_COPY.readOnlyHeld);
+    expect(readOnlyNote(detail(HELD), 'editor')).toBeNull();
+    expect(readOnlyNote(detail({ ...HELD, blocked_code: 'question' }), 'viewer')).toBeNull();
+  });
+
+  it("toasts the server's words: approved and runs now", () => {
+    const said = 'The launch post ticket is approved and runs now.';
+    expect(approvedMessage({ status: 'assigned', message: said }, detail(HELD))).toBe(said);
+  });
+});
+
 describe('the verdict panel', () => {
   it('shows Send back and Approve, named for what approving does', () => {
     const view = verdictView(BOTH, 'idle', '', false, 'Approve and mark done');
