@@ -157,6 +157,7 @@ src/approvals/       the approval sheet: an approval grant's view, Approve & run
 src/brief/           the brief card in Auto's thread, read from a brief part of a message
 src/model-keys/      Auto's key card: a model_key@1 part, the key typed and saved (POST /api/keys), Move them too
 src/consent/         the AI-provider consent sheet, and when it is needed again
+src/age/             the store's age signal before sign-in and Connect (R16): read on the phone, never sent; "Automatos Go is for 18 and over"
 src/session/         the reinstall check before anything renders (InstallGate), the role refresh, the session's refusals
 src/step-up/         Face ID before approve or answer (the only importer of expo-local-authentication)
 src/storage/         the encrypted key-value store and the one keychain registry (secure-registry.ts)
@@ -200,6 +201,10 @@ pair beside it, as `src/step-up/check-copy.ts`; the store-copy audit reads both)
 - **ITMS-90683.** App Store Connect bounces a binary that references a privacy framework
   (PHAsset, AVCaptureDevice, …) without its `NS…UsageDescription`, even if the app never
   asks. Every referenced framework gets an honest usage string naming Automatos Go.
+- **Xcode 26.** `expo-age-range` imports `DeclaredAgeRange`, which only the iOS 26 SDK has, so an
+  iOS build needs Xcode 26. It is pinned at exactly 0.2.1 (`docs/native-modules.md`, "The store's
+  age signal"). The entitlement needs Declared Age Range ticked by hand on the App ID and the
+  profile made again (`docs/release/README.md`, OT-R18), or the build fails at signing.
 - **legacy-peer-deps.** `.npmrc` sets it: the SDK 54 peer graph does not resolve strictly —
   `@clerk/react` 6.x and `@clerk/shared` 4.x (from `@clerk/expo` 3.2) peer react/react-dom
   `~19.1.4`, while React Native 0.81.5's renderer requires react 19.1.0 exactly. The lockfile is generated with it under Node 22

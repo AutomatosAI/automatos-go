@@ -1,6 +1,7 @@
 // The signed-in gate (PRD-001 §4.4, §4.5): app/(app)/_layout.tsx renders its screens through it.
 // Thin wiring over gate.ts (the decision, tested): the current server and the session first
-// (accessView: Welcome, Connect with the server and the reason, or signed in), then, under the
+// (accessView: Welcome, Connect with the server and the reason, or signed in; Welcome too while the
+// store's age signal stops the app, R16), then, under the
 // persisted cache, discovery and the workspace bootstrap (useLaunch → launchView), then the
 // AI-provider consent step (shellStep, US-007c: the layout's `consent` in place of the screens
 // until this person agrees). Ready, the consent sheet and the screens get the session (session.tsx)
@@ -20,6 +21,7 @@ import { useEffect, type ComponentType, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { useUnder18 } from '../age/use-age';
 import { LiveEvents } from '../api/live';
 import type { Server } from '../api/server';
 import { useAuthSession, type AuthSession } from '../auth/AuthRoot';
@@ -192,12 +194,16 @@ export function AppGate({ consent, bar, edge, children }: AppGateProps) {
     isLoaded: session.isLoaded,
     isSignedIn: session.isSignedIn,
     ownerId: session.ownerId,
+    under18: useUnder18(),
   });
   useForgetWhenSignedOut(access.kind === 'welcome' || access.kind === 'connect');
   useDismissEndedOnceLeftBehind(refusalLeftBehind(access, ended));
 
   if (access.kind === 'loading') return <GateLoading />;
-  if (access.kind === 'welcome') return <Redirect href={routes.welcome} />;
+  // the age stop is Welcome's too (src/age/AgeStop.tsx), drawn before it looks at the session
+  if (access.kind === 'welcome' || access.kind === 'adults_only') {
+    return <Redirect href={routes.welcome} />;
+  }
   if (access.kind === 'connect') return <Redirect href={connectWith({ origin: access.origin })} />;
   return (
     <PersistedCache ownerId={access.ownerId}>

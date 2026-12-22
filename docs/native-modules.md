@@ -5,7 +5,8 @@ later wave adds no native module, config plugin or `app.json` change, because ea
 native change moves the fingerprint and costs an iOS build from the 15 a month shared
 with the academy app.
 
-One exception so far: `expo-audio`, for Auto's server voice (Gerard, 27 Oct 2026). Its PR is
+Two exceptions so far: `expo-age-range`, for the store's age signal (22 Dec 2026, see
+[The store's age signal](#the-stores-age-signal)), and `expo-audio`, for Auto's server voice (Gerard, 27 Oct 2026). Its PR is
 native (a new fingerprint, so build 13) and is merged when Gerard decides; see
 [expo-audio](#expo-audio).
 
@@ -44,6 +45,7 @@ into `app.json` ([Config plugins](#config-plugins)). The last column maps each i
 | Voice: text to speech                          | `expo-speech`                         | 14.0.8 (`~14.0.8`)                        | US-001                                                                                                                                                                                                                                  | none                                                                                                                               | none                                                                                                                                                                     |
 | Voice: Auto's server voice (MP3 playback)      | `expo-audio`                          | 1.1.1 (`~1.1.1`)                          | expo install (27 Oct 2026, Gerard); peers `expo`, `expo-asset`, `react`, `react-native` `"*"`                                                                                                                                         | ships one; not wired, see [expo-audio](#expo-audio)                                                                                | `AVAudioSession.recordPermission` (its recorder, unused) → `NSMicrophoneUsageDescription`; MediaPlayer for now-playing only (no `MPMediaLibrary`)                      |
 | Voice: `expo-audio`'s peer                     | `expo-asset`                          | 12.0.14 (`~12.0.14`)                      | expo install (27 Oct 2026): it came with `expo` (12.0.13); expo-doctor asks for a native module's peer as a direct dependency                                                                                                         | ships one (embeds the assets its options list); not wired: no options, so it does nothing                                          | none (already in the build through `expo`)                                                                                                                               |
+| The store's age signal (R16)                   | `expo-age-range`                      | 0.2.1 (exact)                             | pinned below what `~0.2.1` resolves to, see [The store's age signal](#the-stores-age-signal) | none; `app.json` carries the `com.apple.developer.declared-age-range` entitlement | DeclaredAgeRange (iOS 26 SDK; asked only on iOS 26 and later): no usage key, the entitlement |
 | Voice: Auto Live                               | `@livekit/react-native`               | 3.1.0 (exact)                             | K8: newest; peers `react "*"`, `react-native "*"`, `livekit-client "^2.20.0"`, `@livekit/react-native-webrtc "^150.1.0"`; engines `node >=20`                                                                                           | none (through `@livekit/react-native-expo-plugin`)                                                                                 | none (through `@livekit/react-native-webrtc`)                                                                                                                            |
 | Voice: Auto Live                               | `@livekit/react-native-webrtc`        | 150.1.0 (exact)                           | K8: newest, and the line `@livekit/react-native` 3.1.0 peers; peers `react-native ">=0.60.0"`; podspec `ios 12.0`                                                                                                                       | none (through `@config-plugins/react-native-webrtc`)                                                                               | `AVCaptureDevice` (video, audio) → `NSCameraUsageDescription`, `NSMicrophoneUsageDescription`                                                                            |
 | Voice: Auto Live                               | `@livekit/react-native-expo-plugin`   | 1.1.0 (exact)                             | K8: newest; peers `expo "*"`, `react "*"`, `react-native "*"`, `@livekit/react-native "^2.1.0 \|\| ^3.0.0"`. 1.1.0 is the first to add the livekit/podspecs source at prebuild (LiveKitWebRTC leaves the CocoaPods trunk on 2 Dec 2026) | `@livekit/react-native-expo-plugin`, `android.audioType: communication`                                                            | none                                                                                                                                                                     |
@@ -163,6 +165,25 @@ is the only native change in its PR, so the PR's merge builds one native iOS bui
   `FOREGROUND_SERVICE` (already blocked) and `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, now blocked in
   `app.json` ([Android permissions](#android-permissions)), with two services
   (`AudioControlsService`, `AudioRecordingService`) the app never starts.
+
+## The store's age signal
+
+`expo-age-range` 0.2.1, exact (R16), added on 22 Dec 2026 with one fingerprint change. It is not the
+newer version `~0.2.1` resolves to: 0.2.1's changelog carries "[ios] fix compilation on sdk-54
+projects", and 0.2.21 changed that Swift again.
+
+- **iOS:** it asks Apple's Declared Age Range (`AgeRangeService`, iOS 26) for a range with 18 as the
+  one threshold. The app asks only on iOS 26 and later (`src/age/read.ts`); earlier, the module
+  answers a made-up 18, so those phones never call it. Its Swift imports `DeclaredAgeRange` whatever
+  the OS, so the build needs the iOS 26 SDK (Xcode 26). It needs the
+  `com.apple.developer.declared-age-range` entitlement, which `app.json` carries (no plugin), and so
+  the Declared Age Range capability on the App ID, ticked by hand
+  ([release/README.md](release/README.md), "Signing and capabilities").
+- **Android:** it asks Google Play's Age Signals (`com.google.android.play:age-signals` 0.0.2,
+  through Gradle). Its own manifest is empty; what Play's library declares is read by the APK scan
+  (`scripts/release/scan-apk.mjs`).
+- **The answer** is read on the phone, never sent and never logged. The phone keeps only "under 18"
+  (`automatos.under-18` in the encrypted store, `src/age/mark.ts`), or nothing.
 
 ## What is not installed
 

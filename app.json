@@ -17,6 +17,9 @@
         "dark": "./assets/brand/icon-dark.png"
       },
       "associatedDomains": ["applinks:ui.automatos.app", "webcredentials:clerk.automatos.app"],
+      "entitlements": {
+        "com.apple.developer.declared-age-range": true
+      },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "UIBackgroundModes": ["remote-notification"],

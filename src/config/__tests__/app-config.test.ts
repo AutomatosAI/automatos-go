@@ -349,8 +349,13 @@ describe('the evaluated native config (expo config --type introspect)', () => {
     expect(ios.infoPlist.UIBackgroundModes).toEqual(['remote-notification']);
   });
 
-  it('the entitlements carry exactly the two associated domains', () => {
-    expect(ios.entitlements['com.apple.developer.associated-domains']).toEqual(ASSOCIATED_DOMAINS);
+  it('the entitlements are the two associated domains, the push environment and Age Range', () => {
+    expect(ios.entitlements).toEqual({
+      'aps-environment': 'development',
+      'com.apple.developer.associated-domains': ASSOCIATED_DOMAINS,
+      // the store's age signal (R16): ticked by hand on the App ID (docs/release/README.md)
+      'com.apple.developer.declared-age-range': true,
+    });
   });
 
   it('the Android manifest has one auto-verified https filter for the three paths', () => {
