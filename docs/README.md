@@ -74,6 +74,11 @@ test that holds it. Every app built from this template follows it and records wh
 [app-standard-record.md](app-standard-record.md) is the tracking: the decisions, where each app
 stands and what this template still owes.
 
+**[watch-standard.md](watch-standard.md)** and **[ipad-standard.md](ipad-standard.md).** How an
+Automatos app works on an Apple Watch and on an iPad: what belongs on a wrist, five screen templates,
+touch, haptics, the watch face, the link to the iPhone, and how a layout uses more room. Proposed on
+22 Dec 2026; no app is built on either yet.
+
 **[prd/PRD-001-AUTOMATOS-GO-V1.md](prd/PRD-001-AUTOMATOS-GO-V1.md).** The plan for v1: scope,
 decisions, waves and stories. Where it and the code differ, the code is right. Known differences:
 
