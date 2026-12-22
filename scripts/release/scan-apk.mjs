@@ -181,8 +181,8 @@ export const EXPECTED_SHAPES = Object.freeze([
 ]);
 /** A Clerk publishable key's shape: what the bundle shows when no exact value is given. */
 const PUBLISHABLE_SHAPES = Object.freeze([
-  { name: 'pk_live_ shape', shape: /(?<![0-9A-Za-z])pk_live_[0-9A-Za-z]{16,}/ },
-  { name: 'pk_test_ shape', shape: /(?<![0-9A-Za-z])pk_test_[0-9A-Za-z]{16,}/ },
+  { name: 'pk_live_ shape', shape: /pk_live_[0-9A-Za-z]{16,}/ },
+  { name: 'pk_test_ shape', shape: /pk_test_[0-9A-Za-z]{16,}/ },
 ]);
 
 const shapeProbe = ({ name, shape }) => ({ name, test: (reading) => shape.test(reading) });

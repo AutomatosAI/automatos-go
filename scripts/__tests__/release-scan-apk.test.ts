@@ -533,6 +533,14 @@ describe('secrets', () => {
     expect(result.out).toContain('  res/raw/keys.bin: looks like clerk key');
   });
 
+  it('finds a key with a string length or another string right before it (DEX, Hermes)', () => {
+    const key = `sk_live_${'A1b2'.repeat(12)}`;
+    expect(String.fromCharCode(key.length)).toMatch(/[0-9A-Za-z]/);
+    const dex = Buffer.concat([Buffer.from([0, key.length]), Buffer.from(key), Buffer.from([0])]);
+    expect(findSecrets(dex)).toEqual(['clerk key']);
+    expect(findSecrets(Buffer.from(`toString${key}`))).toEqual(['clerk key']);
+  });
+
   it.each([false, true])(
     'finds a key cut by the 1 MiB window boundary (deflated: %s)',
     async (deflate) => {
