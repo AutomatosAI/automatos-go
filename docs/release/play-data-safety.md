@@ -1,8 +1,8 @@
 # Google Play Console: Data safety answers
 
-The exact answers for Play Console → Automatos Go → App content → Data safety, for when a Play
-Console exists [D10] (OT-R15). Android testers for WebSummit install the EAS preview APK by link and
-need none of this.
+The exact answers for Play Console → Automatos Go → App content → Data safety (OT-R15). Google asks
+for them before a closed test or production; an APK given by link needs none of this. The steps
+around it are in [android.md](android.md). Read against the code on 22 Dec 2026.
 
 The same answers are data in [`privacy-labels.json`](privacy-labels.json) (`play` and
 `playSecurity`). `src/release/__tests__/privacy-labels.test.ts` fails CI when this document's table
@@ -18,6 +18,12 @@ the code.
 - **Shared is No for every type.** The recipients (Clerk, Expo, Retell, Sentry, Anthropic and the
   other model providers) act for Automatos as service providers, which Google does not count as
   sharing. A workspace's own provider key is used at the person's direction.
+
+- **The store's age signal is not collected.** Before sign-in the app reads Google Play's Age Signals
+  on the phone (`src/age/`). The answer is used there and then: it is not sent, not logged, and the
+  phone keeps only "under 18" or nothing. On-device processing is not collection in Google's words.
+- **No install tracking.** Google Play's install-referrer service came with a library and is blocked in
+  `app.json` ([android-permissions.json](android-permissions.json)).
 
 ## Data collection and security
 

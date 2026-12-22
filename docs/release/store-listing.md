@@ -12,7 +12,7 @@ terms rule out (Artifact, Recipe, Workflow, "the assistant", Command Center).
 
 Rules for every field [D8, D64, D70]: what the app does, in plain words. Nothing about plans,
 credits or prices. No pointer to creating an account. No claim that nothing leaves the phone or the
-server. Auto Live is not in this build (A6's US-020 is not built on 26 Oct), so the listing does not
+server. Auto Live is not in this build (A6's US-020 is not built, read again on 22 Dec 2026), so the listing does not
 name it. Add it with the first build that has it.
 
 ## Where each field goes
@@ -22,7 +22,7 @@ name it. Add it with the first build that has it.
 | App Information | Name, Subtitle, Category, Age Rating ([age-rating.md](age-rating.md)), License Agreement |
 | The version (1.0.0) | Promotional text, Description, Keywords, Support URL, Marketing URL, Copyright, Screenshots, App Review Information ([app-review-notes.md](app-review-notes.md)) |
 | App Privacy | Privacy policy URL, the privacy answers ([app-store-privacy.md](app-store-privacy.md)) |
-| Pricing and Availability | Free; the app sells nothing [D8] |
+| Pricing and Availability | Free; the app sells nothing [D8]. Every country and region except mainland China ([Availability](#availability)) |
 | The build | Export compliance is answered by `app.json` ([export-compliance.md](export-compliance.md)) |
 
 ## Name
@@ -153,6 +153,14 @@ account. A transfer needs a registered company and a D-U-N-S number, and it rese
 Apple's standard licence agreement, the App Store Connect default, unless Gerard decides to submit
 the Terms as a custom licence. A custom licence must then carry Apple's minimum terms (terms draft
 §09, `[CHECK]`, counsel).
+
+## Availability
+
+Both stores: every country and region **except mainland China**, now and for new ones added later.
+Google Play is not offered in mainland China. Hong Kong, Macao and Taiwan are separate entries and stay on.
+
+- App Store Connect → Pricing and Availability → App Availability: all, then untick China mainland.
+- Play Console → each track → Countries / regions: all that Play offers (check the names on screen).
 
 ## Screenshots
 

@@ -1,9 +1,8 @@
-# Google Play App access: Automatos Go (for later, D10; OT-R12)
+# Google Play App access: Automatos Go (OT-R12)
 
-No Play Console exists yet [D10]: Android testers install the EAS preview APK by link (see
-[testflight.md](testflight.md)). This page is ready for when a console exists. Play Console → App
-content → **App access** asks how a reviewer reaches every part of an app that needs a login. The
-answer for Automatos Go is "All or some functionality in my app is restricted", with one set of
+Play Console → App content → **App access** asks how a reviewer reaches every part of an app that
+needs a login. Google asks for it before a closed test or production ([android.md](android.md), c3).
+The answer for Automatos Go is "All or some functionality in my app is restricted", with one set of
 instructions per lane. Requirement R21 and owner step OT-R12 are in [README.md](README.md). The
 same access for Apple, and how to set up the demo account, the demo workspace and the review server,
 is in [app-review-notes.md](app-review-notes.md): Play uses the same three.
@@ -53,6 +52,10 @@ Play's form has no free Notes field like Apple's. If Play asks for more, use thi
 
 ## Android differences to check before submitting
 
+- **No push until Firebase is set up** ([android.md](android.md), b). Until then nothing in these
+  instructions may promise a notification, and nothing does.
+- **The age signal.** Before sign-in the app reads Google Play's Age Signals. A reviewer's account that
+  Google marks as under 18 stops at "Automatos Go is for 18 and over"; any other goes straight on.
 - **Two pairing codes.** Mint a separate review code for Play (each code pairs one phone, once).
   Never reuse Apple's code.
 - **The offline speech model.** On Android, quick-ask asks to download the phone's speech model
@@ -65,7 +68,7 @@ Play's form has no free Notes field like Apple's. If Play asks for more, use thi
 - **Photos** use the system photo picker, so there is no photo permission
   ([android-permissions.json](android-permissions.json)).
 
-## The rest of Play's App content (when the console exists)
+## The rest of Play's App content
 
 | Section | Answer | Where it is written |
 |---|---|---|
@@ -73,9 +76,10 @@ Play's form has no free Notes field like Apple's. If Play asks for more, use thi
 | Content rating | The IARC questionnaire | [age-rating.md](age-rating.md) |
 | Target audience | 18 and over (R16): the age group is in age-rating.md | [age-rating.md](age-rating.md) |
 | Data safety | The form's answers | [play-data-safety.md](play-data-safety.md) (OT-R15) |
-| Store listing | Not written yet: no Play listing in this wave (KR16) | The App Store fields in [store-listing.md](store-listing.md) are its starting point |
+| Store listing | Not written yet (KR16): Play's short description is 80 characters and it wants a 1024 x 500 feature graphic | The App Store fields in [store-listing.md](store-listing.md) are its starting point |
+| Countries | Every one Play offers; mainland China is not offered | [store-listing.md](store-listing.md), "Availability" |
 
-## Owner step (OT-R12, when a Play Console exists)
+## Owner step (OT-R12)
 
 Enter both lanes in Play Console → App content → App access, each with its own fresh review code,
 and check that the demo account still signs in on an Android phone.
