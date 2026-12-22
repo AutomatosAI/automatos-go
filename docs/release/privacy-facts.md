@@ -1059,7 +1059,7 @@ phone, and sends it nowhere.
   holds the "under 18" mark reads again as the app opens.
 - **What follows** (`src/age/signal.ts`): only a range that ends under 18 stops the app, at
   "Automatos Go is for 18 and over". A declined sheet, a failure, no answer or an older phone lets
-  the person in.
+  the person in, unless this phone was already stopped: then only 18 or over lifts it.
 - **What it keeps** (`src/age/mark.ts`): "under 18" (`automatos.under-18` in the encrypted store),
   or nothing. No request, log line or crash report carries it.
 

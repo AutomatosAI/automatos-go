@@ -185,7 +185,8 @@ projects", and 0.2.21 changed that Swift again.
   through Gradle). Its own manifest is empty; what Play's library declares is read by the APK scan
   (`scripts/release/scan-apk.mjs`).
 - **The answer** is read on the phone, never sent and never logged. The phone keeps only "under 18"
-  (`automatos.under-18` in the encrypted store, `src/age/mark.ts`), or nothing.
+  (`automatos.under-18` in the encrypted store, `src/age/mark.ts`), until the store says 18 or over,
+  or nothing.
 
 ## What is not installed
 

@@ -3,11 +3,11 @@
 // Connect, or, on a phone that already holds the mark, as the app opens. Two screens that ask at
 // once share the one read, so the person never sees Apple's sheet twice. Under 18 keeps the phone's
 // mark (mark.ts) and the app goes no further; at the next open a phone with the mark reads again,
-// and any other answer takes the mark away. Never throws.
+// and only a clear 18 or over takes the mark away. Never throws.
 
 import type { KeyValueStorage } from '../storage/encrypted-storage';
 import { keepUnder18, readUnder18 } from './mark';
-import { decideAge, mayCarryOn, type AgeDecision, type AgeReading } from './signal';
+import { decideWithMark, mayCarryOn, type AgeDecision, type AgeReading } from './signal';
 
 export type AgeCheckDeps = {
   readonly read: () => Promise<AgeReading>;
@@ -32,9 +32,10 @@ async function readSafely(read: AgeCheckDeps['read']): Promise<AgeReading> {
   }
 }
 
-/** Reads, decides and keeps the mark (or takes it away). */
+/** Reads, decides and keeps the mark, or takes it away at a clear 18 or over. */
 async function decideAndKeep(deps: AgeCheckDeps): Promise<AgeDecision> {
-  const decision = decideAge(await readSafely(deps.read));
+  const reading = await readSafely(deps.read);
+  const decision = decideWithMark(reading, readUnder18(deps.storage()));
   keepUnder18(deps.storage(), decision === 'under-18');
   return decision;
 }

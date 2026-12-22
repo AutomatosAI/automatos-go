@@ -1,7 +1,7 @@
 // "Automatos Go is for 18 and over" (R16): what a person sees when the phone's store says they are
 // under 18, in place of every way in (AgeStop.tsx). No way on, no Back, and no age question. Opened
-// on a phone that already held the mark, it reads the store again (use-age.ts); any other answer
-// takes it away. Drawn as the style's edge screens are (src/styles/edges): the brand line, then the
+// on a phone that already held the mark, it reads the store again (use-age.ts); only a clear 18 or
+// over takes it away. Drawn as the style's edge screens are (src/styles/edges): the brand line, then the
 // words in the style's panel, with Auto asleep at the head of Arcade's and Candy's window.
 
 import { StyleSheet, View } from 'react-native';

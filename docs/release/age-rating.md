@@ -37,8 +37,9 @@ something this page does not cover, answer it from "What the app does" and add t
 - **The store's age signal is read** (R16, `src/age/`). Once a launch, before hosted sign-in and
   before Connect, the app asks the phone's store: Apple's Declared Age Range on iOS 26 and later,
   Google Play's Age Signals on Android. A person the store says is under 18 sees "Automatos Go is
-  for 18 and over" and goes no further. A declined sheet, no answer or an older phone lets the
-  person in. The answer stays on the phone as "under 18" or nothing, and is never sent or logged.
+  for 18 and over" and goes no further, at every open until the store says 18 or over. A declined
+  sheet, no answer or an older phone lets a person in, and does not lift a stop already made. The
+  answer stays on the phone as "under 18" or nothing, and is never sent or logged.
   Before iOS 26 (the app's deployment target is iOS 17), the store rating and the Terms carry the
   minimum on their own.
 

@@ -167,7 +167,7 @@ For the owner's check before submitting.
 | Report this | Apple 1.2 [D15] | Long-press or the VoiceOver action on a saved Auto reply (Studio, Play, HUD, voice screen); the Report this button on every Deliverable | `surfaces.test.ts` (b) |
 | Privacy policy and Terms | Apple 5.1.1(i) | Settings → Privacy & legal; the Privacy · Terms line on Welcome | `privacy-section.test.ts`, `privacy-surfaces.test.ts`, `legal-links.test.ts` |
 | No account creation | Apple 5.1.1(v) [D64] | Welcome and the sign-in screen sign in only ("Where an account can be made" below) | `store-copy.test.ts` (SIGNUP), `src/auth/__tests__/sign-in-only.test.ts` |
-| The age signal | Apple's Declared Age Range; R16 | Read before sign-in and before Connect; "Automatos Go is for 18 and over" only for a clear under 18 | `src/age/__tests__/` |
+| The age signal | Apple's Declared Age Range; R16 | Read before sign-in and before Connect; "Automatos Go is for 18 and over" only for a clear under 18, and then until the store says 18 or over | `src/age/__tests__/` |
 | No deletion | Apple 5.1.1(v) [D63] | Sign out, Forget this server and Remove this phone delete no account or workspace | `store-copy.test.ts` (DELETION) |
 | Nothing sold | Apple 3.1.1, 3.1.3 [D8] | No plan, credit or price anywhere | `store-copy.test.ts` (BILLING) |
 | The own-server lane is visible | Apple 2.3.1 | Welcome → Connect to your own server | `src/connect/screens/WelcomeScreen.tsx` |
