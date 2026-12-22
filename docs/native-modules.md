@@ -174,10 +174,10 @@ projects", and 0.2.21 changed that Swift again.
 
 - **iOS:** it asks Apple's Declared Age Range (`AgeRangeService`, iOS 26) for a range with 18 as the
   one threshold. The app asks only on iOS 26 and later (`src/age/read.ts`); earlier, the module
-  answers a made-up 18, so those phones never call it. A person under 18 comes back as upper bound 18
-  and no lower bound: Apple's upper bound is the gate above the person's age, where Google's is the
-  range's last age, so `readApple` takes one off. Its Swift imports `DeclaredAgeRange` whatever
-  the OS, so the build needs the iOS 26 SDK (Xcode 26). It needs the
+  answers a made-up 18, so those phones never call it. Apple's pages disagree on the upper bound for
+  a person under 18 (the gate itself, 18, or the age below it, 17), so `readApple` reads both as
+  under 18. Its Swift imports `DeclaredAgeRange` whatever the OS, so the build needs the iOS 26 SDK
+  (Xcode 26). It needs the
   `com.apple.developer.declared-age-range` entitlement, which `app.json` carries (no plugin), and so
   the Declared Age Range capability on the App ID, ticked by hand
   ([release/README.md](release/README.md), "Signing and capabilities").

@@ -7,11 +7,11 @@
 // iOS: expo-age-range 0.2.1 answers a made-up lowerBound of 18 on iPhones before iOS 26 (its
 // AgeRangeResponse() "simulating an adult"), so the system's version is checked first and those
 // phones never call it: too old a phone is no answer, not an adult. The person can decline Apple's
-// sheet (ERR_AGE_RANGE_USER_DECLINED). Apple's sheet waits for the person, so no time limit. Its
-// upper bound is the age gate ABOVE the person's age (AgeRange.upperBound: "equals the highest age
-// gate that exceeds the person's declared age"), so with 18 as the one gate a person under 18 answers
-// upperBound 18 and no lowerBound. Google's is the range's last age (13 to 15). readApple turns
-// Apple's into Google's, so signal.ts has one rule.
+// sheet (ERR_AGE_RANGE_USER_DECLINED). Apple's sheet waits for the person, so no time limit.
+// Apple's pages disagree on the upper bound of a person under 18 when 18 is the one gate asked. The
+// reference says the gate above them, 18 (AgeRange.upperBound); the guide's sample code and the
+// sandbox's table say the last age of their range, 17. readApple takes one off, so both are under 18
+// to signal.ts, which keeps one rule for both stores.
 // Android: Play Age Signals answers nulls for a person it knows nothing about, and fails with Play's
 // own error code for an app not installed from Play, an old Play Store or no network. A Play
 // service that never answers is cut off after ANDROID_WAIT_MS.
@@ -42,7 +42,7 @@ export function readingOf(answer: unknown): AgeReading {
   };
 }
 
-/** Apple's answer as a reading, its upper bound turned from the gate above into the range's last age. */
+/** Apple's answer as a reading: one off its upper bound, which may be the gate itself (see above). */
 function appleReadingOf(answer: unknown): AgeReading {
   const reading = readingOf(answer);
   if (reading.kind !== 'range' || reading.upperBound === null) return reading;

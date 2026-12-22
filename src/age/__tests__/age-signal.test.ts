@@ -18,17 +18,26 @@ afterEach(() => {
 });
 
 describe('on iPhone: Apple’s Declared Age Range', () => {
-  it('under 18: Apple answers the gate above the person, 18, and no lower bound, so the app stops', async () => {
-    const request = vi.fn(async () => ({ upperBound: 18 }));
+  it.each([
+    ['the gate above the person, as its reference says', { upperBound: 18 }],
+    ['the last age of the range, as its sample code and sandbox say', { upperBound: 17 }],
+    ['the last age of a range the law sets', { lowerBound: 16, upperBound: 17 }],
+    ['the last age of a younger range', { lowerBound: 13, upperBound: 15 }],
+  ])('under 18: Apple’s upper bound is %s, and the app stops', async (_what, answer) => {
+    const request = vi.fn(async () => answer);
     const reading = await readApple('26.1', request);
     expect(request).toHaveBeenCalledWith({ threshold1: 18 });
-    expect(reading).toEqual({ kind: 'range', lowerBound: null, upperBound: 17 });
     expect(decideAge(reading)).toBe('under-18');
   });
 
   it('18 and over: Apple answers 18 with no top, and the app carries on', async () => {
     const reading = await readApple('26.0', async () => ({ lowerBound: 18 }));
     expect(reading).toEqual({ kind: 'range', lowerBound: 18, upperBound: null });
+    expect(decideAge(reading)).toBe('carry-on');
+  });
+
+  it('18 and over: a range that starts at 18 is an adult’s, whatever its top', async () => {
+    const reading = await readApple('26.0', async () => ({ lowerBound: 18, upperBound: 18 }));
     expect(decideAge(reading)).toBe('carry-on');
   });
 
