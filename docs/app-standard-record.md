@@ -122,7 +122,7 @@ cell says where the app is today, not where its open branches would put it.
 | 12 Motion, haptics, sound | Follows | Partly | Follows | Not built |
 | 13 Code | Partly: 13.2, pictures and video (T25) and files sent (T32); 13.6, the backup (T23) | Differs | Follows | Partly |
 | 14 Release | Partly: 14.3, a plugin's order (T24); 14.2, a package the audits use not declared in `package.json` (T35). The audits read one settings folder | Differs | Partly | Not built |
-| 15 Android | Follows. Before an Android release: T29 | Partly | Not built | Not built |
+| 15 Android | Follows | Partly | Not built | Not built |
 | 16 The design handoff | Partly | Not checked | Not checked | Follows |
 
 ## What the template owes
@@ -159,7 +159,7 @@ The template is held to the standard too. Each line is a rule's "Owed".
 | T26 | The template's own screens on the Header | 4.2 | Each screen would change visibly (most settings screens have no bar: back sits at the top of the scrolling content), so each needs a phone check. **Done, 16 Nov:** the three files that wrote the back rule by hand are on `useGoBack`, and `go-back.test.ts` refuses any other caller of the router's back |
 | T27 | **Done, 16 Nov.** The out-of-date line on every screen and sheet that can hold older data: thirteen, listed in `settings/named-states.ts`. Nothing is owed | 6.4 | Found by T11. One correction: the test had listed the notification settings as replacing what they held with the failed state on a failed refresh. No settings screen did that. Only the line was missing |
 | T28 | **Done, 22 Dec.** The speech recognition usage string corrected in `app.json` | 7.5 | Native. It said recognition happens on the iPhone, which is not always true. It now says "when it can" |
-| T29 | Before any Android release: the sign-in library keeps a native copy of its token outside the registry, which sign-out does not remove | 15.1, 8.5 | The template has no Android release yet. Its Android release path is built (`docs/release/android.md`), so this is now what stands before the closed test |
+| T29 | **Done, 22 Dec.** The sign-in library's native Android module, which keeps a copy of its token outside the registry that sign-out does not remove, is left out of the Android app (`expo.autolinking.android.exclude`) | 15.1, 8.5 | Lifted from an app on this template. `src/auth/__tests__/native-copy.test.ts` holds it. Still to see on a phone: sign out offline, open the app again, and Welcome shows |
 | T30 | **Done, 16 Nov.** The text field takes the 44-point touch. It is still drawn 40 tall, in a frame that carries the slop, and `buildControlSizes` names the field | 10.1 | Found by T5 |
 | T31 | Some of the calendar's kind squares read under 3 to 1 as marks on dark grounds | 10.4 | Found by T18. The kind colours are the server repository's own values, as T16's are, so that fix is there. **Done, 16 Nov:** the tool line's spinner and the other marks that painted the accent raw (a tab's rule, a day's dot, the busy ring, the chosen style card's ring and word) read it through `src/ui/accent.ts` |
 | T32 | A file sent without being held in memory | 13.2 | The fetch implementation reads a request body whole before it sends it, and the file system's own uploader follows a redirect with its headers, so none is built. The 50 MB limit on an attachment bounds it |
@@ -252,7 +252,7 @@ standard's Changes.
 
 | Who | What |
 |---|---|
-| Template | T12, T16, T23 to T26, T28, T29 and T31 to T35. Record each in the standard's Changes as it lands |
+| Template | T12, T16, T23 to T26, T28 and T31 to T35. Record each in the standard's Changes as it lands |
 | App A | `TEMPLATE.md` is written, with a row per rule and the three stages sized. Ship what is waiting first. Nothing from the standard goes into that work |
 | App B | `TEMPLATE.md` is written. Give T4 and T6 back. Bring back and its one short control into line (4.2, 3.2). Rebuild its scene frame on Screen when it is next touched |
 | App C | Build its screens on the Tabs shell with drawn chrome. The Header and TabBar it built to the contract are in the template (T1, T2, 16 Nov): take the template's at the next catch-up, where the pure module is `header-model.ts`. Move its lineage into `TEMPLATE.md` |

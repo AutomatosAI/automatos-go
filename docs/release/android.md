@@ -29,12 +29,12 @@ rolls it out in Play Console. EAS counts the version code (`appVersionSource: re
    Actions, "Native compile", once the workflow is on `main`
    (`.github/workflows/native-compile.yml`). It compiles both phones, checks that R8 shrank the
    Android build, and scans the APK. A paid cloud build that fails the same way costs a build.
-2. **Owed in the code, before anyone but the team installs it from Play** (app standard, rule 15.1;
-   T29 in [app-standard-record.md](../app-standard-record.md)): Clerk's native Android library keeps
-   its own copy of the sign-in token, outside the app's keychain registry, and Sign out does not remove it.
-   An app built from this template leaves that library out of both phones with
-   `expo.autolinking.<platform>.exclude` in `package.json`. It is a change to sign-in, so it is its own
-   change, with its own device check.
+2. **Check that leaving holds, on a phone, before anyone but the team installs it from Play** (app
+   standard, rule 15.1). Clerk's native Android library keeps its own copy of the sign-in token, which
+   Sign out does not remove, so the Android app leaves that library out
+   (`expo.autolinking.android.exclude` in `package.json`,
+   `src/auth/__tests__/native-copy.test.ts`). What a test cannot show: sign out with no network, open
+   the app again, and you are still signed out ("Device checks").
 
 ## What the code already does
 

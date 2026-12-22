@@ -202,7 +202,9 @@ pair beside it, as `src/step-up/check-copy.ts`; the store-copy audit reads both)
 - **Clerk 3.2 needs iOS 17.** `@clerk/expo` 3.2.x also autolinks `ios/ClerkExpo.podspec`
   (`platforms :ios => '17.0'`), so `expo-build-properties` sets `ios.deploymentTarget: "17.0"`
   (pod install fails below it), plus `android.packagingOptions.exclude`
-  `META-INF/versions/9/OSGI-INF/MANIFEST.MF` for clerk-android's duplicate entry. Clerk's own
+  `META-INF/versions/9/OSGI-INF/MANIFEST.MF` for clerk-android's duplicate entry (harmless now: Clerk's Android
+  module kept a copy of the token that Sign out did not remove, so `package.json`'s
+  `expo.autolinking.android.exclude` leaves it out, `src/auth/__tests__/native-copy.test.ts`). Clerk's own
   config plugin (`@clerk/expo` in `plugins`) would set both, but it defaults to adding the Sign
   in with Apple entitlement and injects the ClerkKit SPM packages for Clerk's native UI, which
   this app does not use — so it is not wired.

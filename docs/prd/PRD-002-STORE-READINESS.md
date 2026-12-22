@@ -149,8 +149,8 @@ From the scanner's own list, read on 18 Nov 2026. Many entries cite secondary so
 
 - New features, and the age rule itself (R16 stands).
 - Server changes. This covers the phone app only.
-- Sign-in. One change to it is owed before anyone but the team installs from Google Play: Clerk's native Android
-  library keeps its own copy of the token (T29 in [app-standard-record.md](../app-standard-record.md)).
+- How a person signs in. One thing beside it changed: Clerk's native Android library, which kept its own copy of the
+  token after Sign out, is left out of the Android app (T29 in [app-standard-record.md](../app-standard-record.md)).
 
 ## 8. What is left, and who
 
@@ -161,5 +161,5 @@ From the scanner's own list, read on 18 Nov 2026. Many entries cite secondary so
 | D-SR-1, and the "encrypted in transit" answer | Owner |
 | The Play account's kind; then [android.md](../release/android.md), a to e | Owner |
 | Android push: Firebase, and the config that reads its file (#57) | Owner, then developer |
-| Clerk's native token copy on Android (T29) | Developer |
+| On an Android phone: sign out with no network, open the app again, still signed out (T29) | Owner |
 | The device checks, #52 and #55 among them | Owner |

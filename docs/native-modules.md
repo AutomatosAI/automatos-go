@@ -414,7 +414,7 @@ the Expo template's manifest, and each wired plugin's `withPermissions` call (20
 | `FOREGROUND_SERVICE`                                                           | LiveKit, `expo-audio`                                  | its only foreground service is WebRTC's `MediaProjectionService` for screen sharing, which the app never starts; Auto Live runs with the screen on and the app open (D33)                                                        |
 | `READ_EXTERNAL_STORAGE`                                                        | Expo template, `expo-file-system`, `expo-image-picker` | `launchImageLibraryAsync` uses the system photo picker and asks for no permission; documents come through the system document picker                                                                                             |
 | `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, `READ_MEDIA_AUDIO`                    | no module                                              | Android 13's successors of `READ_EXTERNAL_STORAGE`, blocked so no library adds them (Google Play's photo and video permissions policy)                                                                                           |
-| `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `ACCESS_BACKGROUND_LOCATION` | no module                                              | blocked because Gradle dependencies (LiveKit's audioswitch and WebRTC, Firebase messaging, ML Kit barcode scanning, clerk-android, sentry-android) bring manifests this repository cannot inspect before the first Android build |
+| `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `ACCESS_BACKGROUND_LOCATION` | no module                                              | blocked because Gradle dependencies (LiveKit's audioswitch and WebRTC, Firebase messaging, ML Kit barcode scanning, sentry-android) bring manifests this repository cannot inspect before the first Android build |
 | `READ_CONTACTS`, `WRITE_CONTACTS`                                              | no module                                              | as location                                                                                                                                                                                                                      |
 | `REORDER_TASKS` | `androidx.test:core` 1.7.0, a test library that reaches the release merge | nothing in the app moves tasks; found in the Android spike's merged manifest |
 | `com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE` | `com.android.installreferrer` 2.2 through `expo-application` (Gradle) | tells an app which advert or link it was installed from; the app never calls `getInstallReferrerAsync` and follows nobody's installs |
@@ -460,7 +460,7 @@ permission asked for first.
 
 Android `minSdkVersion` is not set, so it is React Native 0.81.5's default, 24
 (`gradle/libs.versions.toml`). The most any module asks is 24: `@livekit/react-native`,
-`@livekit/react-native-webrtc`, `@clerk/expo` and `react-native-file-viewer-turbo`; Skia,
+`@livekit/react-native-webrtc` and `react-native-file-viewer-turbo`; Skia,
 Clerk passkeys, Sentry and `expo-speech-recognition` default to 21. Clerk's guide says
 passkeys need Android 9 (API 28): a run-time requirement (the passkeys library builds at
 minSdk 21), so raising minSdk to 28 would only drop Android 7 and 8 for email-code and password
@@ -550,7 +550,7 @@ where the code comes through Gradle:
 | `@sentry/react-native` | looks up its replay and frame classes by name | its libraries pass their own (`sentry-android-core`, `-ndk` and `-replay` 8.21.1), line numbers kept |
 | `@shopify/react-native-skia` | JNI into `SkiaManager`, `PlatformContext`, `RNSkVideo`, `SkiaPictureView` | none, and none needed: every member C++ calls is marked `@DoNotStrip`, which React Native's own rules keep |
 | `react-native-mmkv`, `react-native-nitro-modules` | JNI into `com.margelo.nitro.**` | none, and none needed: every class C++ looks up is marked `@Keep` and `@DoNotStrip` |
-| `@clerk/expo` | kotlinx.serialization and Retrofit inside clerk-android | `clerk-android-api` and `-ui` 1.0.16 pass their own (`com.clerk.api.**`, `com.clerk.ui.**` and every serializer) |
+| `@clerk/expo` | nothing: its Android module is left out of the app (`expo.autolinking.android.exclude`, below) | none needed |
 | `@clerk/expo-passkeys` | an Expo module, found by its definition | `expo-modules-core`'s rule |
 | `expo-notifications` | writes its notification classes to the phone with Java serialization, and reads them back by name | **has a rule file and does not pass it on**: `extraProguardRules` carries it. `ShortcutBadger` 1.1.22 passes its own |
 | `expo-task-manager` | keeps a task's class name and loads it with `Class.forName` when the app is closed | **has a rule file and does not pass it on**: `extraProguardRules` carries it |
@@ -560,6 +560,13 @@ where the code comes through Gradle:
 | `react-native-reanimated`, `react-native-worklets`, `react-native-svg`, `expo-modules-core`, `expo-updates`, `expo` | JNI, reflection | each passes its own |
 | `react-native-screens` | JNI into `ScreensModule`, `NativeProxy`, `ScreenDummyLayoutHelper` | none, and none needed: marked `@DoNotStrip` |
 | `react-native-gesture-handler` | one generated class, by name | none needed: it falls back when the class is not there |
+
+**Clerk's Android module is not in the app** (22 Dec 2026). `@clerk/expo` links a native Android module
+that writes a copy of the sign-in token into its own preferences file, outside the keychain registry,
+and Sign out did not remove it. The app uses none of that module: sign-in runs in JavaScript, and passkeys
+are `@clerk/expo-passkeys`, which stays. `package.json`'s `expo.autolinking.android.exclude` leaves it
+out, and `src/auth/__tests__/native-copy.test.ts` holds that. iOS still links it, where it is never set
+up. The `packagingOptions` exclusion in `app.json` was for its library and is harmless without it.
 
 So `extraProguardRules` holds two rules and no more, each held to the package it is for by
 `src/config/__tests__/android-release.test.ts`. The build itself is proven by
