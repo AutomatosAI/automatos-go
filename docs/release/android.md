@@ -73,7 +73,9 @@ rolls it out in Play Console. EAS counts the version code (`appVersionSource: re
    run `node scripts/release/scan-apk.mjs <app.apk> --server-url <EXPO_PUBLIC_API_URL's value>
    --publishable-key <EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY's value>`. It must say PASS. A permission it
    does not know came with a library: block it in `app.json`, or record it with its reason in
-   [android-permissions.json](android-permissions.json).
+   [android-permissions.json](android-permissions.json). A "clerk key" in `index.android.bundle` is
+   read by hand first: about one clean build in a hundred gives that alarm for nothing
+   (`scripts/release/key-shapes.mjs` says why).
 4. **Links (optional for testers).** Follow [universal-links.md](universal-links.md), steps 1 to 3,
    with this keystore's fingerprint.
 5. **Share.** The build's page has an "Install" button and a QR code (check the name on screen). Each

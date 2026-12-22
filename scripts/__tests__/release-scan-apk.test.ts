@@ -539,7 +539,17 @@ describe('secrets', () => {
     const dex = Buffer.concat([Buffer.from([0, key.length]), Buffer.from(key), Buffer.from([0])]);
     expect(findSecrets(dex)).toEqual(['clerk key']);
     expect(findSecrets(Buffer.from(`toString${key}`))).toEqual(['clerk key']);
+    expect(findSecrets(Buffer.from(`ON${FAKE.aws()}Text`))).toEqual(['an AWS key id (AKIA)']);
   });
+
+  // The first is a real bundle's: Clerk's own word, then whatever Hermes packed behind it.
+  it.each(['V2mouseButtonotDoingDry streak', 'Utf8DecoderOverloadYieldragleaveCaselectTextInput'])(
+    'takes no packed words for a key: the library’s bare sk_test_, then %s',
+    (next) => {
+      expect(findSecrets(Buffer.from(`Dry goodsk_test_${next}`))).toEqual([]);
+      expect(findSecrets(Buffer.from(`sk_test_${next}${FAKE.clerk()}`))).toEqual(['clerk key']);
+    },
+  );
 
   it.each([false, true])(
     'finds a key cut by the 1 MiB window boundary (deflated: %s)',
