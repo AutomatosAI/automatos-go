@@ -24,6 +24,7 @@ const IMPORTERS = [
   'app/(auth)/_layout.tsx',
   'app/connect/_layout.tsx',
   'src/app-state/AppGate.tsx',
+  'src/connect/scanner/PairLinkScreen.tsx',
   'src/connect/screens/WelcomeScreen.tsx',
 ].sort();
 

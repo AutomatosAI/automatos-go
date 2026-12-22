@@ -1,9 +1,9 @@
 // Every way in reads the store's age signal first (R16), read from the source (vitest runs no React
 // Native renderer): Welcome's two buttons go on only through useAgeBefore, Welcome is drawn inside
 // AgeStop, and the signed-out group and Connect, which a link or the gate can open first, sit inside
-// AgeStep. The screen a stopped person sees has no way on, no Back and no question, in every style.
+// AgeStep, and so does the Connect a pairing link opens in place. The screen a stopped person sees has no way on, no Back and no question, in every style.
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -31,6 +31,21 @@ describe('the ways in', () => {
       );
     },
   );
+
+  it('a pairing link on a phone that already uses a server opens Connect inside the step too', () => {
+    const link = read('src/connect/scanner/PairLinkScreen.tsx');
+    expect(link.match(/<ConnectScreen\b/g)).toHaveLength(1);
+    expect(link).toMatch(/<AgeStep>\s*<ConnectScreen [^>]*\/>\s*<\/AgeStep>/);
+  });
+
+  it('no other file draws Connect or the sign-in screen outside those layouts', () => {
+    const drawn = readdirSync(path.join(ROOT, 'app'), { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.tsx'))
+      .filter((file) => /<(ConnectScreen|SignInScreen)\b/.test(read(path.join('app', file))))
+      .sort();
+    expect(drawn.length).toBeGreaterThan(0);
+    expect(drawn.filter((file) => !/^(\(auth\)|connect)\//.test(file))).toEqual([]);
+  });
 });
 
 describe('"Automatos Go is for 18 and over"', () => {
