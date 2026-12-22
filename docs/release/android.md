@@ -136,11 +136,14 @@ phone no push token without it. The app works, and a waiting question shows when
    - Government apps, financial features, health, news: No.
 4. **The store listing and the countries.** [store-listing.md](store-listing.md): everywhere except
    mainland China.
-5. **The first upload, by hand.** Google takes uploads from EAS only after the app's first release
-   exists. Run `npx eas-cli build --platform android --profile play-internal`, download the AAB, scan
-   it as in (a3) (`scan-apk.mjs` reads an AAB too), then in Play Console "Test and release", "Testing",
-   "Internal testing", "Create new release", upload it. Play App Signing is on by default: Google
-   keeps the app signing key, and the EAS keystore stays the upload key.
+5. **The first upload.** The workflow can make it (step 9), once the service account is in place
+   (6): `eas submit` makes an app's first release itself, on the internal testing track ([Expo's
+   page](https://docs.expo.dev/submit/android/), read 22 December 2026). By hand works too and needs
+   no service account: run `npx eas-cli build --platform android --profile play-internal`, download
+   the AAB from the build's page, scan it as in (a3) (`scan-apk.mjs` reads an AAB too; PASS), then
+   in Play Console "Test and release", "Testing", "Internal testing", "Create new release", upload
+   it. Play App Signing is on by default: Google keeps the app signing key, and the EAS keystore
+   stays the upload key.
 6. **The service account for submissions.** In Google Cloud: turn on the "Google Play Android
    Developer API" for the project ("APIs & Services", "Library"). Then "IAM & Admin", "Service
    accounts", create one, then "Keys", "Add key", JSON. In Play Console, "Users and permissions": invite the
@@ -260,8 +263,7 @@ also the check that nothing R8 removed was needed.
 
 1. **Each Play track has its own update channel.** An update reaches only the people on that track.
    The cost is one run per track for one change.
-2. **Every Play submission is a draft.** A person rolls it out. Until the app has been published once,
-   Google accepts nothing else.
+2. **Every Play submission is a draft.** A person rolls it out, after the scan.
 3. **Play production updates are Android only.** No App Store production workflow exists yet.
 4. **The internal and closed tests use the `preview` environment**, as TestFlight does: the same
    server and the same Clerk application as the team's iPhones.
