@@ -11,7 +11,7 @@ reads, and it reads the app standard alone. The first app's pull request here te
 numbers too. Until then a difference is written in the app's PRD.
 
 **T1 Room decides, never the device. (Must)** One pure function turns the window's width into
-`compact` (under 600 pt), `medium` (600 to 959) or `wide` (960 and over). A screen asks for that and
+`compact` (under 600 pt), `medium` (600 up to, not including, 960) or `wide` (960 and over). A screen asks for that and
 nothing else: no check for an iPad, no check for landscape. A narrow window on an iPad is the phone's
 layout. Held by: a lint rule against `Platform.isPad` outside that file, and the function's test.
 
@@ -33,7 +33,8 @@ over is left empty: nothing is stretched to fill it.
 **T6 Sheets become cards. (Shaped)** From `medium` up, a sheet is a centred card of at most 560 pt, and
 a choice opens beside what was pressed. Rule 5.5 still decides which is a sheet.
 
-**T7 A keyboard and a pointer work. (Must)** Return sends or accepts, Escape closes, Tab goes in reading
+**T7 A keyboard and a pointer work. (Must)** Return accepts in a one-line field, and makes
+a new line in a message box, where Command-Return sends. Escape closes, Tab goes in reading
 order, and a pressable thing shows it under the pointer. Touch targets stay 44 pt.
 
 **T8 A second device is a second device. (Must)** What the app keeps only on the phone (rule 13.6) is

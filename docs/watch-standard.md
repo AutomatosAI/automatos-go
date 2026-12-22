@@ -159,18 +159,29 @@ one Swift file holds `WCSession`. The rest of both see typed messages. Tests use
 **W7.4 Late is worse than never, for some things. (Must)** Anything another person would act on now is
 an Ask. It is never queued.
 
-**W7.5 Every message has a version and a schema on both sides. (Must)** Unknown versions are dropped,
-and logged by kind only. A Fact handled twice changes nothing the second time. Held by: one test that
-lists every field that may cross, and fails on a new one.
+**W7.5 Every message has a version and a schema on both sides. (Must)** A Note, Ask or Thing of an
+unknown version is dropped, and logged by kind only. A Fact is never lost that way: the sender keeps it
+until the other side says it was handled, and sends it again after an update. The two apps can be
+updated days apart. A Fact handled twice changes nothing the second time. Held by: one test that lists
+every field that may cross, and fails on a new one.
 
-**W7.6 Leaving clears the watch. (Must)** Sign-out, an ended session and a deleted account send a
-clearing before anything else, and the watch does it before it draws. A watch that has not heard from
-its iPhone for 14 days clears itself. This is part of rule 8.4, not beside it.
+**W7.6 Leaving clears the watch, as rule 8.4 has it. (Must)** Every Note and Fact carries a mark: a
+random value the iPhone makes for the person signed in, which says nothing about them.
+
+- **The person leaves, or the account is deleted:** everything on the watch goes, Facts not yet sent
+  included. The iPhone sends the waiting ones first or says what will be lost.
+- **The session ended by itself, or 14 days with no word from the iPhone:** the watch shows nothing of
+  the person's and removes its figures. It keeps Facts not yet sent, unseen, for the same person.
+- **A Note with another mark:** everything of the old mark goes before anything is drawn.
+
+A clearing is a Note, so the newest state always says whether there is anybody. It needs no order
+against queued Facts, because a Fact with a mark that is not the current one is never handled.
 
 ## W8. An activity on two devices
 
-**W8.1 State is moments, not ticks. (Must)** What is kept is when the step began, when it was paused
-and which step it is. Any device can work out the count from that, and nothing drifts.
+**W8.1 State is moments, not ticks. (Must)** What is kept is which step it is, when it began, when it was
+paused if it is now, and the time paused so far. Any device can work out the count from that, and
+nothing drifts.
 
 **W8.2 One owner. (Must)** The device it was started on. The other shows the state and sends Asks.
 Each state carries `turn`, which goes up when ownership moves, and `rev`, which goes up with each
