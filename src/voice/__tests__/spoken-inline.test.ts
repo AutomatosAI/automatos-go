@@ -5,7 +5,7 @@
 // ends, empty); and a megabyte of opening markers with no close grows the work with its length, not
 // with its square. The old patterns are kept here only as the oracle.
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import {
   GROWTH_FACTOR,
@@ -86,6 +86,11 @@ function randomPieces(pieces: readonly string[], count: number, longest: number)
     [...text].map((letter) => pieces[letter.charCodeAt(0) - 65] ?? '').join(''),
   );
 }
+
+// None of these tests waits for anything, and together they take most of a minute. Without a pause
+// between them the test runner's own messages are never read, and after 60 seconds it fails a run
+// whose tests all passed. One turn of the event loop reads them.
+afterEach(() => new Promise<void>((resolve) => setImmediate(resolve)));
 
 describe('the five paired marks: as their lazy patterns took them', () => {
   it.each(Object.keys(OLD_PAIRS) as (keyof typeof OLD_PAIRS)[])(
