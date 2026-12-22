@@ -18,10 +18,11 @@ afterEach(() => {
 });
 
 describe('on iPhone: Apple’s Declared Age Range', () => {
-  it('under 18: the range’s top is under 18, so the app stops', async () => {
-    const request = vi.fn(async () => ({ lowerBound: 13, upperBound: 17 }));
+  it('under 18: Apple answers the gate above the person, 18, and no lower bound, so the app stops', async () => {
+    const request = vi.fn(async () => ({ upperBound: 18 }));
     const reading = await readApple('26.1', request);
     expect(request).toHaveBeenCalledWith({ threshold1: 18 });
+    expect(reading).toEqual({ kind: 'range', lowerBound: null, upperBound: 17 });
     expect(decideAge(reading)).toBe('under-18');
   });
 
@@ -65,6 +66,11 @@ describe('on Android: Google’s Play Age Signals', () => {
   it('under 18: a supervised account in a range under 18 stops the app', async () => {
     const reading = await readGoogle(async () => ({ lowerBound: 13, upperBound: 15 }));
     expect(decideAge(reading)).toBe('under-18');
+  });
+
+  it('Google’s top is the range’s last age, read as it is: a range up to 18 is not under 18', async () => {
+    const reading = await readGoogle(async () => ({ lowerBound: 16, upperBound: 18 }));
+    expect(decideAge(reading)).toBe('no-answer');
   });
 
   it('18 and over: a verified adult carries on', async () => {

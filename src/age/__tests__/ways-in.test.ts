@@ -23,6 +23,14 @@ describe('the ways in', () => {
     expect(welcome).toMatch(/<AgeStop>\s*<Welcome \/>\s*<\/AgeStop>/);
   });
 
+  it('a tap goes on only while Welcome is still on top, so a link opened during the read stays', () => {
+    const hook = read('src/age/use-age.ts');
+    expect(hook).toContain('if (mayGoOn && onTop.current) goOn();');
+    expect(hook).toMatch(
+      /useFocusEffect\([\s\S]*?onTop\.current = true;[\s\S]*?onTop\.current = false;/,
+    );
+  });
+
   it.each(['app/(auth)/_layout.tsx', 'app/connect/_layout.tsx'])(
     '%s holds its screens inside the step, for a link that opens it first',
     (file) => {

@@ -2,7 +2,8 @@
 // and the encrypted store (src/storage/mmkv.ts), its answer as React state. check.ts holds the
 // rules; this file only wires. The gate reads the same answer (src/app-state/AppGate.tsx).
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { appStorage } from '../storage/mmkv';
 import { createAgeCheck } from './check';
@@ -41,17 +42,29 @@ export function useAgePassed(): boolean {
   return passed;
 }
 
-/** Welcome's two buttons: the read first, then the way on, unless the answer stops the app. */
+/**
+ * Welcome's two buttons: the read first, then the way on, unless the answer stops the app. A tap
+ * counts only while Welcome is on top: a link opened during the read is where the person now is.
+ */
 export function useAgeBefore(): {
   readonly checking: boolean;
   readonly go: (goOn: () => void) => void;
 } {
   const [checking, setChecking] = useState(false);
+  const onTop = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      onTop.current = true;
+      return () => {
+        onTop.current = false;
+      };
+    }, []),
+  );
   const go = useCallback((goOn: () => void) => {
     setChecking(true);
     void decide().then((mayGoOn) => {
       setChecking(false);
-      if (mayGoOn) goOn();
+      if (mayGoOn && onTop.current) goOn();
     });
   }, []);
   return { checking, go };
