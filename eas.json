@@ -36,10 +36,22 @@
         "buildType": "app-bundle"
       }
     },
+    "play-closed": {
+      "extends": "production",
+      "channel": "play-closed",
+      "environment": "preview",
+      "autoIncrement": true,
+      "android": {
+        "buildType": "app-bundle"
+      }
+    },
     "production": {
       "channel": "production",
       "environment": "production",
-      "autoIncrement": true
+      "autoIncrement": true,
+      "android": {
+        "buildType": "app-bundle"
+      }
     }
   },
   "submit": {
@@ -55,9 +67,19 @@
         "releaseStatus": "draft"
       }
     },
+    "play-closed": {
+      "android": {
+        "track": "alpha",
+        "releaseStatus": "draft"
+      }
+    },
     "production": {
       "ios": {
         "appleTeamId": "KGVA9933BG"
+      },
+      "android": {
+        "track": "production",
+        "releaseStatus": "draft"
       }
     }
   }

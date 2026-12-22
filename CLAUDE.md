@@ -53,12 +53,18 @@ comments are not read.
 CI (`.github/workflows/ci.yml`): jobs `typecheck · lint · test` and
 `expo-doctor · iOS bundle` (names are read by branch protection — do not
 rename). `malware-scan.yml` is never edited. GitHub Actions only checks.
+`native-compile.yml` compiles both phones natively, unsigned, on GitHub's runners, with R8 on, and
+scans the APK. It starts only by hand: the label `native-compile` on a pull request, or Run workflow.
+Put the label on before merging a native change: it is free, a failed EAS build is not.
 
 Release (EAS Workflows, on Expo's servers with the project's own credentials; no
 `EXPO_TOKEN`, no GitHub secret): `.eas/workflows/testflight.yml` on every push to
 `main` (OTA update or native build → TestFlight, see the fingerprint trap) and
 `.eas/workflows/pr-check.yml` on every PR to `main` (a comment: OTA or native build;
-never builds). Both are pinned by `src/config/__tests__/eas-release.test.ts`. Delivery
+never builds). Three more take Android to Google Play, started by hand only: `play-internal.yml`,
+`play-closed.yml` and `play-production.yml`, each on its own channel, each submission a draft
+(`docs/release/android.md`). All are pinned by `src/config/__tests__/eas-release.test.ts` and
+`eas-play.test.ts`. Delivery
 does not wait for GitHub CI: a merge ships at once. Until `typecheck · lint · test`,
 `expo-doctor · iOS bundle` and `scan` are required checks on `main` (a repository setting,
 Gerard's), nothing stops a red PR from merging and shipping: merge green PRs only.
@@ -107,7 +113,9 @@ run it a second time.
   in `npx vitest run`. Without a credential a state line says "not checked".
 - Before the first submit of every native build, download its IPA and run
   `node scripts/release/scan-ipa.mjs <ipa>` (`docs/release/ipa-scan.md`): it must say PASS
-  (ITMS-90683).
+  (ITMS-90683). The same for Android, before an APK is shared or an AAB uploaded:
+  `node scripts/release/scan-apk.mjs <apk or aab>`. A permission a library brings fails it: block
+  it in `app.json`, or declare it there and record it in `docs/release/android-permissions.json`.
 - Crash reporting's Sentry options are fixed policy (`src/observability/options.ts`, KR7): EU DSN
   only, the user's switch (on by default), `sendDefaultPii` false, never `setUser` or `Sentry.wrap`,
   no tracing, sessions, screenshots, view hierarchy or replays, scrubbed events and breadcrumbs.
@@ -165,9 +173,9 @@ src/readiness/       Settings → What Auto depends on
 src/suggestions/     Auto's suggestions: the pinned card, the sheet, Pause suggestions
 src/observability/   crash reporting: the fixed Sentry options, the person's switch, scrubbing
 src/config/          tests only: app.json and its privacy rules, the icon and splash, eas.json and the EAS workflows, pinned
-scripts/             release-env guard, sync-core, check-routes; release/ (first release, state check, IPA scan, push security)
-.eas/workflows/      EAS Workflows: testflight.yml (push to main), pr-check.yml (PRs)
-plugins/             local config plugins: pinned background modes, Sentry upload guard, Gradle memory (docs/native-modules.md)
+scripts/             release-env guard, sync-core, check-routes; release/ (first release, state check, IPA and APK scans, push security)
+.eas/workflows/      EAS Workflows: testflight.yml (push to main), pr-check.yml (PRs), play-internal, play-closed and play-production (by hand)
+plugins/             local config plugins: pinned background modes, Sentry upload guard, Gradle memory, the storage permission's last Android version (docs/native-modules.md)
 ```
 
 Code rules (PRD-001 §4.11): HTTP only through `src/api/`; zod at every

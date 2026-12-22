@@ -66,8 +66,8 @@ describe('checkReleaseEnv', () => {
     expect(result.warnings.join('\n')).not.toContain('pk_live_');
   });
 
-  it('only warns for testflight and play-internal, even with nothing set', () => {
-    for (const profile of ['testflight', 'play-internal']) {
+  it('only warns for testflight and the Play testing tracks, even with nothing set', () => {
+    for (const profile of ['testflight', 'play-internal', 'play-closed']) {
       const result = checkReleaseEnv({}, profile);
       expect(result.errors).toEqual([]);
       expect(result.warnings).toHaveLength(4);

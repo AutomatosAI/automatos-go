@@ -6,12 +6,14 @@ Two systems, two jobs:
 
 | System | Files | What it does |
 |---|---|---|
-| GitHub Actions | [.github/workflows/ci.yml](../.github/workflows/ci.yml), `malware-scan.yml` | Checks. It never builds or ships. |
+| GitHub Actions | [.github/workflows/ci.yml](../.github/workflows/ci.yml), `malware-scan.yml`, `native-compile.yml` | Checks. It never ships. |
 | EAS Workflows, on Expo's servers | [.eas/workflows/testflight.yml](../.eas/workflows/testflight.yml), [.eas/workflows/pr-check.yml](../.eas/workflows/pr-check.yml) | Ships: an over-the-air update, or a native build sent to TestFlight. |
+| The same, started by hand | `.eas/workflows/play-internal.yml`, `play-closed.yml`, `play-production.yml` | Android to Google Play: [release/android.md](release/android.md). |
 
 EAS Workflows run with the EAS project's own credentials. There is no `EXPO_TOKEN` and no GitHub
-secret. Both workflow files are pinned by
-[src/config/__tests__/eas-release.test.ts](../src/config/__tests__/eas-release.test.ts).
+secret. The workflow files are pinned by
+[src/config/__tests__/eas-release.test.ts](../src/config/__tests__/eas-release.test.ts) and
+[eas-play.test.ts](../src/config/__tests__/eas-play.test.ts).
 
 ## GitHub CI
 
@@ -24,6 +26,11 @@ On every pull request and every push to `main`:
 | `scan` (`malware-scan.yml`) | The malware scan, on every push and pull request. Never edited. |
 
 Branch protection reads the job names: do not rename them.
+
+By hand only: `native-compile.yml` compiles both phones natively, unsigned, and scans the APK
+(`scripts/release/scan-apk.mjs`). Put the label `native-compile` on a pull request that changes
+something native, before merging it. Run workflow works too, once the file is on `main`. It holds no
+secret, keeps nothing and ships nothing.
 
 **Delivery does not wait for CI.** A merge ships at once. Until these three are required checks on
 `main` (a repository setting, a human step), nothing stops a red pull request from merging and

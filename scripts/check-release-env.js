@@ -130,7 +130,13 @@ const IPV6_LITERAL = /^\[[0-9a-f:.]+\]$/;
 const RECOMMENDED = [{ name: SENTRY_DSN, why: 'error reporting (Sentry EU) stays off without it' }];
 
 const STRICT_PROFILES = new Set(['production']);
-const CHECKED_PROFILES = new Set(['production', 'preview', 'testflight', 'play-internal']);
+const CHECKED_PROFILES = new Set([
+  'production',
+  'preview',
+  'testflight',
+  'play-internal',
+  'play-closed',
+]);
 
 function isSet(env, name) {
   return (env[name] ?? '').trim() !== '';

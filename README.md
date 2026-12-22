@@ -106,8 +106,9 @@ may be published, and read the file before committing it.
 
 CI (`.github/workflows/ci.yml`) runs two jobs on every pull request and every
 push to `main`: **typecheck · lint · test** and **expo-doctor · iOS bundle**.
-`malware-scan.yml` runs on every push and pull request. GitHub Actions only
-checks; nothing there builds or ships.
+`malware-scan.yml` runs on every push and pull request. `native-compile.yml`
+compiles both phones, unsigned, when the label `native-compile` is put on a pull
+request. GitHub Actions only checks; nothing there ships.
 
 Releases run on [EAS Workflows](https://docs.expo.dev/eas/workflows/introduction/),
 on Expo's servers with the EAS project's own credentials (no GitHub secret, no
@@ -129,6 +130,10 @@ on Expo's servers with the EAS project's own credentials (no GitHub secret, no
 - **Every pull request to `main`** (`.eas/workflows/pr-check.yml`): the same
   fingerprint lookup, then a comment on the PR saying whether merging it ships
   over the air or needs a native build. No build and no update.
+
+Android goes to Google Play by three more workflows, started by hand only
+(`play-internal.yml`, `play-closed.yml`, `play-production.yml`):
+[docs/release/android.md](docs/release/android.md).
 
 Delivery does not wait for GitHub CI: a merge ships at once. Until the checks
 below are required on `main` (human step 2), nothing stops a red pull request
