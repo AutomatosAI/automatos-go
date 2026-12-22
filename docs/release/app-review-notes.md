@@ -104,14 +104,14 @@ Automatos Go is the phone app for Automatos, a workspace where Auto, an AI assis
 HOSTED SIGN-IN (the demo account above)
 1. Tap "Sign in to Automatos". Enter the email above, tap "Use my password", enter the password and tap "Sign in". No second step is asked.
 2. "Before you talk to Auto" lists the AI providers that receive what you send (5.1.2(i)). Tap "Agree and continue".
-3. Home is the conversation with Auto, with waiting work above it: questions, a ticket in Review and a social post to approve. The workspace and its data are made up.
+3. Home is the conversation with Auto, with waiting work above it: questions, a ticket in Review and a social post to approve. The data is made up.
 
 YOUR OWN SERVER (2.3.1)
 1. On the first screen, tap "Connect to your own server". If you are signed in, first open Menu, then Settings, and tap "Sign out".
 2. Server address: <review server address — in App Store Connect only>
    Pairing code: <code — in App Store Connect only>
 3. Tap "Continue", check the server's name under "Pair with this server?" and tap "Pair".
-The code works once and expires on <expiry date — in App Store Connect only>. If it was used or has expired, write to us and we will send a new one. Customers scan their code with "Scan the code in Studio".
+The code works once and expires on <expiry date — in App Store Connect only>. If it was used or has expired, write to us for a new one. Customers scan their code with "Scan the code in Studio".
 
 WHERE THINGS ARE
 - The Menu button in the header opens New chat, Chats, Command Centre and Settings.
@@ -134,7 +134,7 @@ VOICE
 "Talk to Auto", the microphone button beside the message box, opens the voice screen. Hold "HOLD TO TALK" and speak: your speech becomes text (on the iPhone in its own language; Apple may recognise another language chosen in Settings, Voice, "I speak"), goes to Auto as a chat message and the reply is read aloud. The first reply starts "Hi, this is Auto, your AI assistant." The microphone and speech recognition are asked for at the first hold, never at launch.
 
 AGE AND UPDATES (2.5.2)
-For people aged 18 and over. Nobody is asked their age: on iOS 26 the app reads Apple's Declared Age Range before sign-in and stops only for under 18; nothing about it is sent. Fixes to the app's JavaScript arrive over the air through Expo. They never change what the app is for.
+For people aged 18 and over. Nobody is asked their age: on iOS 26 the app reads Apple's Declared Age Range before sign-in and stops only for under 18; nothing about it is sent. Fixes to the app's JavaScript and images arrive over the air through Expo. They never change what the app is for; a new kind of feature goes through review.
 
 OTHER PERMISSIONS
 Camera: scanning a pairing QR code and taking a photo to attach. Photos: the system photo picker. Face ID: before you approve or answer in the app (a setting, on by default; the passcode works too).

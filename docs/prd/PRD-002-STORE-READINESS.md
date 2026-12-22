@@ -26,7 +26,7 @@ Go is the template other apps copy, so each fix here is written to be copied.
 
 | Finding | Verdict | Story |
 | --- | --- | --- |
-| Android R8 not set. Google's quality thresholds apply from 1 Feb 2027 | Real. Built | SR-01 |
+| Android R8 not set. Google's quality thresholds apply from 15 Feb 2027 ([Google's page](https://support.google.com/googleplay/android-developer/answer/18852573), read 22 Dec 2026) | Real. Built | SR-01 |
 | `usesCleartextTraffic: true` in `app.json` | Needed, and not possible to narrow. Written down | SR-02 |
 | In-app account deletion absent (Apple 5.1.1(v)) | Deliberate, D63. The app creates no account | SR-03 |
 | Permission prompts without a reason first | Read: each comes from a tap on the thing that needs it | SR-04 |
@@ -51,7 +51,7 @@ Go is the template other apps copy, so each fix here is written to be copied.
 ## 5. User stories
 
 #### US-SR-01: R8 and resource shrinking in release
-**Description:** As the owner, I need release Android builds shrunk so the app clears Google's 1 Feb 2027 thresholds.
+**Description:** As the owner, I need release Android builds shrunk so the app clears Google's 15 Feb 2027 thresholds.
 
 - [x] `enableMinifyInReleaseBuilds` and `enableShrinkResourcesInReleaseBuilds` are true (`app.json`; `src/config/__tests__/android-release.test.ts`)
 - [x] Keep rules only where a package is found by name and passes no rule of its own: expo-notifications and expo-task-manager. Each package read is listed ([native-modules.md](../native-modules.md), "R8 on release builds")
@@ -143,7 +143,7 @@ From the scanner's own list, read on 18 Nov 2026. Many entries cite secondary so
 | 1 Jan 2027 | UK DMCC subscription rules | none; the app sells nothing |
 | 12 Jan 2027 | Apple age rating: Shared Location and Dating questions | SR-08 |
 | 27 Jan 2027 | Google API 37 contacts and location rules (Go blocks both; targetSdk is 36) | none; keep blocked |
-| 1 Feb 2027 | Google R8 and memory thresholds | SR-01 |
+| 15 Feb 2027 | Google R8 and memory thresholds | SR-01 |
 
 ## 7. Out of scope
 

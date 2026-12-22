@@ -47,7 +47,7 @@ On the first screen, tap "Connect to your own server". Server address: <review s
 Play's form has no free Notes field like Apple's. If Play asks for more, use this block.
 
 ```text
-"Auto is an AI" is the first line of every conversation and of the voice screen. Report this: long-press a finished reply from Auto, or tap "Report this" on a Deliverable's page; choose a reason and send. Settings, "Privacy & legal" links the privacy policy and the Terms. The app only signs in: accounts are made in Studio on the web, by a workspace owner's invitation. Automatos Go sells nothing. Voice: "Talk to Auto" opens the voice screen; hold "HOLD TO TALK" and speak. The first time, the phone may ask to download its offline speech model.
+"Auto is an AI" is the first line of every conversation and of the voice screen. Report this: long-press a finished reply from Auto, or tap "Report this" on a Deliverable's page; choose a reason and send. Settings, "Privacy & legal" links the privacy policy and the Terms. The app only signs in: accounts are made in Studio on the web, never in the app. Automatos Go sells nothing. Fixes to the app's JavaScript and images arrive over the air through Expo; they never change what the app is for, and a new kind of feature goes through review. Voice: "Talk to Auto" opens the voice screen; hold "HOLD TO TALK" and speak. The first time, the phone may ask to download its offline speech model.
 ```
 
 ## Android differences to check before submitting

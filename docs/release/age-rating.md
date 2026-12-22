@@ -31,8 +31,8 @@ something this page does not cover, answer it from "What the app does" and add t
   is a member.
 - **No advertising, no purchases, no gambling or contests, no location** (R11, R13;
   [android-permissions.json](android-permissions.json) denies location).
-- **No parental controls, and no app asks the person's age** (R16). Accounts are made in Studio by
-  invitation [D5, D64]. The store rating and the Terms carry the minimum age, and the privacy
+- **No parental controls, and no app asks the person's age** (R16). No account is
+  made in the app: accounts are made in Studio, on the web [D64]. The store rating and the Terms carry the minimum age, and the privacy
   policy is to state it (section 14, below).
 - **The store's age signal is read** (R16, `src/age/`). Once a launch, before hosted sign-in and
   before Connect, the app asks the phone's store: Apple's Declared Age Range on iOS 26 and later,
@@ -52,7 +52,7 @@ past the one minimum age.
 | Topic | Answer | Reason |
 |---|---|---|
 | Parental controls | No | The app has none. |
-| Age assurance | **Yes** | No screen asks the person's age (R16). The app reads the store's age signal once a launch, before sign-in or Connect (Declared Age Range, iOS 26 and later), and stops a person the store says is under 18; the answer stays on the phone (`src/age/`). Accounts are made in Studio by a workspace owner's invitation. The store rating and the Terms carry the minimum age too. Answer Yes for a build that has it: the first native build made after it merged, onward. |
+| Age assurance | **Yes** | No screen asks the person's age (R16). The app reads the store's age signal once a launch, before sign-in or Connect (Declared Age Range, iOS 26 and later), and stops a person the store says is under 18; the answer stays on the phone (`src/age/`). No account is made in the app; accounts are made in Studio, on the web. The store rating and the Terms carry the minimum age too. Answer Yes for a build that has it: the first native build made after it merged, onward. |
 | Unrestricted web access | No | No WebView and no in-app browser. A link opens in Safari, outside the app, under Safari's own restrictions. |
 | User-generated content | No `[CHECK]` | Nothing is published to strangers. The words of other people in the app come from members of the same workspace, whom its owner invited. Auto's output is answered under the AI rows below, and it has Report this. If Gerard reads workspace content as user-generated content, answer Yes: Report this covers Auto's replies and Deliverables, not a colleague's ticket. |
 | Messaging and chat | Yes | The main screen is a chat, with Auto, an AI assistant. There is no chat between people. |
