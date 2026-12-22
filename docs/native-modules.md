@@ -210,10 +210,10 @@ US-002b wires every plugin the first build needs, so no later wave touches `app.
 | `@livekit/react-native-expo-plugin`      | `android.audioType: 'communication'`                                            | Auto Live is a two-way call (the README's default, written down). `ios.addPodSources` stays `true`: LiveKitWebRTC moves to livekit/podspecs                                                                                                                                          |
 | `@config-plugins/react-native-webrtc`    | none                                                                            | WebRTC's Android permissions and `ios.bitcode: false`                                                                                                                                                                                                                                |
 | `expo-video`                             | `supportsBackgroundPlayback: false`, `supportsPictureInPicture: false`          | mascot clips play in the app only; with both `false` the plugin removes `audio` from `UIBackgroundModes` (D33)                                                                                                                                                                       |
-| `@sentry/react-native`                   | `url: 'https://de.sentry.io/'`                                                  | Sentry EU (D44); see [Sentry source maps](#sentry-source-maps)                                                                                                                                                                                                                       |
+| `@sentry/react-native` | `url: 'https://de.sentry.io/'`, `experimental_android.enableAndroidGradlePlugin: true` | Sentry EU (D44), see [Sentry source maps](#sentry-source-maps); R8's mapping, see [R8 on release builds](#r8-on-release-builds) |
 | `expo-localization`                      | none                                                                            | digest timezone                                                                                                                                                                                                                                                                      |
 | `expo-system-ui`                         | none                                                                            | carries `userInterfaceStyle: automatic` to Android (K11)                                                                                                                                                                                                                             |
-| `expo-build-properties`                  | iOS `deploymentTarget: '17.0'`, `extraPods`; Android `compileSdkVersion: 37`, `targetSdkVersion: 36`, `buildToolsVersion: '37.0.0'`, `packagingOptions.exclude` | US-001 (CLAUDE.md traps); see [Minimum OS versions](#minimum-os-versions)                                                                                                                                                                                                            |
+| `expo-build-properties`                  | iOS `deploymentTarget: '17.0'`, `extraPods`; Android `compileSdkVersion: 37`, `targetSdkVersion: 36`, `buildToolsVersion: '37.0.0'`, `packagingOptions.exclude`, `enableMinifyInReleaseBuilds: true`, `enableShrinkResourcesInReleaseBuilds: true`, `extraProguardRules` | US-001 (CLAUDE.md traps); see [Minimum OS versions](#minimum-os-versions) and [R8 on release builds](#r8-on-release-builds)                                                                                                                                                                                                            |
 | `./plugins/with-pinned-background-modes` | none                                                                            | see [Background modes](#background-modes)                                                                                                                                                                                                                                            |
 | `./plugins/with-sentry-upload-guard`     | none                                                                            | see [Sentry source maps](#sentry-source-maps)                                                                                                                                                                                                                                        |
 | `./plugins/with-gradle-memory`           | none                                                                            | see [Gradle memory](#gradle-memory) |
@@ -497,7 +497,8 @@ declares. `expo config --type introspect`, 20 Oct: `["remote-notification","fetc
   `if [ -z "$SENTRY_AUTH_TOKEN" ]; then export SENTRY_DISABLE_AUTO_UPLOAD=true; fi` to
   `ios/.xcode.env`, which both Sentry build phases source through React Native's
   `with-environment.sh`, and a `gradle.taskGraph.whenReady` block to `android/app/build.gradle`
-  that disables the `*_SentryUpload_*` tasks when `SENTRY_AUTH_TOKEN` is unset.
+  that disables the `*_SentryUpload_*` tasks, and the Android Gradle plugin's own
+  (`uploadSentryProguardMappings*`, `uploadSentryNativeSymbols*`), when `SENTRY_AUTH_TOKEN` is unset.
 - So with no token in the EAS environment the build succeeds and nothing is uploaded (the Xcode
   log says "SENTRY_DISABLE_AUTO_UPLOAD=true, skipping sourcemaps upload"). To upload, once the
   Sentry EU account exists (human-gated, D44): `SENTRY_AUTH_TOKEN` (secret), `SENTRY_ORG` and
@@ -505,6 +506,51 @@ declares. `expo config --type introspect`, 20 Oct: `["remote-notification","fetc
   still turns the upload off with a token present.
 - Proven here by unit tests on the plugin's mods (`plugins/__tests__/`); the native build that
   runs it is the first EAS build (OT-3), since nothing runs prebuild on this machine.
+
+## R8 on release builds
+
+`expo-build-properties` turns on `enableMinifyInReleaseBuilds` and
+`enableShrinkResourcesInReleaseBuilds` (22 Dec 2026): R8 removes the Android code and resources
+nothing reaches, and renames the rest. Debug builds are untouched, and iOS has no such step.
+
+What R8 cannot see is a class reached by reflection, by name or from C++. A library says what to
+keep in a rule file it passes to the app (`consumerProguardFiles`, or `proguard.txt` in a published
+library). Read for each package on 22 Dec 2026, in `node_modules`, and in the published libraries
+where the code comes through Gradle:
+
+| Package | What it reaches by name | Its rule |
+|---|---|---|
+| `@livekit/react-native`, `@livekit/react-native-webrtc` | JNI into `livekit.org.webrtc`, `livekit.org.jni_zero` | passes its own (`com.livekit.**`, `livekit.org.webrtc.**`, `livekit.org.jni_zero.**`). LiveKit's `io.livekit:noise` 2.0.0 has none: its bridge is native methods only, which Android's default rules keep |
+| `@sentry/react-native` | looks up its replay and frame classes by name | its libraries pass their own (`sentry-android-core`, `-ndk` and `-replay` 8.21.1), line numbers kept |
+| `@shopify/react-native-skia` | JNI into `SkiaManager`, `PlatformContext`, `RNSkVideo`, `SkiaPictureView` | none, and none needed: every member C++ calls is marked `@DoNotStrip`, which React Native's own rules keep |
+| `react-native-mmkv`, `react-native-nitro-modules` | JNI into `com.margelo.nitro.**` | none, and none needed: every class C++ looks up is marked `@Keep` and `@DoNotStrip` |
+| `@clerk/expo` | kotlinx.serialization and Retrofit inside clerk-android | `clerk-android-api` and `-ui` 1.0.16 pass their own (`com.clerk.api.**`, `com.clerk.ui.**` and every serializer) |
+| `@clerk/expo-passkeys` | an Expo module, found by its definition | `expo-modules-core`'s rule |
+| `expo-notifications` | writes its notification classes to the phone with Java serialization, and reads them back by name | **has a rule file and does not pass it on**: `extraProguardRules` carries it. `ShortcutBadger` 1.1.22 passes its own |
+| `expo-task-manager` | keeps a task's class name and loads it with `Class.forName` when the app is closed | **has a rule file and does not pass it on**: `extraProguardRules` carries it |
+| `expo-camera` | looks up ML Kit's `BarcodeScanning` by name | ML Kit passes its own; the class is also called directly |
+| `expo-image-picker` | the crop screen's own fields | never reached: the app never asks for editing (`allowsEditing: false`, `src/chat/attachments/picked.ts`) |
+| `expo-age-range` | nothing: it calls Google's library directly | none needed. `age-signals` 0.0.2 publishes none |
+| `react-native-reanimated`, `react-native-worklets`, `react-native-svg`, `expo-modules-core`, `expo-updates`, `expo` | JNI, reflection | each passes its own |
+| `react-native-screens` | JNI into `ScreensModule`, `NativeProxy`, `ScreenDummyLayoutHelper` | none, and none needed: marked `@DoNotStrip` |
+| `react-native-gesture-handler` | one generated class, by name | none needed: it falls back when the class is not there |
+
+So `extraProguardRules` holds two rules and no more, each held to the package it is for by
+`src/config/__tests__/android-release.test.ts`. The build itself is proven by
+`.github/workflows/native-compile.yml`, which compiles the release APK with R8 on and checks that R8
+wrote its mapping; that the shrunk app **runs** is a device check
+([release/android.md](release/android.md), "Device checks").
+
+**Reading a shrunk crash.** R8 renames the Java and Kotlin frames of a native Android crash. The
+mapping that turns them back goes two ways:
+
+- **Google Play** gets it inside the app bundle: nothing to do.
+- **Sentry** gets it from its own Android Gradle plugin, turned on in the Sentry plugin's options
+  (`experimental_android.enableAndroidGradlePlugin`, version 5.11.0). It writes the mapping's id into
+  the app and sends the mapping with `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` in the
+  build's environment. Without that option, nothing in `@sentry/react-native` 7.2.0 sends a mapping.
+  With no token the upload is off (`plugins/with-sentry-upload-guard.js`), the build succeeds, and
+  the Java and Kotlin frames in Sentry stay renamed. JavaScript errors are not changed by R8.
 
 ## Gradle memory
 

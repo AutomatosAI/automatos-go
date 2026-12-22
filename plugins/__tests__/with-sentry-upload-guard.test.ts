@@ -58,6 +58,13 @@ describe('the guard blocks', () => {
     expect(GRADLE_GUARD).toContain('it.enabled = false');
   });
 
+  // R8's mapping and the native symbols, sent by Sentry's Android Gradle plugin
+  // (uploadSentryProguardMappingsRelease, uploadSentryNativeSymbolsForRelease): the same rule
+  it("Android: disables the Android Gradle plugin's upload tasks too, and only those", () => {
+    expect(GRADLE_GUARD).toContain("it.name.startsWith('uploadSentry')");
+    expect(GRADLE_GUARD).not.toContain('generateSentry');
+  });
+
   it('both carry the marker and hold no token', () => {
     for (const block of [XCODE_ENV_GUARD, GRADLE_GUARD]) {
       expect(block).toContain(MARKER);
