@@ -548,14 +548,14 @@ where the code comes through Gradle:
 
 | Package | What it reaches by name | Its rule |
 |---|---|---|
-| `@livekit/react-native`, `@livekit/react-native-webrtc` | JNI into `livekit.org.webrtc`, `livekit.org.jni_zero` | passes its own (`com.livekit.**`, `livekit.org.webrtc.**`, `livekit.org.jni_zero.**`). LiveKit's `io.livekit:noise` 2.0.0 has none: its bridge is native methods only, which Android's default rules keep |
+| `@livekit/react-native`, `@livekit/react-native-webrtc` | JNI into `livekit.org.webrtc`, `livekit.org.jni_zero` | passes its own (`com.livekit.**`, `livekit.org.webrtc.**`, `livekit.org.jni_zero.**`). LiveKit's `io.livekit:noise` 2.0.0 has none: its bridge is native methods only, which Android's default rules keep. **One rule is missing from 150.1**: its library names `livekit.org.jni_zero.JniZeroJni`, which it does not hold, in a method nothing calls (`JniZero.setJniClassLoader`), and R8 stops the build on it. `extraProguardRules` carries the `-dontwarn` for that one class until an upgrade to 150.2, which passes it |
 | `@sentry/react-native` | looks up its replay and frame classes by name | its libraries pass their own (`sentry-android-core`, `-ndk` and `-replay` 8.21.1), line numbers kept |
 | `@shopify/react-native-skia` | JNI into `SkiaManager`, `PlatformContext`, `RNSkVideo`, `SkiaPictureView` | none, and none needed: every member C++ calls is marked `@DoNotStrip`, which React Native's own rules keep |
 | `react-native-mmkv`, `react-native-nitro-modules` | JNI into `com.margelo.nitro.**` | none, and none needed: every class C++ looks up is marked `@Keep` and `@DoNotStrip` |
 | `@clerk/expo` | nothing: its Android module is left out of the app (`expo.autolinking.android.exclude`, below) | none needed |
 | `@clerk/expo-passkeys` | an Expo module, found by its definition | `expo-modules-core`'s rule |
 | `expo-notifications` | writes its notification classes to the phone with Java serialization, and reads them back by name | **has a rule file and does not pass it on**: `extraProguardRules` carries it. `ShortcutBadger` 1.1.22 passes its own |
-| `expo-task-manager` | keeps a task's class name and loads it with `Class.forName` when the app is closed | **has a rule file and does not pass it on**: `extraProguardRules` carries it |
+| `expo-task-manager` | keeps a task's class name and loads it with `Class.forName` when the app is closed. It starts the closed app through `RNHeadlessAppLoader`, which `expo-modules-core` names in a manifest value only | **has a rule file and does not pass it on**: `extraProguardRules` carries it, and keeps the loader, which no package's rule does. The app registers no task today |
 | `expo-camera` | looks up ML Kit's `BarcodeScanning` by name | ML Kit passes its own; the class is also called directly |
 | `expo-image-picker` | the crop screen's own fields | never reached: the app never asks for editing (`allowsEditing: false`, `src/chat/attachments/picked.ts`) |
 | `expo-age-range` | nothing: it calls Google's library directly | none needed. `age-signals` 0.0.2 publishes none |
@@ -570,7 +570,7 @@ are `@clerk/expo-passkeys`, which stays. `package.json`'s `expo.autolinking.andr
 out, and `src/auth/__tests__/native-copy.test.ts` holds that. iOS still links it, where it is never set
 up. The `packagingOptions` exclusion in `app.json` was for its library and is harmless without it.
 
-So `extraProguardRules` holds two rules and no more, each held to the package it is for by
+So `extraProguardRules` holds four rules and no more, each held to the package it is for by
 `src/config/__tests__/android-release.test.ts`. The build itself is proven by
 `.github/workflows/native-compile.yml`, which compiles the release APK with R8 on and checks that R8
 wrote its mapping; that the shrunk app **runs** is a device check

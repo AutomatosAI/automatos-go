@@ -24,6 +24,10 @@ const android = (pluginOptions(plugins, 'expo-build-properties') as { android: A
 
 /** Packages that carry an R8 rule file their own build.gradle never passes on to the app. */
 const RULE_NOT_PASSED_ON = ['expo-notifications', 'expo-task-manager'];
+/** Rules no package carries at all: each is held below to the code that needs it. */
+const LOADER = 'expo.modules.adapters.react.apploader.RNHeadlessAppLoader';
+const NOT_IN_LIVEKIT = 'livekit.org.jni_zero.JniZeroJni';
+const CARRIED_BY_NONE = [`-keep class ${LOADER} { *; }`, `-dontwarn ${NOT_IN_LIVEKIT}`];
 
 const inPackage = (name: string, file: string) =>
   readFileSync(path.join(PROJECT_ROOT, 'node_modules', name, 'android', file), 'utf8');
@@ -51,8 +55,26 @@ describe('app.json shrinks the Android release build (R8)', () => {
     },
   );
 
-  it('keeps nothing else by hand: one rule for each of those packages', () => {
-    expect(rules(android.extraProguardRules ?? '')).toHaveLength(RULE_NOT_PASSED_ON.length);
+  it('keeps the class a task starts the closed app with: Expo names it in a manifest value only', () => {
+    expect(inPackage('expo-modules-core', 'src/main/AndroidManifest.xml')).toContain(
+      `android:value="${LOADER}"`,
+    );
+    expect(inPackage('expo-modules-core', 'proguard-rules.pro')).not.toContain('apploader');
+    expect(rules(android.extraProguardRules ?? '')).toContain(CARRIED_BY_NONE[0]);
+  });
+
+  // LiveKit's library names this class in one method, which nothing calls, and does not hold it. R8
+  // stops a release build on that. A LiveKit version that passes the rule itself fails this test.
+  it("lets the build pass without the one class LiveKit's library names and does not hold", () => {
+    const own = inPackage('@livekit/react-native-webrtc', 'consumer-rules.pro');
+    expect(own).toContain('-keep class livekit.org.jni_zero.** { *; }');
+    expect(own).not.toContain('JniZeroJni');
+    expect(rules(android.extraProguardRules ?? '')).toContain(CARRIED_BY_NONE[1]);
+  });
+
+  it('holds nothing else by hand: one rule for each of those', () => {
+    const held = RULE_NOT_PASSED_ON.length + CARRIED_BY_NONE.length;
+    expect(rules(android.extraProguardRules ?? '')).toHaveLength(held);
   });
 
   it.each([
