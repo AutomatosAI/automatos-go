@@ -49,6 +49,12 @@ describe('useKeyboardHeight', () => {
     expect(hook).toMatch(/shown\.remove\(\);\s*hidden\.remove\(\);/);
   });
 
+  it('gives Android’s keyboard the navigation bar it leaves out (#52)', () => {
+    expect(hook).toMatch(
+      /return keyboardFromBottom\(height, insets\.bottom, Platform\.OS === 'android'\);/,
+    );
+  });
+
   it('starts from the keyboard already up at mount', () => {
     expect(hook).toMatch(
       /Keyboard\.isVisible\(\) \? \(Keyboard\.metrics\(\)\?\.height \?\? 0\) : 0/,

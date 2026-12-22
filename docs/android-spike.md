@@ -117,6 +117,13 @@ and Android clamps the scroll to the old end; the hook scrolls again a frame lat
 taller than the writing chip still ends flush with the box: the threads never scroll while a reply
 grows (the handoff's 'Interactions'), which is Gerard's call.
 
+On Android 11 and newer the height React Native reports leaves out the navigation bar
+(`ReactRootView.checkForKeyboardEvents`: the keyboard's inset less the system bars'), so a tall Sheet
+could run under the status bar by that much, about 48 dp with three buttons. `useKeyboardHeight` now
+puts the bar's inset back (`keyboardFromBottom`, `src/ui/overlay.ts`), read in React Native's source
+and not seen on a phone (#52). The same method sends an event only when the keyboard comes or goes, so
+a switch to a taller emoji panel is still unheard.
+
 The emulator's own keyboard: the AVDs were made with `hw.keyboard=no`, so the Mac's keyboard typed
 nothing. With `hw.keyboard=yes` in the AVD's `config.ini` and
 `adb shell settings put secure show_ime_with_hard_keyboard 1`, the Mac's keyboard types and the
@@ -129,8 +136,8 @@ on-screen one still shows.
   requirement. React Native 0.81.5 pins 36, so compiling against 37 is past what it was tested with.
 - `app.json`: `REORDER_TASKS` blocked, with its reason in `docs/release/android-permissions.json` and the
   expected list in `src/release/__tests__/settings/app-config.ts`. The badge permissions stay: the app sets the
-  badge count. The install-referrer service stays for now: the app never calls `getInstallReferrerAsync`,
-  so blocking it is a choice to make, not a fix.
+  badge count. The install-referrer service stayed then; it is blocked since 22 Dec 2026: the app never
+  calls `getInstallReferrerAsync`.
 - `plugins/with-gradle-memory.js` and its test: raises the heap and Metaspace on the
   `org.gradle.jvmargs` line, keeping its other flags, for local builds. EAS ignores it: its workers pass
   their own `org.gradle.jvmargs`, which override `gradle.properties`. On EAS the lever is `GRADLE_OPTS` in
@@ -187,7 +194,8 @@ paired workspace's data; no JavaScript error was logged.
 ## Next
 
 1. Check Skia's drawing on a real Android phone.
-2. Decide on the install-referrer service: block it, or keep it and say why in the Data Safety work.
+2. Done (22 Dec 2026): the install-referrer service is blocked, and compileSdk is 36 again, because a
+   cloud builder cannot find platform 37 ([native-modules.md](native-modules.md), "Minimum OS versions").
 3. With the Play Console and Firebase set up: push, App Links, and the first EAS Android build. If it runs
    out of Metaspace, set `GRADLE_OPTS` in `eas.json` (docs/native-modules.md, "Gradle memory").
 

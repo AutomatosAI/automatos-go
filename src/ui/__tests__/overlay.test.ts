@@ -13,6 +13,7 @@ import {
   TOAST_DURATION_MS,
   TOAST_LOOKS,
   backdropColour,
+  keyboardFromBottom,
   keyboardOverlap,
   sheetBottomPadding,
   sheetMaxHeight,
@@ -49,6 +50,17 @@ describe('the sheet', () => {
     // a short sheet's cap stays its 84 %
     expect(sheetMaxHeight(1000, 50, 20)).toBeCloseTo(840, 9);
     expect(sheetMaxHeight(300, 400, 20)).toBe(0);
+  });
+
+  it('counts Android’s keyboard from the window’s bottom, the navigation bar under it included (#52)', () => {
+    // a 48 dp three-button bar: Android reports 300 of the 348 dp the keyboard covers
+    expect(keyboardFromBottom(300, 48, true)).toBe(348);
+    expect(sheetMaxHeight(800, keyboardFromBottom(300, 48, true), 24)).toBe(428);
+    // iOS reports it whole, the home indicator's inset included
+    expect(keyboardFromBottom(336, 34, false)).toBe(336);
+    // down, or floating (Android then reports less than nothing)
+    expect(keyboardFromBottom(0, 48, true)).toBe(0);
+    expect(keyboardFromBottom(-48, 48, true)).toBe(0);
   });
 
   it('leaves the home indicator’s inset under its content only while the keyboard is down', () => {
