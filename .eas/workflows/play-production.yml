@@ -1,0 +1,81 @@
+# Google Play production, started by hand only. Nothing builds or ships on a merge
+# (src/config/__tests__/eas-release.test.ts).
+#
+#   npx eas-cli workflow:run .eas/workflows/play-production.yml
+#
+# It uploads the bundle to the production track as a draft: nobody gets it until a person rolls it
+# out in Play Console (docs/release/android.md). With no native change it publishes an Android
+# update on channel production instead. The production environment is checked strictly
+# (scripts/check-release-env.js): a missing value or a Clerk test key stops the build. It runs on
+# Expo's servers with the EAS project's own credentials: no GitHub secret, no EXPO_TOKEN.
+name: Play production
+
+on:
+  workflow_dispatch: {}
+
+concurrency:
+  cancel_in_progress: false
+  group: ${{ workflow.filename }}-${{ github.ref }}
+
+jobs:
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    environment: production
+
+  get_android_build:
+    name: Find a production Android build with this fingerprint
+    needs: [fingerprint]
+    type: get-build
+    params:
+      platform: android
+      profile: production
+      fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  publish_update:
+    name: Publish an over-the-air update (JS only)
+    needs: [get_android_build]
+    if: ${{ needs.get_android_build.outputs.build_id }}
+    type: update
+    environment: production
+    params:
+      channel: production
+      platform: android
+      upload_sentry_sourcemaps: false
+    hooks:
+      before_update:
+        - name: Check the release environment (no secret in an EXPO_PUBLIC_ value)
+          run: node scripts/check-release-env.js production
+        - name: Stop if main has moved on (its own run ships this change too)
+          run: |
+            sha="${{ github.sha }}"
+            [ -n "$sha" ] || exit 0
+            export GIT_TERMINAL_PROMPT=0
+            head=$(git ls-remote origin refs/heads/main 2>/dev/null | awk '$2=="refs/heads/main"{print $1}' || true)
+            [ -n "$head" ] || head=$(git ls-remote https://github.com/AutomatosAI/automatos-go.git refs/heads/main 2>/dev/null | awk '$2=="refs/heads/main"{print $1}' || true)
+            if [ -z "$head" ]; then
+              echo "WARNING: could not read main's head, through the checkout or from the public address." >&2
+              echo "WARNING: publishing $sha without knowing it is main's head. If main has moved on, this" >&2
+              echo "WARNING: older update can land after the newer run's, and phones then run the older code." >&2
+              echo "WARNING: check that main's newest run published after this one." >&2
+              exit 0
+            fi
+            [ "$head" = "$sha" ] || { echo "main is at $head, past $sha: that run publishes both."; exit 1; }
+
+  build_android:
+    name: Build Android (native change)
+    needs: [get_android_build]
+    if: ${{ !needs.get_android_build.outputs.build_id }}
+    type: build
+    params:
+      platform: android
+      profile: production
+
+  submit_play_production:
+    name: Upload the build to Google Play production, as a draft
+    needs: [build_android]
+    type: submit
+    params:
+      build_id: ${{ needs.build_android.outputs.build_id }}
+      profile: production

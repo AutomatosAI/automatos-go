@@ -21,14 +21,27 @@ export const IOS_USAGE_KEYS_PATH = 'docs/release/ios-usage-keys.json';
 export const LIBRARY_MANIFEST = 'android/src/main/AndroidManifest.xml';
 
 const text = z.string().trim().min(1);
-const permissionName = z.string().regex(/^android\.permission\.[A-Z0-9_]+$/);
+// Android's own name, or another owner's with the owner in it (com.google.android.c2dm.permission.RECEIVE)
+const permissionName = z.string().regex(/^[a-z]\w*(\.[a-z]\w*)*\.permission\.[A-Z0-9_]+$/);
 const reviewed = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 export const androidPermissionsSchema = z
   .object({
     about: text,
     reviewed,
-    allowed: z.array(z.object({ name: permissionName, why: text, module: text }).strict()).min(1),
+    allowed: z
+      .array(
+        z
+          .object({
+            name: permissionName,
+            // the last Android version that has it, when a plugin limits it
+            maxSdkVersion: z.number().int().positive().optional(),
+            why: text,
+            module: text,
+          })
+          .strict(),
+      )
+      .min(1),
     denied: z.array(z.object({ name: permissionName, why: text }).strict()).min(1),
   })
   .strict();
@@ -77,7 +90,11 @@ export function neededSymbol(need: string): string {
 // ── The evaluated native config ─────────────────────────────────────────────────────────────
 
 const permissionEntrySchema = z.object({
-  $: z.object({ 'android:name': text, 'tools:node': z.string().optional() }),
+  $: z.object({
+    'android:name': text,
+    'android:maxSdkVersion': z.string().regex(/^\d+$/).optional(),
+    'tools:node': z.string().optional(),
+  }),
 });
 
 // Only the parts the audit reads; unknown fields ignored.
@@ -101,6 +118,8 @@ export type EvaluatedConfig = Readonly<{
   infoPlist: Readonly<Record<string, unknown>>;
   /** Every permission the evaluated manifest keeps. */
   kept: readonly string[];
+  /** The last Android version of each kept permission that has one. */
+  maxSdks: ReadonlyMap<string, number>;
   /** Every permission it marks tools:node="remove" (also stripped from libraries at merge). */
   removed: readonly string[];
 }>;
@@ -120,9 +139,15 @@ export function evaluatedConfig(): EvaluatedConfig {
     ...(manifest['uses-permission-sdk-23'] ?? []),
   ].map((entry) => entry.$);
   const isRemoved = (entry: (typeof entries)[number]) => entry['tools:node'] === 'remove';
+  const kept = entries.filter((entry) => !isRemoved(entry));
   return {
     infoPlist: ios.infoPlist,
-    kept: entries.filter((entry) => !isRemoved(entry)).map((entry) => entry['android:name']),
+    kept: kept.map((entry) => entry['android:name']),
+    maxSdks: new Map(
+      kept.flatMap(({ 'android:name': name, 'android:maxSdkVersion': max }) =>
+        max === undefined ? [] : [[name, Number(max)] as const],
+      ),
+    ),
     removed: entries.filter(isRemoved).map((entry) => entry['android:name']),
   };
 }

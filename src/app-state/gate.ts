@@ -6,6 +6,8 @@
 // until a hosted sign-in leaves the refusal behind (refusalLeftBehind); one connected nowhere goes
 // to Welcome (hosted sign-in, or Connect). A build that cannot sign in to its hosted server still
 // opens Welcome: its not-configured state covers the hosted sign-in only.
+// A phone whose store says under 18 (R16, src/age) opens no server, a session it still holds
+// included: Welcome, where that stop is drawn, takes over.
 // Then, signed in (launchView): the server's discovery document (K3: the built-in server's 404 is
 // already hostedDefaults; an own server's is 'unsupported') → a sign-in this app has (an own server
 // must still take paired phones) → GET /api/workspaces/current, read again on every launch → the
@@ -95,6 +97,8 @@ export type AccessInput = {
   readonly isSignedIn: boolean;
   /** Whose session it is (the persisted cache's owner); null while signed out. */
   readonly ownerId: string | null;
+  /** The store's answer stops the app (src/age/use-age.ts useUnder18). */
+  readonly under18: boolean;
 };
 
 export type AccessView =
@@ -108,10 +112,13 @@ export type AccessView =
       readonly serverName: string;
       readonly reason: DeviceRefusalReason | null;
     }
+  /** Signed in, on a phone whose store says under 18 (R16): no server opens. */
+  | { readonly kind: 'adults_only' }
   | { readonly kind: 'signed_in'; readonly server: Server; readonly ownerId: string };
 
 const LOADING: AccessView = Object.freeze({ kind: 'loading' });
 const WELCOME: AccessView = Object.freeze({ kind: 'welcome' });
+const ADULTS_ONLY: AccessView = Object.freeze({ kind: 'adults_only' });
 
 type SessionState = Pick<AccessInput, 'isLoaded' | 'isSignedIn' | 'ownerId'>;
 
@@ -138,9 +145,13 @@ function hostedAccess({ hosted, ended, isLoaded, isSignedIn, ownerId }: AccessIn
   return WELCOME;
 }
 
-/** The first half of the gate: the server, then the session. */
+/**
+ * The first half of the gate: the server, then the session, then the store's age signal. A phone
+ * signed out goes to Welcome or Connect as before: the age stop is drawn over both.
+ */
 export function accessView(input: AccessInput): AccessView {
-  return input.own ? ownAccess(input.own, input) : hostedAccess(input);
+  const access = input.own ? ownAccess(input.own, input) : hostedAccess(input);
+  return access.kind === 'signed_in' && input.under18 ? ADULTS_ONLY : access;
 }
 
 /**

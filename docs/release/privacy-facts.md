@@ -31,7 +31,8 @@ Every answer was read on the merged app (A0–A6 merged; checked 26 Oct). The en
 11. The local network prompt and plain HTTP
 12. Clerk on a phone paired with its own server
 13. What the Terms draft says about the app
-14. The `[CHECK]`s the code cannot answer
+14. The store's age signal
+15. The `[CHECK]`s the code cannot answer
 
 ## Photo location (EXIF GPS)
 
@@ -1040,6 +1041,36 @@ answers these:
 **Terms wording:** section 09, Voice: "Auto tells you it is an AI when a voice conversation starts."
 Drop "and reminds you during long ones" until a build reminds. The rest of section 09 stands as
 drafted.
+
+## The store's age signal
+
+**Draft:** nothing yet: the draft was written before the app read it (R16).
+
+**Answer:** The app asks nobody their age. It reads the answer the phone's own store gives, on the
+phone, and sends it nowhere.
+
+**What the code does:**
+
+- **What it reads** (`src/age/read.ts`): Apple's Declared Age Range on iOS 26 and later, asked for
+  one threshold, 18; Google Play's Age Signals on Android. Apple shows its own sheet and the person
+  may decline. An iPhone before iOS 26 is never asked.
+- **When** (`src/age/check.ts`, `use-age.ts`): at most once a launch, on the way in, before hosted
+  sign-in and before Connect, whether the person comes from Welcome or from a link. A phone that
+  holds the "under 18" mark reads again as the app opens.
+- **What follows** (`src/age/signal.ts`): only a range that ends under 18 stops the app, at
+  "Automatos Go is for 18 and over". A declined sheet, a failure, no answer or an older phone lets
+  the person in, unless this phone was already stopped: then only 18 or over lifts it.
+- **What it keeps** (`src/age/mark.ts`): "under 18" (`automatos.under-18` in the encrypted store),
+  or nothing. No request, log line or crash report carries it.
+
+**Evidence:** `src/age/__tests__/age-signal.test.ts`, `ways-in.test.ts` and `never-sent.test.ts`.
+
+**Policy wording:** "Automatos Go is for people aged 18 and over. We do not ask your age. Where
+your phone's app store can tell us that an account is under 18, the app reads that on your phone
+and stops. The answer is not sent to us or to anyone else."
+
+**Owner check:** on an iPhone with iOS 26 or later, the first tap on "Sign in to Automatos" shows
+Apple's sheet; declining it still opens sign-in.
 
 ## The `[CHECK]`s the code cannot answer
 

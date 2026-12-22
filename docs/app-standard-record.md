@@ -114,15 +114,15 @@ cell says where the app is today, not where its open branches would put it.
 | 4 The screen | Partly: the Header is built, the template's own screens are not on it (T26). The routes are thin and only the hook goes back | Differs | Partly | Partly |
 | 5 Navigation | Follows. A link from outside opens a route the one table builds, or Lost. The Tabs shell is built and not mounted | Differs | Partly | Not built |
 | 6 States | Follows. The out-of-date line is on the thirteen screens and sheets that can hold older data, a stale query a screen holds asks again when the app returns to the front, and a suggestion past its expiry leaves at the next minute | Partly | Partly | Partly |
-| 7 First run and asks | Partly: 7.5, the speech recognition string (T28) | Partly | Partly | Not built |
+| 7 First run and asks | Follows | Partly | Partly | Not built |
 | 8 Settings | Partly: 8.4, pictures left in the phone's picture cache (T25) | Partly | Partly | Not built |
 | 9 Meeting an AI | Follows | Partly | Follows | 9.1 only in its first release |
 | 10 Accessibility | Partly: five pairs under AA (T16), the kind squares (T31), one list footer not announced (T33), the slider's reason at its limit told only to a screen reader (T34). Every switch is one control with its marks at 3 to 1, and a pill's count is a colour held at AA | Partly | Follows | Follows |
 | 11 Words | Follows | Partly | Follows | Follows |
 | 12 Motion, haptics, sound | Follows | Partly | Follows | Not built |
 | 13 Code | Partly: 13.2, pictures and video (T25) and files sent (T32); 13.6, the backup (T23) | Differs | Follows | Partly |
-| 14 Release | Partly: 14.3, a plugin's order (T24); 14.2, a package the audits use not declared in `package.json` (T35). The audits read one settings folder | Differs | Partly | Not built |
-| 15 Android | Follows. Before an Android release: T29 | Partly | Not built | Not built |
+| 14 Release | Partly: 14.2, a package the audits use not declared in `package.json` (T35). The audits read one settings folder | Differs | Partly | Not built |
+| 15 Android | Follows | Partly | Not built | Not built |
 | 16 The design handoff | Partly | Not checked | Not checked | Follows |
 
 ## What the template owes
@@ -154,12 +154,12 @@ The template is held to the standard too. Each line is a rule's "Owed".
 | T21 | **Done, 15 Nov.** The address a build is given is held to a bare https address, at build time and again at launch. A server a person pairs their own phone with is a separate rule and may still be plain http on a home network | 13.2b | Lifted from App C |
 | T22 | **Done, 15 Nov.** A redirect is never followed and no cookie is kept. Pairing reads where one redirect pointed, to offer a server's own https address | 13.2c | App C refuses redirects outright. The template also serves people's own servers, so it reads the one case and follows none |
 | T23 | A native step that keeps a folder out of the phone's backup: the encrypted store's, and a downloads folder for an app that needs one | 13.6 | The store's folder is in the backup today. Its key is for this device only, so a backup restored onto another phone cannot be read. Whether a restore onto the same phone brings the key back has not been tried on a phone |
-| T24 | The config plugin that pins the background modes listed first in `app.json` | 14.3 | Native. The change a plugin registers last runs first, so a plugin that pins a list must be listed first. The resolved list is right today. Goes with the next native change |
+| T24 | **Done, 22 Dec.** The config plugin that pins the background modes listed first in `app.json` | 14.3 | Native. The change a plugin registers last runs first, so a plugin that pins a list must be listed first. The resolved list is right today. It went with the age signal, a native change |
 | T25 | Pictures and video fetched through the transfer module and drawn from the file | 13.2, 13.2c, 8.4 | The platform's own loaders fetch them today with the bearer attached: a Deliverable's pictures, a social post's pictures and videos. What was shown may stay in the phone's picture cache after leaving. A video would be downloaded before it plays: a decision for the owner |
 | T26 | The template's own screens on the Header | 4.2 | Each screen would change visibly (most settings screens have no bar: back sits at the top of the scrolling content), so each needs a phone check. **Done, 16 Nov:** the three files that wrote the back rule by hand are on `useGoBack`, and `go-back.test.ts` refuses any other caller of the router's back |
 | T27 | **Done, 16 Nov.** The out-of-date line on every screen and sheet that can hold older data: thirteen, listed in `settings/named-states.ts`. Nothing is owed | 6.4 | Found by T11. One correction: the test had listed the notification settings as replacing what they held with the failed state on a failed refresh. No settings screen did that. Only the line was missing |
-| T28 | The speech recognition usage string corrected in `app.json` | 7.5 | Native. It says recognition happens on the iPhone, which is not always true. The corrected sentence is in `docs/release/ipa-scan.md` |
-| T29 | Before any Android release: the sign-in library keeps a native copy of its token outside the registry, which sign-out does not remove | 15.1, 8.5 | The template has no Android release yet |
+| T28 | **Done, 22 Dec.** The speech recognition usage string corrected in `app.json` | 7.5 | Native. It said recognition happens on the iPhone, which is not always true. It now says "when it can" |
+| T29 | **Done, 22 Dec.** The sign-in library's native Android module, which keeps a copy of its token outside the registry that sign-out does not remove, is left out of the Android app (`expo.autolinking.android.exclude`) | 15.1, 8.5 | Lifted from an app on this template. `src/auth/__tests__/native-copy.test.ts` holds it. Still to see on a phone: sign out offline, open the app again, and Welcome shows |
 | T30 | **Done, 16 Nov.** The text field takes the 44-point touch. It is still drawn 40 tall, in a frame that carries the slop, and `buildControlSizes` names the field | 10.1 | Found by T5 |
 | T31 | Some of the calendar's kind squares read under 3 to 1 as marks on dark grounds | 10.4 | Found by T18. The kind colours are the server repository's own values, as T16's are, so that fix is there. **Done, 16 Nov:** the tool line's spinner and the other marks that painted the accent raw (a tab's rule, a day's dot, the busy ring, the chosen style card's ring and word) read it through `src/ui/accent.ts` |
 | T32 | A file sent without being held in memory | 13.2 | The fetch implementation reads a request body whole before it sends it, and the file system's own uploader follows a redirect with its headers, so none is built. The 50 MB limit on an attachment bounds it |
@@ -252,7 +252,7 @@ standard's Changes.
 
 | Who | What |
 |---|---|
-| Template | T12, T16, T23 to T26, T28, T29 and T31 to T35. Record each in the standard's Changes as it lands |
+| Template | T12, T16, T23, T25, T26 and T31 to T35. Record each in the standard's Changes as it lands |
 | App A | `TEMPLATE.md` is written, with a row per rule and the three stages sized. Ship what is waiting first. Nothing from the standard goes into that work |
 | App B | `TEMPLATE.md` is written. Give T4 and T6 back. Bring back and its one short control into line (4.2, 3.2). Rebuild its scene frame on Screen when it is next touched |
 | App C | Build its screens on the Tabs shell with drawn chrome. The Header and TabBar it built to the contract are in the template (T1, T2, 16 Nov): take the template's at the next catch-up, where the pure module is `header-model.ts`. Move its lineage into `TEMPLATE.md` |

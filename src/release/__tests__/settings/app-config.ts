@@ -40,7 +40,7 @@ export const UNREFERENCED_KEYS: readonly string[] = Object.freeze([
 const permissions = (names: readonly string[]): readonly string[] =>
   Object.freeze(names.map((name) => `android.permission.${name}`));
 
-export const ANDROID_PERMISSIONS: readonly string[] = permissions([
+const ANDROID_OWN: readonly string[] = permissions([
   'INTERNET',
   'ACCESS_NETWORK_STATE',
   'CAMERA',
@@ -55,9 +55,37 @@ export const ANDROID_PERMISSIONS: readonly string[] = permissions([
   'USE_FINGERPRINT',
   'VIBRATE',
   'WRITE_EXTERNAL_STORAGE',
+  'READ_APP_BADGE',
 ]);
 
-export const ANDROID_BLOCKED: readonly string[] = permissions([
+// What Gradle dependencies add to the merged manifest, under their owners' names: Firebase's push,
+// and ShortcutBadger's one permission per launcher for the icon's number. Declared in app.json so the
+// record is whole and scan-apk.mjs can hold the built file to it.
+const ANDROID_GRADLE: readonly string[] = Object.freeze([
+  'com.google.android.c2dm.permission.RECEIVE',
+  'com.sec.android.provider.badge.permission.READ',
+  'com.sec.android.provider.badge.permission.WRITE',
+  'com.htc.launcher.permission.READ_SETTINGS',
+  'com.htc.launcher.permission.UPDATE_SHORTCUT',
+  'com.sonyericsson.home.permission.BROADCAST_BADGE',
+  'com.sonymobile.home.permission.PROVIDER_INSERT_BADGE',
+  'com.anddoes.launcher.permission.UPDATE_COUNT',
+  'com.majeur.launcher.permission.UPDATE_BADGE',
+  'com.huawei.android.launcher.permission.CHANGE_BADGE',
+  'com.huawei.android.launcher.permission.READ_SETTINGS',
+  'com.huawei.android.launcher.permission.WRITE_SETTINGS',
+  'com.oppo.launcher.permission.READ_SETTINGS',
+  'com.oppo.launcher.permission.WRITE_SETTINGS',
+  'me.everything.badger.permission.BADGE_COUNT_READ',
+  'me.everything.badger.permission.BADGE_COUNT_WRITE',
+]);
+
+export const ANDROID_PERMISSIONS: readonly string[] = Object.freeze([
+  ...ANDROID_OWN,
+  ...ANDROID_GRADLE,
+]);
+
+const ANDROID_BLOCKED_OWN: readonly string[] = permissions([
   'SYSTEM_ALERT_WINDOW',
   'FOREGROUND_SERVICE',
   'READ_EXTERNAL_STORAGE',
@@ -73,6 +101,12 @@ export const ANDROID_BLOCKED: readonly string[] = permissions([
   'FOREGROUND_SERVICE_MEDIA_PLAYBACK',
   // androidx.test:core reaches the release merge with it; nothing moves tasks (docs/android-spike.md)
   'REORDER_TASKS',
+]);
+
+export const ANDROID_BLOCKED: readonly string[] = Object.freeze([
+  ...ANDROID_BLOCKED_OWN,
+  // Google Play's install-referrer service: the app follows nobody's installs
+  'com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE',
 ]);
 
 // ITMS-91053: the privacy manifest. The collected types follow the privacy policy draft's

@@ -62,6 +62,7 @@ vi.mock('../query-root', () => ({
 }));
 vi.mock('../session-cache', () => ({ forgetSession: async () => undefined }));
 vi.mock('../../api/live', () => ({ LiveEvents: () => null }));
+vi.mock('../../age/use-age', () => ({ useUnder18: () => false }));
 vi.mock('../../auth/AuthRoot', () => ({
   useAuthSession: () => ({
     isLoaded: true,

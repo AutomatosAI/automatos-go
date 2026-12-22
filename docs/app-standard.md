@@ -675,12 +675,26 @@ them: `scripts/__tests__/release-first-release.test.ts`, `release-state.test.ts`
 `release-fixtures.ts`. `release-state.test.ts` also holds `eas-env.json` to the names
 `src/lib/env.ts` reads, and, in the template, these files and sections to this rule.
 
+**14.8 The app is read against both stores' rules. (Must)** Every pull request that changes what
+ships makes both native projects on the runner and reads them with an outside scanner at a pinned
+commit. A critical or high finding fails it until the app is fixed, or the finding is answered in
+`scripts/store-scan/waivers.json`: with the exact words the scanner misread, or with the file and
+text that prove its claim wrong, checked again on every run. An answer is never for a place in the
+code, which would hide the next case. It does not replace the scan of the built file or a person
+walking through the app. Template: `.github/workflows/store-scan.yml`, `scripts/store-scan/`,
+[release/store-scan.md](release/store-scan.md). Held by: `scripts/__tests__/store-scan.test.ts`,
+`src/config/__tests__/store-scan.test.ts`.
+
 ## 15. Android
 
 **15.1 iOS first, Android kept compiling. (Shaped)** What differs by platform is a `*.android.ts`
 twin beside its file, and CI bundles both. An app with no Android release yet says so in its
-record. Template: `npm run check:bundle:android`. Owed, before any Android release: the sign-in
-library keeps a native copy of its token outside the registry, which sign-out does not remove.
+record. Template: `npm run check:bundle:android`; the release path is
+[release/android.md](release/android.md), with `.eas/workflows/play-*.yml`, R8 on in `app.json`,
+`.github/workflows/native-compile.yml` and `scripts/release/scan-apk.mjs`. The sign-in library's
+native Android module keeps a copy of its token outside the registry, which sign-out does not remove,
+so an app that uses none of that module leaves it out: `expo.autolinking.android.exclude` in
+`package.json`. Held by: `src/auth/__tests__/native-copy.test.ts`.
 
 ## 16. The design handoff
 
@@ -799,6 +813,9 @@ template, or records why not.
 | 16 Nov 2026 | A session the server ends is not the person leaving (8.4), decided by the template as the standard's chair and agreed by the owner. An app that holds the person's work not yet sent keeps it, shows none of it while signed out, names it beside one action that removes it, sends it when the same person signs in again and clears everything first when another person does. Every way the person chooses to leave still runs the one clearing, and a sign-out sends the waiting work first or says what will be lost. A partial wipe while signed in keeps the record the different-person check reads, every screen with the person's data is gated in its own layout while signed out, and scheduled local notifications are held and cleared; Clerk reports a deleted account and an ended session alike, so the carve-out leans on the signed-out screen's remove action. The template holds no work not yet sent, so nothing changes in it, and a copy that holds none takes nothing. |
 | 16 Nov 2026 | A deleted account wipes the phone at once (8.4, the owner's decision): the app's server gives each install a random account receipt at sign-in, and when a session ends the app asks the server's account-status route with it; on `deleted` the one clearing runs, work not yet sent included. The server keeps only a deleted account's receipts, for 90 days. Owed in the template and in every copy: the receipt and the route. One minimum age, 18, everywhere (R16, the owner's decision), in place of D12's 16: it matches the live Terms. No app asks the person's age, and a copy that has an age screen removes it. Where the OS offers the store's age signal (Apple's Declared Age Range API, iOS 26 and later), the app reads it; before iOS 26 the store rating and the Terms carry the minimum. Owed in the template and in every copy: reading the store's age signal. |
 | 22 Dec 2026 | Two pages added, proposed: [the watch standard](watch-standard.md) and [the iPad standard](ipad-standard.md). No rule on this page changes, and an app on neither device has nothing to do. |
+| 22 Dec 2026 | The store's age signal is built (R16; it was owed since 16 Nov). The app reads Apple's Declared Age Range on iOS 26 and later and Google Play's Age Signals on Android, once a launch, on the way in: before hosted sign-in and before Connect, whether from Welcome or from a link. Only a clear "under 18" from the store stops the app, at one screen drawn in the person's style with no way on; no answer, a declined sheet or an older phone lets the person in. Once stopped, a phone stays stopped until the store says 18 or over (the owner, 22 Dec 2026): it reads again at each launch, and no answer does not lift the stop. Nobody is asked their age, and nothing about it is sent or logged: the phone keeps "under 18" or nothing. Apple's upper bound is the age gate above the person (18 for anyone under 18), and Google's is the range's last age, so `src/age/read.ts` turns the first into the second. A copy takes `src/age/` with its tests, wraps its own ways in, adds `expo-age-range` at exactly 0.2.1 and the `com.apple.developer.declared-age-range` entitlement, and ticks Declared Age Range on its App ID before the build ([release/README.md](release/README.md), "Signing and capabilities"). |
+| 22 Dec 2026 | The Android release path is built (15.1). Three workflows take a build to Google Play's internal, closed and production tracks, started by hand, each on its own update channel, each submission a draft. The release build is shrunk by R8, with a keep rule only for a package that is found by name and passes none of its own. `native-compile.yml` compiles both phones on GitHub's runners when the label is put on a pull request, and scans the APK it made with `scan-apk.mjs`: permissions against the record, secrets, 16 KB pages, the server and the key. The app compiles against Android 36, because a cloud builder cannot find platform 37 with React Native 0.81's Gradle plugin. A copy takes these files and changes the name, the ids and the channels. The sign-in library's native module, which kept its own copy of the token, is left out of the Android app (T29): a copy takes the `expo.autolinking.android.exclude` entry in `package.json` and `src/auth/__tests__/native-copy.test.ts`, once it has checked that its own sign-in uses nothing from that module |
+| 22 Dec 2026 | Every pull request is read against both stores' rules (14.8, new). A copy takes `.github/workflows/store-scan.yml`, `scripts/store-scan/`, `scripts/__tests__/store-scan.test.ts`, `src/config/__tests__/store-scan.test.ts` and `docs/release/store-scan.md`, and adds the workflow to the lists in `workflow-pins.test.ts` and `eas-release.test.ts`. It changes `settings.json` (its name, its folders and its two native projects), starts `waivers.json` from an empty list, never from another app's answers, puts its own placeholder values in the workflow and, in a private repository whose minutes are paid, lists under `pull_request` the `paths` that start it. |
 
 ## Related
 

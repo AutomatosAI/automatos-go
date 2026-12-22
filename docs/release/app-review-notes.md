@@ -16,16 +16,22 @@ app's real labels (each one is imported from its strings module, so renaming a b
 test until this text follows). It uses no sign-up, billing or 'nothing leaves' phrase (US-021k's
 lists) and has no secret-shaped string.
 
-**Checked on the merged app, 26 Oct:**
+**Checked against the code, 22 Dec 2026:**
 
 - **The review pairing code exists.** The kit (21 Oct) expected a long-lived code to need backend
   work. automatos-ai `main` now has it, from PRD-266 W1 and W2 (`c0b317f8b`, `bd0e60b2b`):
   `orchestrator/scripts/mint_pairing_code.py --review --ttl-hours N` mints one code that lasts N
   hours (1 to 336, two weeks). It works once, like every pairing code, and writes an audit row.
   Every other code lasts ten minutes (`PAIRING_CODE_TTL_SECONDS = 600`).
-- **Auto Live is not in this build.** A6's US-020a–e (the Retell call over LiveKit) are not built.
+- **Auto Live is not in this build.** A6's US-020a–e (the Retell call over LiveKit) are not built:
+  no product file imports LiveKit, and the voice screen has no Live button.
   The Notes below describe quick-ask voice only. "Auto Live" below says what to add once a build
   under review has it.
+- **No account can be made in the app, so there is none to delete here.** Every way out of Welcome and
+  the sign-in screen was walked: "Where an account can be made" below has each one, with its file.
+- **Updates over the air.** A merge that changes JavaScript only reaches phones through Expo's update
+  service (EAS Update), without a new review. It is for fixes and changes inside what was reviewed,
+  never for another purpose ([testflight.md](testflight.md), "Over the air, a build, or review").
 
 ## Before you fill it in (owner setup)
 
@@ -98,34 +104,37 @@ Automatos Go is the phone app for Automatos, a workspace where Auto, an AI assis
 HOSTED SIGN-IN (the demo account above)
 1. Tap "Sign in to Automatos". Enter the email above, tap "Use my password", enter the password and tap "Sign in". No second step is asked.
 2. "Before you talk to Auto" lists the AI providers that receive what you send (5.1.2(i)). Tap "Agree and continue".
-3. Home is the conversation with Auto, with waiting work above it: questions, a ticket in Review and a social post to approve. The workspace and its data are made up.
+3. Home is the conversation with Auto, with waiting work above it: questions, a ticket in Review and a social post to approve. The data is made up.
 
 YOUR OWN SERVER (2.3.1)
 1. On the first screen, tap "Connect to your own server". If you are signed in, first open Menu, then Settings, and tap "Sign out".
 2. Server address: <review server address — in App Store Connect only>
    Pairing code: <code — in App Store Connect only>
 3. Tap "Continue", check the server's name under "Pair with this server?" and tap "Pair".
-The code works once and expires on <expiry date — in App Store Connect only>. If it was used or has expired, write to us and we will send a new one. Customers get a code in Studio, under Settings, Phones & devices, and scan its QR code with "Scan the code in Studio"; typing it does the same.
+The code works once and expires on <expiry date — in App Store Connect only>. If it was used or has expired, write to us for a new one. Customers scan their code with "Scan the code in Studio".
 
 WHERE THINGS ARE
 - The Menu button in the header opens New chat, Chats, Command Centre and Settings.
 - Command Centre: Board, Calendar, Questions and Deliverables.
 - "Auto is an AI" is the first line of every conversation and of the voice screen.
 - Report this (1.2): long-press a finished reply from Auto, or use the VoiceOver action "Report this". On a Deliverable, tap "Report this" on its page. Choose a reason and send. On our hosted service a report goes to the workspace owner and to our moderation inbox; on a customer's own server, to its operator.
-- Settings, "Privacy & legal": the privacy policy, the Terms, support, "Send crash reports" and the app version. The first screen links the policy and the Terms too.
+- Settings, "Privacy & legal": the privacy policy, the Terms, support, "Send crash reports" and the app version.
 - Settings, "Style and look": five styles, Studio, Play, HUD, Arcade and Candy.
 
 ACCOUNTS (5.1.1(v), 4.8)
-The app only signs in. Automatos accounts are made in Studio on the web, where a workspace owner invites people. The app has no account creation and no link to it, so it deletes no account: a workspace is deleted in Studio by its owner or an admin, and a login is removed through support (https://automatos.app/contact), as our privacy policy says. Sign-in uses Automatos's own email code, password or passkey; there is no third-party or social sign-in.
+The app only signs in. Automatos accounts are made in Studio on the web. The app has no account creation, so there is no account to delete here: a workspace is deleted in Studio by its owner or an admin, and a login is removed through support (https://automatos.app/contact). Sign-in uses Automatos's own email code, password or passkey; there is no third-party or social sign-in.
 
 NOTHING IS SOLD (3.1.1)
 Automatos Go sells nothing, asks for no money and shows nothing about what a workspace costs.
 
 NOTIFICATIONS
-The app offers notifications once something waits for you, or from your second visit; Settings, Notifications, "Turn on notifications" works at any time. Three kinds: a question needs your answer ("Reply…" answers it from the notification on an unlocked phone), a ticket is ready for review, and Auto messaged you (including a daily digest you can switch off). Approving always opens the app first.
+The app offers notifications once something waits for you, or from your second visit; Settings, Notifications, "Turn on notifications" works at any time. Three kinds: a question needs your answer ("Reply…" answers it from the notification), a ticket is ready for review, and Auto messaged you. Approving always opens the app first.
 
 VOICE
 "Talk to Auto", the microphone button beside the message box, opens the voice screen. Hold "HOLD TO TALK" and speak: your speech becomes text (on the iPhone in its own language; Apple may recognise another language chosen in Settings, Voice, "I speak"), goes to Auto as a chat message and the reply is read aloud. The first reply starts "Hi, this is Auto, your AI assistant." The microphone and speech recognition are asked for at the first hold, never at launch.
+
+AGE AND UPDATES (2.5.2)
+For people aged 18 and over. Nobody is asked their age: on iOS 26 the app reads Apple's Declared Age Range before sign-in and stops only for under 18; nothing about it is sent. Fixes to the app's JavaScript and images arrive over the air through Expo. They never change what the app is for; a new kind of feature goes through review.
 
 OTHER PERMISSIONS
 Camera: scanning a pairing QR code and taking a photo to attach. Photos: the system photo picker. Face ID: before you approve or answer in the app (a setting, on by default; the passcode works too).
@@ -149,7 +158,7 @@ workspace only, and blur the server's address and the code.
 
 ## Where each store duty is
 
-For Gerard's check before submitting. Every row is on the merged base of 26 Oct.
+For the owner's check before submitting.
 
 | Duty | Guideline | Where in the app | Proven by |
 |---|---|---|---|
@@ -157,11 +166,34 @@ For Gerard's check before submitting. Every row is on the merged base of 26 Oct.
 | The AI-provider consent | Apple 5.1.2(i) [D23, D70] | "Before you talk to Auto", before the first message, naming each provider the server lists, Retell AI included when listed | `surfaces.test.ts` (c) |
 | Report this | Apple 1.2 [D15] | Long-press or the VoiceOver action on a saved Auto reply (Studio, Play, HUD, voice screen); the Report this button on every Deliverable | `surfaces.test.ts` (b) |
 | Privacy policy and Terms | Apple 5.1.1(i) | Settings → Privacy & legal; the Privacy · Terms line on Welcome | `privacy-section.test.ts`, `privacy-surfaces.test.ts`, `legal-links.test.ts` |
-| No account creation | Apple 5.1.1(v) [D64] | Welcome and the sign-in screen sign in only | `store-copy.test.ts` (SIGNUP) |
+| No account creation | Apple 5.1.1(v) [D64] | Welcome and the sign-in screen sign in only ("Where an account can be made" below) | `store-copy.test.ts` (SIGNUP), `src/auth/__tests__/sign-in-only.test.ts` |
+| The age signal | Apple's Declared Age Range; R16 | Read before sign-in and before Connect; "Automatos Go is for 18 and over" only for a clear under 18, and then until the store says 18 or over | `src/age/__tests__/` |
 | No deletion | Apple 5.1.1(v) [D63] | Sign out, Forget this server and Remove this phone delete no account or workspace | `store-copy.test.ts` (DELETION) |
 | Nothing sold | Apple 3.1.1, 3.1.3 [D8] | No plan, credit or price anywhere | `store-copy.test.ts` (BILLING) |
 | The own-server lane is visible | Apple 2.3.1 | Welcome → Connect to your own server | `src/connect/screens/WelcomeScreen.tsx` |
 | No social sign-in, so no Sign in with Apple | Apple 4.8 [D6] | Clerk's email code, password and passkey only | `src/auth/strings.ts` (the sign-in screen's words) |
+
+## Where an account can be made (US-SR-03, read 22 Dec 2026)
+
+**In the app: nowhere.** Every way on from the two screens a signed-out person sees:
+
+| From | Leads to | Can it make an account? |
+|---|---|---|
+| Welcome, "Sign in to Automatos" (`src/connect/screens/WelcomeScreen.tsx`) | The sign-in screen, in the app | No, see the next three rows |
+| Sign-in, an email code (`src/auth/sign-in-machine.ts`, `sendEmailCode`) | Clerk's sign-in, with the address and nothing else | No. An address with no account is Clerk's refusal, shown in Clerk's words. The app calls no sign-up of Clerk's and passes it no option to make one |
+| Sign-in, a password (`submitPassword`) or a passkey (`signInWithPasskey`) | Clerk's sign-in | No. A passkey only signs in: none is registered in the app |
+| Sign-in, any other button | Nothing: the steps are the code, the password, the passkey, a second factor and Start again | No. No browser opens and no social sign-in exists |
+| Welcome, "Connect to your own server" (`src/connect/screens/ConnectScreen.tsx`, `app/connect/scan.tsx`) | Pairs the phone with a code the server's operator made | No. A code belongs to a person the server already has |
+| Welcome, Privacy and Terms (`src/release/components/LegalLine.tsx`) | https://automatos.app/privacy and /terms, in the browser | No. Neither page has a form or a link that makes an account |
+| A link the phone hands the app (`src/navigation/web-links.ts`) | A screen of the app, or Lost; signed out, Welcome | No |
+
+**Outside the app, one page away, after signing in.** A signed-in person can open a Studio page in
+the browser: "Open in Studio" on a Deliverable or a social post, "Manage in Studio" on a calendar item, and a link in a chat to a page
+the app has no screen for (`src/cc/open-studio.ts`, `src/chat/components/follow-link.ts`). If that browser is not
+signed in to Studio, Studio shows its own sign-in page, and that page carries a link to make an account. The app
+does not point at it, and the person who gets there already has an account. The owner decides
+whether that is far enough away (D-SR-1 in
+[PRD-002](../prd/PRD-002-STORE-READINESS.md)); if not, the fix is on Studio's page, not here.
 
 ## Owner steps (OT-R12)
 

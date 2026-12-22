@@ -2,13 +2,14 @@
 // padding follow it (overlay.ts). iOS sends keyboardWillShow / keyboardWillHide; Android sends only
 // keyboardDidShow / keyboardDidHide, and its window does not resize for the keyboard: the app draws
 // edge to edge (React Native 0.81, edgeToEdgeEnabled), so the Sheet moves itself there too
-// (docs/android-spike.md, "The keyboard").
+// (docs/android-spike.md, "The keyboard"). Android says nothing when the height changes while the
+// keyboard stays up (its emoji panel): React Native sends an event only when it comes or goes.
 
 import { useEffect, useState } from 'react';
 import { Keyboard, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { sheetBottomPadding } from './overlay';
+import { keyboardFromBottom, sheetBottomPadding } from './overlay';
 
 /**
  * How every KeyboardAvoidingView in the app moves for the keyboard, on both platforms: Android's
@@ -26,6 +27,7 @@ function heightNow(): number {
 }
 
 export function useKeyboardHeight(): number {
+  const insets = useSafeAreaInsets();
   const [height, setHeight] = useState(heightNow);
   useEffect(() => {
     const shown = Keyboard.addListener(SHOW, (event) => setHeight(event.endCoordinates.height));
@@ -35,7 +37,7 @@ export function useKeyboardHeight(): number {
       hidden.remove();
     };
   }, []);
-  return height;
+  return keyboardFromBottom(height, insets.bottom, Platform.OS === 'android');
 }
 
 /**

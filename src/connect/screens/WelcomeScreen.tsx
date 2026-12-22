@@ -3,11 +3,15 @@
 // only (D-SIGNIN): nothing here points at making an account. A build that cannot sign in to its
 // hosted server says so under a disabled button (AuthRoot's not-configured state would otherwise
 // replace the sign-in screen with no way back). Already signed in, the shell takes over. Thin
-// wiring: welcomeView (connect-view.ts) decides.
+// wiring: welcomeView (connect-view.ts) decides. Either way in first reads what the phone's store
+// says about the person's age (R16, src/age): under 18, "Automatos Go is for 18 and over" stands
+// here instead, before the session is looked at.
 
 import { Redirect, useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { AgeStop } from '../../age/AgeStop';
+import { useAgeBefore } from '../../age/use-age';
 import { useAuthSession } from '../../auth/AuthRoot';
 import { env } from '../../lib/env';
 import { routes } from '../../navigation/routes';
@@ -24,9 +28,10 @@ const TITLE_LEVEL = 1;
 const LEAD_LEVEL = 1;
 const NOTE_LEVEL = 3;
 
-export function WelcomeScreen() {
+function Welcome() {
   const { spacing } = useTokens();
   const router = useRouter();
+  const age = useAgeBefore();
   const { isLoaded, isSignedIn } = useAuthSession();
   const view = welcomeView({ isLoaded, isSignedIn, hostedSignIn: hostedSignInConfigured(env) });
   if (view.kind === 'home') return <Redirect href={routes.home} />;
@@ -55,8 +60,8 @@ export function WelcomeScreen() {
           <View style={{ gap: spacing.space2 }}>
             <Button
               label={WELCOME_COPY.signIn}
-              onPress={() => router.push(routes.signIn)}
-              disabled={!view.signInEnabled}
+              onPress={() => age.go(() => router.push(routes.signIn))}
+              disabled={!view.signInEnabled || age.checking}
               accessibilityHint={view.signInNote ?? undefined}
               fullWidth
             />
@@ -68,7 +73,8 @@ export function WelcomeScreen() {
           </View>
           <Button
             label={WELCOME_COPY.connect}
-            onPress={() => router.push(routes.connect)}
+            onPress={() => age.go(() => router.push(routes.connect))}
+            disabled={age.checking}
             variant="outline"
             fullWidth
           />
@@ -76,6 +82,14 @@ export function WelcomeScreen() {
         <LegalLine privacyUrl={PRIVACY_POLICY_URL} termsUrl={TERMS_URL} />
       </View>
     </Screen>
+  );
+}
+
+export function WelcomeScreen() {
+  return (
+    <AgeStop>
+      <Welcome />
+    </AgeStop>
   );
 }
 

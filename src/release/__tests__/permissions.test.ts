@@ -106,6 +106,14 @@ describe('the Android manifest asks for exactly what the app uses (R08, KR12)', 
     expect(sorted(evaluated.kept)).toEqual(sorted(allowed));
   });
 
+  it('limits a permission to the Android versions recorded, and no other', () => {
+    const recorded = android.allowed.flatMap(({ name, maxSdkVersion }) =>
+      maxSdkVersion === undefined ? [] : [[name, maxSdkVersion] as const],
+    );
+    expect(evaluated.maxSdks).toEqual(new Map(recorded));
+    expect(evaluated.maxSdks.get(permission('WRITE_EXTERNAL_STORAGE'))).toBe(28);
+  });
+
   it('lists each permission once, never both allowed and denied', () => {
     expect(new Set(allowed).size).toBe(allowed.length);
     expect(new Set(denied).size).toBe(denied.length);

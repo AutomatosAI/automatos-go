@@ -8,7 +8,7 @@ const allow = (file: string, reason: string, ...texts: string[]): AllowedColour 
   Object.freeze({ file, texts: Object.freeze(texts), reason });
 
 const EDGES =
-  "The edge screens (US-017f; src/styles/edges/paint.ts edgePaint, src/styles/tokens/edge-colours.ts): First open, Not running, Something went wrong and Lost are drawn over each style's own scene in its own text, text2, text3 and accent, and Arcade's and Candy's windows in their own variables, not on the shared page or card a tone is measured on.";
+  "The edge screens (US-017f; src/styles/edges/paint.ts edgePaint, src/styles/tokens/edge-colours.ts): First open, Not running, Something went wrong, Lost and the adults-only stop are drawn over each style's own scene in its own text, text2, text3 and accent, and Arcade's and Candy's windows in their own variables, not on the shared page or card a tone is measured on.";
 const PICKER =
   "The style picker (US-016h; src/styles/picker, src/styles/tokens/preview-colours.ts): each card previews its own style in that style's palette, whatever style the app wears, so its words take that style's variables and not the shared tokens of the style a tone reads.";
 const PLAY =
@@ -21,6 +21,7 @@ const CANDY =
   "Candy's own chrome (rule 17): its cards, bands, pills and tabs in the palette's own variables (src/styles/tokens/candy.ts: text, quiet, bandQuiet, cardInk, accentInk and each paint's ink), on Candy's own grounds. No tone names them: Candy's shared accent is its chip.";
 
 export const STYLE_CHROME: readonly AllowedColour[] = Object.freeze([
+  allow('src/age/AdultsOnlyScreen.tsx', EDGES, 'color: paint.text', 'color: paint.text2'),
   allow('src/styles/edges/ArcadeEdgeWindow.tsx', EDGES, 'color: vars.tx2'),
   allow('src/styles/edges/CandyEdgeWindow.tsx', EDGES, 'color: vars.quiet'),
   allow(

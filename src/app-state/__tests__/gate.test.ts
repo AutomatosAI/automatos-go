@@ -61,6 +61,7 @@ const SIGNED_IN: AccessInput = {
   isLoaded: true,
   isSignedIn: true,
   ownerId: 'user_2abc',
+  under18: false,
 };
 const SIGNED_OUT: AccessInput = { ...SIGNED_IN, isSignedIn: false, ownerId: null };
 /** A paired phone's device session (src/auth/AuthRoot.tsx DeviceSession). */
@@ -93,6 +94,23 @@ describe('accessView: the server, then the session', () => {
       kind: 'signed_in',
       server: SERVER,
       ownerId: 'user_2abc',
+    });
+  });
+});
+
+describe('accessView: the store says under 18 (R16)', () => {
+  it('opens no server, hosted or your own, for a session the phone still holds', () => {
+    expect(accessView({ ...SIGNED_IN, under18: true })).toEqual({ kind: 'adults_only' });
+    expect(accessView({ ...PAIRED, under18: true })).toEqual({ kind: 'adults_only' });
+  });
+
+  it('leaves a phone signed out where it was: the stop is drawn over Welcome and Connect', () => {
+    expect(accessView({ ...SIGNED_OUT, under18: true })).toEqual({ kind: 'welcome' });
+    expect(accessView({ ...SIGNED_OUT, ended: REVOKED, under18: true })).toMatchObject({
+      kind: 'connect',
+    });
+    expect(accessView({ ...SIGNED_IN, isLoaded: false, under18: true })).toEqual({
+      kind: 'loading',
     });
   });
 });

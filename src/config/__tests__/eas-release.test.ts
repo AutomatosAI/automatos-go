@@ -100,25 +100,39 @@ describe('app.json carries the EAS project link', () => {
 });
 
 describe('.eas/workflows', () => {
-  it('holds exactly the TestFlight delivery, Play internal delivery, and pull request check', () => {
+  // play-closed.yml and play-production.yml are pinned by eas-play.test.ts
+  it('holds exactly the TestFlight delivery, the three Play deliveries and the pull request check', () => {
     expect(readdirSync(path.join(PROJECT_ROOT, WORKFLOWS_DIR)).sort()).toEqual([
+      'play-closed.yml',
       'play-internal.yml',
+      'play-production.yml',
       'pr-check.yml',
       'testflight.yml',
     ]);
   });
 
-  it.each(['play-internal.yml', 'pr-check.yml', 'testflight.yml'])(
-    '%s fits the 16 KiB workflow limit',
-    (file) => {
-      expect(statSync(workflowPath(file)).size).toBeLessThanOrEqual(MAX_WORKFLOW_BYTES);
-    },
-  );
+  it.each([
+    'play-closed.yml',
+    'play-internal.yml',
+    'play-production.yml',
+    'pr-check.yml',
+    'testflight.yml',
+  ])('%s fits the 16 KiB workflow limit', (file) => {
+    expect(statSync(workflowPath(file)).size).toBeLessThanOrEqual(MAX_WORKFLOW_BYTES);
+  });
 
   it('GitHub Actions only checks: no second delivery path (testflight.yml is gone)', () => {
-    // push-security.yml (A7 US-021n) reads one Expo setting; release-push-security.test.ts pins it
+    // push-security.yml (A7 US-021n) reads one Expo setting; release-push-security.test.ts pins it.
+    // native-compile.yml compiles unsigned and ships nothing; native-compile.test.ts pins it.
+    // store-scan.yml reads the app against the stores' rules; store-scan.test.ts pins it
     const dir = path.join(PROJECT_ROOT, '.github/workflows');
-    expect(readdirSync(dir).sort()).toEqual(['ci.yml', 'malware-scan.yml', 'push-security.yml']);
+    expect(readdirSync(dir).sort()).toEqual([
+      'ci.yml',
+      'malware-scan.yml',
+      'native-compile.yml',
+      'push-security.yml',
+      'store-scan.yml',
+    ]);
     // no GitHub workflow builds, updates or submits: no eas-cli, no Expo action
     const delivery = /expo\/expo-github-action|eas-cli|\beas\s+(build|update|submit|workflow)/i;
     readdirSync(dir).forEach((file) => {

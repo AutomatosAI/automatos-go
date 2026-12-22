@@ -4,7 +4,8 @@
 // on a phone that already uses a server (its own, or the hosted one it is signed in to) it first
 // asks 'You're connected to {current}. Connect to {new} instead?' and changes nothing without the
 // yes, which opens Connect here, told the question was answered (Connect would otherwise ask it
-// again). Either way Connect stops at the confirm card, so nothing pairs from a link (KC8). A link to
+// again), inside AgeStep: this route is outside /connect's layout, which reads the store's age signal
+// for every other way to Connect (R16). Either way Connect stops at the confirm card, so nothing pairs from a link (KC8). A link to
 // the server already in use goes home; an unparsable one says so and goes home or to Welcome.
 // Nothing here logs or shows the code. Thin wiring: scan-state.ts decides.
 
@@ -13,6 +14,7 @@ import Link2Off from 'lucide-react-native/icons/link-2-off';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { AgeStep } from '../../age/AgeStep';
 import { useAuthSession } from '../../auth/AuthRoot';
 import type { RouteParams } from '../../navigation/routes';
 import { EmptyState, LoadingState, Screen } from '../../ui';
@@ -38,7 +40,13 @@ type AskProps = {
 function AskThenConnect({ intake, onStay }: AskProps) {
   const [agreed, setAgreed] = useState<string | null>(null);
   const answering = prefillKey(intake.prefill);
-  if (agreed === answering) return <ConnectScreen prefill={intake.prefill} switchAnswered />;
+  if (agreed === answering) {
+    return (
+      <AgeStep>
+        <ConnectScreen prefill={intake.prefill} switchAnswered />
+      </AgeStep>
+    );
+  }
   return (
     <SwitchQuestion
       question={intake.question}

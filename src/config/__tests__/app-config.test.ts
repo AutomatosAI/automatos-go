@@ -200,7 +200,11 @@ describe('app.json plugins: every native module wired in the first build (US-002
   });
 
   it('points Sentry at the EU region and keeps every token out of the repo (D44, D-NO-SECRETS)', () => {
-    expect(options('@sentry/react-native')).toEqual({ url: 'https://de.sentry.io/' });
+    expect(options('@sentry/react-native')).toEqual({
+      url: 'https://de.sentry.io/',
+      // R8's mapping reaches Sentry through its Android Gradle plugin (android-release.test.ts)
+      experimental_android: { enableAndroidGradlePlugin: true },
+    });
   });
 
   it('leaves Android minSdkVersion at the React Native default: no module needs more', () => {
@@ -349,8 +353,13 @@ describe('the evaluated native config (expo config --type introspect)', () => {
     expect(ios.infoPlist.UIBackgroundModes).toEqual(['remote-notification']);
   });
 
-  it('the entitlements carry exactly the two associated domains', () => {
-    expect(ios.entitlements['com.apple.developer.associated-domains']).toEqual(ASSOCIATED_DOMAINS);
+  it('the entitlements are the two associated domains, the push environment and Age Range', () => {
+    expect(ios.entitlements).toEqual({
+      'aps-environment': 'development',
+      'com.apple.developer.associated-domains': ASSOCIATED_DOMAINS,
+      // the store's age signal (R16): ticked by hand on the App ID (docs/release/README.md)
+      'com.apple.developer.declared-age-range': true,
+    });
   });
 
   it('the Android manifest has one auto-verified https filter for the three paths', () => {

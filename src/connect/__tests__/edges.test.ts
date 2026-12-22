@@ -208,6 +208,7 @@ describe('Connection ended (reason → copy)', () => {
       isLoaded: true,
       isSignedIn: false,
       ownerId: null,
+      under18: false,
     });
     expect(access).toMatchObject({ kind: 'connect', origin: RECORD.origin, reason: 'revoked' });
     const href = connectWith({ origin: access.kind === 'connect' ? access.origin : '' });
@@ -231,6 +232,7 @@ describe('Connection ended (reason → copy)', () => {
       isLoaded: true,
       isSignedIn: false,
       ownerId: null,
+      under18: false,
     });
     expect(access).toEqual({ kind: 'welcome' });
   });
@@ -249,6 +251,7 @@ describe('a refusal is told once (P001N-RVW-3)', () => {
     isLoaded: true,
     isSignedIn: false,
     ownerId: null,
+    under18: false,
   };
   const HOSTED_IN: AccessInput = { ...SIGNED_OUT, isSignedIn: true, ownerId: 'user_2abc' };
 

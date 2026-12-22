@@ -5,7 +5,8 @@ later wave adds no native module, config plugin or `app.json` change, because ea
 native change moves the fingerprint and costs an iOS build from the 15 a month shared
 with the academy app.
 
-One exception so far: `expo-audio`, for Auto's server voice (Gerard, 27 Oct 2026). Its PR is
+Two exceptions so far: `expo-age-range`, for the store's age signal (22 Dec 2026, see
+[The store's age signal](#the-stores-age-signal)), and `expo-audio`, for Auto's server voice (Gerard, 27 Oct 2026). Its PR is
 native (a new fingerprint, so build 13) and is merged when Gerard decides; see
 [expo-audio](#expo-audio).
 
@@ -44,6 +45,7 @@ into `app.json` ([Config plugins](#config-plugins)). The last column maps each i
 | Voice: text to speech                          | `expo-speech`                         | 14.0.8 (`~14.0.8`)                        | US-001                                                                                                                                                                                                                                  | none                                                                                                                               | none                                                                                                                                                                     |
 | Voice: Auto's server voice (MP3 playback)      | `expo-audio`                          | 1.1.1 (`~1.1.1`)                          | expo install (27 Oct 2026, Gerard); peers `expo`, `expo-asset`, `react`, `react-native` `"*"`                                                                                                                                         | ships one; not wired, see [expo-audio](#expo-audio)                                                                                | `AVAudioSession.recordPermission` (its recorder, unused) → `NSMicrophoneUsageDescription`; MediaPlayer for now-playing only (no `MPMediaLibrary`)                      |
 | Voice: `expo-audio`'s peer                     | `expo-asset`                          | 12.0.14 (`~12.0.14`)                      | expo install (27 Oct 2026): it came with `expo` (12.0.13); expo-doctor asks for a native module's peer as a direct dependency                                                                                                         | ships one (embeds the assets its options list); not wired: no options, so it does nothing                                          | none (already in the build through `expo`)                                                                                                                               |
+| The store's age signal (R16)                   | `expo-age-range`                      | 0.2.1 (exact)                             | pinned below what `~0.2.1` resolves to, see [The store's age signal](#the-stores-age-signal) | none; `app.json` carries the `com.apple.developer.declared-age-range` entitlement | DeclaredAgeRange (iOS 26 SDK; asked only on iOS 26 and later): no usage key, the entitlement |
 | Voice: Auto Live                               | `@livekit/react-native`               | 3.1.0 (exact)                             | K8: newest; peers `react "*"`, `react-native "*"`, `livekit-client "^2.20.0"`, `@livekit/react-native-webrtc "^150.1.0"`; engines `node >=20`                                                                                           | none (through `@livekit/react-native-expo-plugin`)                                                                                 | none (through `@livekit/react-native-webrtc`)                                                                                                                            |
 | Voice: Auto Live                               | `@livekit/react-native-webrtc`        | 150.1.0 (exact)                           | K8: newest, and the line `@livekit/react-native` 3.1.0 peers; peers `react-native ">=0.60.0"`; podspec `ios 12.0`                                                                                                                       | none (through `@config-plugins/react-native-webrtc`)                                                                               | `AVCaptureDevice` (video, audio) → `NSCameraUsageDescription`, `NSMicrophoneUsageDescription`                                                                            |
 | Voice: Auto Live                               | `@livekit/react-native-expo-plugin`   | 1.1.0 (exact)                             | K8: newest; peers `expo "*"`, `react "*"`, `react-native "*"`, `@livekit/react-native "^2.1.0 \|\| ^3.0.0"`. 1.1.0 is the first to add the livekit/podspecs source at prebuild (LiveKitWebRTC leaves the CocoaPods trunk on 2 Dec 2026) | `@livekit/react-native-expo-plugin`, `android.audioType: communication`                                                            | none                                                                                                                                                                     |
@@ -164,6 +166,28 @@ is the only native change in its PR, so the PR's merge builds one native iOS bui
   `app.json` ([Android permissions](#android-permissions)), with two services
   (`AudioControlsService`, `AudioRecordingService`) the app never starts.
 
+## The store's age signal
+
+`expo-age-range` 0.2.1, exact (R16), added on 22 Dec 2026 with one fingerprint change. It is not the
+newer version `~0.2.1` resolves to: 0.2.1's changelog carries "[ios] fix compilation on sdk-54
+projects", and 0.2.21 changed that Swift again.
+
+- **iOS:** it asks Apple's Declared Age Range (`AgeRangeService`, iOS 26) for a range with 18 as the
+  one threshold. The app asks only on iOS 26 and later (`src/age/read.ts`); earlier, the module
+  answers a made-up 18, so those phones never call it. Apple's pages disagree on the upper bound for
+  a person under 18 (the gate itself, 18, or the age below it, 17), so `readApple` reads both as
+  under 18. Its Swift imports `DeclaredAgeRange` whatever the OS, so the build needs the iOS 26 SDK
+  (Xcode 26). It needs the
+  `com.apple.developer.declared-age-range` entitlement, which `app.json` carries (no plugin), and so
+  the Declared Age Range capability on the App ID, ticked by hand
+  ([release/README.md](release/README.md), "Signing and capabilities").
+- **Android:** it asks Google Play's Age Signals (`com.google.android.play:age-signals` 0.0.2,
+  through Gradle). Its own manifest is empty; what Play's library declares is read by the APK scan
+  (`scripts/release/scan-apk.mjs`).
+- **The answer** is read on the phone, never sent and never logged. The phone keeps only "under 18"
+  (`automatos.under-18` in the encrypted store, `src/age/mark.ts`), until the store says 18 or over,
+  or nothing.
+
 ## What is not installed
 
 - `react-native-webview` — never, not even transitively (D-NO-WEBVIEW): the lockfile has
@@ -189,13 +213,14 @@ US-002b wires every plugin the first build needs, so no later wave touches `app.
 | `@livekit/react-native-expo-plugin`      | `android.audioType: 'communication'`                                            | Auto Live is a two-way call (the README's default, written down). `ios.addPodSources` stays `true`: LiveKitWebRTC moves to livekit/podspecs                                                                                                                                          |
 | `@config-plugins/react-native-webrtc`    | none                                                                            | WebRTC's Android permissions and `ios.bitcode: false`                                                                                                                                                                                                                                |
 | `expo-video`                             | `supportsBackgroundPlayback: false`, `supportsPictureInPicture: false`          | mascot clips play in the app only; with both `false` the plugin removes `audio` from `UIBackgroundModes` (D33)                                                                                                                                                                       |
-| `@sentry/react-native`                   | `url: 'https://de.sentry.io/'`                                                  | Sentry EU (D44); see [Sentry source maps](#sentry-source-maps)                                                                                                                                                                                                                       |
+| `@sentry/react-native` | `url: 'https://de.sentry.io/'`, `experimental_android.enableAndroidGradlePlugin: true` | Sentry EU (D44), see [Sentry source maps](#sentry-source-maps); R8's mapping, see [R8 on release builds](#r8-on-release-builds) |
 | `expo-localization`                      | none                                                                            | digest timezone                                                                                                                                                                                                                                                                      |
 | `expo-system-ui`                         | none                                                                            | carries `userInterfaceStyle: automatic` to Android (K11)                                                                                                                                                                                                                             |
-| `expo-build-properties`                  | iOS `deploymentTarget: '17.0'`, `extraPods`; Android `compileSdkVersion: 37`, `targetSdkVersion: 36`, `buildToolsVersion: '37.0.0'`, `packagingOptions.exclude` | US-001 (CLAUDE.md traps); see [Minimum OS versions](#minimum-os-versions)                                                                                                                                                                                                            |
+| `expo-build-properties`                  | iOS `deploymentTarget: '17.0'`, `extraPods`; Android `compileSdkVersion: 36`, `targetSdkVersion: 36`, `buildToolsVersion: '36.0.0'`, `packagingOptions.exclude`, `enableMinifyInReleaseBuilds: true`, `enableShrinkResourcesInReleaseBuilds: true`, `extraProguardRules` | US-001 (CLAUDE.md traps); see [Minimum OS versions](#minimum-os-versions) and [R8 on release builds](#r8-on-release-builds)                                                                                                                                                                                                            |
 | `./plugins/with-pinned-background-modes` | none                                                                            | see [Background modes](#background-modes)                                                                                                                                                                                                                                            |
 | `./plugins/with-sentry-upload-guard`     | none                                                                            | see [Sentry source maps](#sentry-source-maps)                                                                                                                                                                                                                                        |
 | `./plugins/with-gradle-memory`           | none                                                                            | see [Gradle memory](#gradle-memory) |
+| `./plugins/with-legacy-storage-permission` | none | `WRITE_EXTERNAL_STORAGE` only on Android 9 and older, see [Android permissions](#android-permissions) |
 
 Prebuild applies some plugins without an entry (`@expo/prebuild-config`'s
 `withLegacyExpoPlugins` and the SDK's own; `expo config --type introspect` lists them in
@@ -341,6 +366,26 @@ aggregate.
   `android.usesCleartextTraffic: true` sets `android:usesCleartextTraffic="true"` on the
   application and the client's private-address rule (US-006) is the guard.
 
+Why Android allows plain http at all: a person can run Automatos on a computer at home and connect
+the phone to `http://192.168.1.20:8000`, or `http://box.local`, where no certificate authority
+issues a certificate. **Narrower was looked at and is not possible** (22 Dec 2026). A network security
+config's `<domain>` takes a host name or one exact address, known when the app is built. A home
+server's address is not, and there is no form for `192.168.0.0/16`; `includeSubdomains` works on names,
+so it could cover `.local` and no address. iOS has the rule Android lacks: `NSAllowsLocalNetworking`.
+
+So on Android the app itself refuses plain http anywhere else, at each way in:
+
+| Where | What it refuses |
+|---|---|
+| `src/connect/address.ts` | an `http://` address typed, scanned or opened from a link, unless the host is a private address or a `.local` name (`httpAllowedTo`, `src/lib/host-text.ts`) |
+| `src/api/client.ts` | the client is not made at all for an `http://` server off a private network, whatever was stored |
+| `src/api/transfer-request.ts` | a file download that is sent on to anything but https |
+| `src/lib/env.ts`, `scripts/check-release-env.js` | the hosted API and web addresses, unless https: at start, and before every build and update |
+
+While a phone is on a plain http server the screens say it is not encrypted
+(`src/connect/components/InsecureNetworkBanner.tsx`). `scan-apk.mjs` fails a build whose cleartext
+flag is not `app.json`'s.
+
 ## Android permissions
 
 `android.permissions` lists what the final manifest keeps; `android.blockedPermissions` gets
@@ -361,7 +406,9 @@ the Expo template's manifest, and each wired plugin's `withPermissions` call (20
 | `WAKE_LOCK`                        | LiveKit, the WebRTC plugin                                                                    | Auto Live                                                                                                                                                      |
 | `USE_BIOMETRIC`, `USE_FINGERPRINT` | `expo-local-authentication`                                                                   | the biometric check before approve or answer                                                                                                                   |
 | `VIBRATE`                          | Expo template, `expo-haptics`                                                                 | haptics                                                                                                                                                        |
-| `WRITE_EXTERNAL_STORAGE`           | Expo template, `expo-file-system`, `expo-image-picker`                                        | `launchCameraAsync` asks for it below Android 10 (`ImagePickerModule.kt` `ensureCameraPermissionsAreGranted`) and minSdk is 24; Android 10 and later never ask |
+| `WRITE_EXTERNAL_STORAGE`, on Android 9 and older only (`maxSdkVersion` 28) | Expo template, `expo-file-system`, `expo-image-picker`; limited by `plugins/with-legacy-storage-permission.js` | `launchCameraAsync` asks for it with the camera below Android 10 (`ImagePickerModule.kt` `ensureCameraPermissionsAreGranted`) and minSdk is 24, so removing it would break "Take a photo" on Android 7 to 9. Nothing else in the app uses it; Android 10 and later no longer see it |
+| `com.google.android.c2dm.permission.RECEIVE` | Firebase messaging through `expo-notifications` (Gradle) | how Google delivers push; a normal permission, no prompt |
+| `READ_APP_BADGE` and 15 launchers' own badge permissions (Samsung, HTC, Sony, Huawei, OPPO and others) | `me.leolin:ShortcutBadger` 1.1.22 through `expo-notifications` (Gradle) | the number on the app's icon; normal permissions, no prompt |
 
 | Blocked                                                                        | Added by                                               | Why                                                                                                                                                                                                                              |
 | ------------------------------------------------------------------------------ | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -370,20 +417,20 @@ the Expo template's manifest, and each wired plugin's `withPermissions` call (20
 | `FOREGROUND_SERVICE`                                                           | LiveKit, `expo-audio`                                  | its only foreground service is WebRTC's `MediaProjectionService` for screen sharing, which the app never starts; Auto Live runs with the screen on and the app open (D33)                                                        |
 | `READ_EXTERNAL_STORAGE`                                                        | Expo template, `expo-file-system`, `expo-image-picker` | `launchImageLibraryAsync` uses the system photo picker and asks for no permission; documents come through the system document picker                                                                                             |
 | `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, `READ_MEDIA_AUDIO`                    | no module                                              | Android 13's successors of `READ_EXTERNAL_STORAGE`, blocked so no library adds them (Google Play's photo and video permissions policy)                                                                                           |
-| `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `ACCESS_BACKGROUND_LOCATION` | no module                                              | blocked because Gradle dependencies (LiveKit's audioswitch and WebRTC, Firebase messaging, ML Kit barcode scanning, clerk-android, sentry-android) bring manifests this repository cannot inspect before the first Android build |
+| `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `ACCESS_BACKGROUND_LOCATION` | no module                                              | blocked because Gradle dependencies (LiveKit's audioswitch and WebRTC, Firebase messaging, ML Kit barcode scanning, sentry-android) bring manifests this repository cannot inspect before the first Android build |
 | `READ_CONTACTS`, `WRITE_CONTACTS`                                              | no module                                              | as location                                                                                                                                                                                                                      |
 | `REORDER_TASKS` | `androidx.test:core` 1.7.0, a test library that reaches the release merge | nothing in the app moves tasks; found in the Android spike's merged manifest |
+| `com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE` | `com.android.installreferrer` 2.2 through `expo-application` (Gradle) | tells an app which advert or link it was installed from; the app never calls `getInstallReferrerAsync` and follows nobody's installs |
 
 `expo config --type introspect` shows the declared list kept and each blocked permission with
 `tools:node="remove"` (asserted in `app-config.test.ts`). The manifest merged with the Gradle
 dependencies was first seen in the Android spike's local build (1 Nov 2026,
-[android-spike.md](android-spike.md)). It keeps the allowed list plus what Gradle dependencies
-bring, which no test here can see: `READ_APP_BADGE` and launcher badge permissions (Samsung, HTC,
-Sony, Huawei, Oppo and others) from `me.leolin:ShortcutBadger` through `expo-notifications`, kept
-because the app sets the badge count; Google Play's install-referrer service from
-`com.android.installreferrer` through `expo-application`, which the app never calls; and
-`REORDER_TASKS`, now blocked. None of the blocked permissions is in it. The first EAS build's
-merged manifest stays the record (OT-R5).
+[android-spike.md](android-spike.md)). What Gradle dependencies bring, no test here can see: the
+badge permissions, Firebase's and the install-referrer service were read in the published libraries
+on 22 Dec 2026, and declared or blocked above, so the list is whole. The built file is what proves it:
+`node scripts/release/scan-apk.mjs <app.apk or app.aab>` reads the merged manifest and fails on a
+permission that is not on this list (`docs/release/android-permissions.json`), and
+`.github/workflows/native-compile.yml` runs it on the APK it makes (OT-R5).
 
 `android.allowBackup` is `false` (US-002f): Android's auto backup takes none of the app's data.
 `expo config --type introspect` shows `android:allowBackup="false"` on the application, with
@@ -403,9 +450,12 @@ pod asks for more:
 | `livekit-react-native` (`@livekit/react-native`)               | 10.0                                                                  |
 | React Native 0.81.5 (`min_ios_version_supported`)              | 15.1                                                                  |
 
-Android `compileSdkVersion` is 37 and `buildToolsVersion` 37.0.0 (Android 17), from the
-Android spike; React Native 0.81.5 itself pins 36 and 36.0.0, so 37 is past what it was tested
-with, though the build and the app run. `targetSdkVersion` is 36, Google Play's requirement:
+Android `compileSdkVersion` is 36 and `buildToolsVersion` 36.0.0: React Native 0.81.5's own levels.
+They were 37 from the Android spike until 22 Dec 2026. A cloud builder cannot use 37: its SDK
+manager installs that platform as `android-37.0`, and React Native 0.81.5's Android Gradle plugin
+(8.11) looks for `android-37`. An app built from this template stopped there on its first EAS Android
+build (15 Dec 2026). Nothing here asks for more than 36, and the spike's first build that worked was
+36. `targetSdkVersion` is 36, Google Play's requirement:
 targeting 37 turns on Android 17's behaviour changes, among them `ACCESS_LOCAL_NETWORK` as a
 runtime permission, which "Connect to your own server" on a home network would need, and no
 opt-out from orientation and resizing on large screens. Raising it is its own change, with that
@@ -413,7 +463,7 @@ permission asked for first.
 
 Android `minSdkVersion` is not set, so it is React Native 0.81.5's default, 24
 (`gradle/libs.versions.toml`). The most any module asks is 24: `@livekit/react-native`,
-`@livekit/react-native-webrtc`, `@clerk/expo` and `react-native-file-viewer-turbo`; Skia,
+`@livekit/react-native-webrtc` and `react-native-file-viewer-turbo`; Skia,
 Clerk passkeys, Sentry and `expo-speech-recognition` default to 21. Clerk's guide says
 passkeys need Android 9 (API 28): a run-time requirement (the passkeys library builds at
 minSdk 21), so raising minSdk to 28 would only drop Android 7 and 8 for email-code and password
@@ -476,7 +526,8 @@ declares. `expo config --type introspect`, 20 Oct: `["remote-notification","fetc
   `if [ -z "$SENTRY_AUTH_TOKEN" ]; then export SENTRY_DISABLE_AUTO_UPLOAD=true; fi` to
   `ios/.xcode.env`, which both Sentry build phases source through React Native's
   `with-environment.sh`, and a `gradle.taskGraph.whenReady` block to `android/app/build.gradle`
-  that disables the `*_SentryUpload_*` tasks when `SENTRY_AUTH_TOKEN` is unset.
+  that disables the `*_SentryUpload_*` tasks, and the Android Gradle plugin's own
+  (`uploadSentryProguardMappings*`, `uploadSentryNativeSymbols*`), when `SENTRY_AUTH_TOKEN` is unset.
 - So with no token in the EAS environment the build succeeds and nothing is uploaded (the Xcode
   log says "SENTRY_DISABLE_AUTO_UPLOAD=true, skipping sourcemaps upload"). To upload, once the
   Sentry EU account exists (human-gated, D44): `SENTRY_AUTH_TOKEN` (secret), `SENTRY_ORG` and
@@ -484,6 +535,58 @@ declares. `expo config --type introspect`, 20 Oct: `["remote-notification","fetc
   still turns the upload off with a token present.
 - Proven here by unit tests on the plugin's mods (`plugins/__tests__/`); the native build that
   runs it is the first EAS build (OT-3), since nothing runs prebuild on this machine.
+
+## R8 on release builds
+
+`expo-build-properties` turns on `enableMinifyInReleaseBuilds` and
+`enableShrinkResourcesInReleaseBuilds` (22 Dec 2026): R8 removes the Android code and resources
+nothing reaches, and renames the rest. Debug builds are untouched, and iOS has no such step.
+
+What R8 cannot see is a class reached by reflection, by name or from C++. A library says what to
+keep in a rule file it passes to the app (`consumerProguardFiles`, or `proguard.txt` in a published
+library). Read for each package on 22 Dec 2026, in `node_modules`, and in the published libraries
+where the code comes through Gradle:
+
+| Package | What it reaches by name | Its rule |
+|---|---|---|
+| `@livekit/react-native`, `@livekit/react-native-webrtc` | JNI into `livekit.org.webrtc`, `livekit.org.jni_zero` | passes its own (`com.livekit.**`, `livekit.org.webrtc.**`, `livekit.org.jni_zero.**`). LiveKit's `io.livekit:noise` 2.0.0 has none: its bridge is native methods only, which Android's default rules keep. **One rule is missing from 150.1**: its library names `livekit.org.jni_zero.JniZeroJni`, which it does not hold, in a method nothing calls (`JniZero.setJniClassLoader`), and R8 stops the build on it. `extraProguardRules` carries the `-dontwarn` for that one class until an upgrade to 150.2, which passes it |
+| `@sentry/react-native` | looks up its replay and frame classes by name | its libraries pass their own (`sentry-android-core`, `-ndk` and `-replay` 8.21.1), line numbers kept |
+| `@shopify/react-native-skia` | JNI into `SkiaManager`, `PlatformContext`, `RNSkVideo`, `SkiaPictureView` | none, and none needed: every member C++ calls is marked `@DoNotStrip`, which React Native's own rules keep |
+| `react-native-mmkv`, `react-native-nitro-modules` | JNI into `com.margelo.nitro.**` | none, and none needed: every class C++ looks up is marked `@Keep` and `@DoNotStrip` |
+| `@clerk/expo` | nothing: its Android module is left out of the app (`expo.autolinking.android.exclude`, below) | none needed |
+| `@clerk/expo-passkeys` | an Expo module, found by its definition | `expo-modules-core`'s rule |
+| `expo-notifications` | writes its notification classes to the phone with Java serialization, and reads them back by name | **has a rule file and does not pass it on**: `extraProguardRules` carries it. `ShortcutBadger` 1.1.22 passes its own |
+| `expo-task-manager` | keeps a task's class name and loads it with `Class.forName` when the app is closed. It starts the closed app through `RNHeadlessAppLoader`, which `expo-modules-core` names in a manifest value only | **has a rule file and does not pass it on**: `extraProguardRules` carries it, and keeps the loader, which no package's rule does. The app registers no task today |
+| `expo-camera` | looks up ML Kit's `BarcodeScanning` by name | ML Kit passes its own; the class is also called directly |
+| `expo-image-picker` | the crop screen's own fields | never reached: the app never asks for editing (`allowsEditing: false`, `src/chat/attachments/picked.ts`) |
+| `expo-age-range` | nothing: it calls Google's library directly | none needed. `age-signals` 0.0.2 publishes none |
+| `react-native-reanimated`, `react-native-worklets`, `react-native-svg`, `expo-modules-core`, `expo-updates`, `expo` | JNI, reflection | each passes its own |
+| `react-native-screens` | JNI into `ScreensModule`, `NativeProxy`, `ScreenDummyLayoutHelper` | none, and none needed: marked `@DoNotStrip` |
+| `react-native-gesture-handler` | one generated class, by name | none needed: it falls back when the class is not there |
+
+**Clerk's Android module is not in the app** (22 Dec 2026). `@clerk/expo` links a native Android module
+that writes a copy of the sign-in token into its own preferences file, outside the keychain registry,
+and Sign out did not remove it. The app uses none of that module: sign-in runs in JavaScript, and passkeys
+are `@clerk/expo-passkeys`, which stays. `package.json`'s `expo.autolinking.android.exclude` leaves it
+out, and `src/auth/__tests__/native-copy.test.ts` holds that. iOS still links it, where it is never set
+up. The `packagingOptions` exclusion in `app.json` was for its library and is harmless without it.
+
+So `extraProguardRules` holds four rules and no more, each held to the package it is for by
+`src/config/__tests__/android-release.test.ts`. The build itself is proven by
+`.github/workflows/native-compile.yml`, which compiles the release APK with R8 on and checks that R8
+wrote its mapping; that the shrunk app **runs** is a device check
+([release/android.md](release/android.md), "Device checks").
+
+**Reading a shrunk crash.** R8 renames the Java and Kotlin frames of a native Android crash. The
+mapping that turns them back goes two ways:
+
+- **Google Play** gets it inside the app bundle: nothing to do.
+- **Sentry** gets it from its own Android Gradle plugin, turned on in the Sentry plugin's options
+  (`experimental_android.enableAndroidGradlePlugin`, version 5.11.0). It writes the mapping's id into
+  the app and sends the mapping with `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` in the
+  build's environment. Without that option, nothing in `@sentry/react-native` 7.2.0 sends a mapping.
+  With no token the upload is off (`plugins/with-sentry-upload-guard.js`), the build succeeds, and
+  the Java and Kotlin frames in Sentry stay renamed. JavaScript errors are not changed by R8.
 
 ## Gradle memory
 

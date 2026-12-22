@@ -1,0 +1,13 @@
+{
+  "app": "Automatos Go",
+  "platforms": ["ios", "android"],
+  "ships": ["package.json", "package-lock.json", "app", "src", "assets", "shims", "ios", "android"],
+  "leaves_out": ["src/about/licences.json"],
+  "native": [
+    "ios/AutomatosGo.xcodeproj/project.pbxproj",
+    "ios/AutomatosGo/Info.plist",
+    "ios/AutomatosGo/PrivacyInfo.xcprivacy",
+    "android/app/build.gradle",
+    "android/app/src/main/AndroidManifest.xml"
+  ]
+}

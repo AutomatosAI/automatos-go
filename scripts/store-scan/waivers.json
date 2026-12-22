@@ -1,0 +1,134 @@
+{
+  "waivers": [
+    {
+      "finding_id": "APPLE-2.1-STAGING-BACKEND",
+      "severity": "critical",
+      "file": "src/lib/host-text.ts",
+      "text": "LOOPBACK_NAME = 'localhost'",
+      "reason": "A name the app compares with, not an address it calls: a server at localhost is the phone itself, and pairing with one is refused in every build (src/connect/address.ts).",
+      "reviewed_by": "Automatos AI, confirmed by merging the pull request",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "finding_id": "APPLE-2.1-STAGING-BACKEND",
+      "severity": "critical",
+      "file": "src/api/private-host.ts",
+      "text": "LOCALHOST = 'localhost'",
+      "reason": "A name the app compares with, not an address it calls: it tells whether a person's own server is on a private network, and a file's storage address is refused when it is the phone itself.",
+      "reviewed_by": "Automatos AI, confirmed by merging the pull request",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "finding_id": "APPLE-2.1-STAGING-BACKEND",
+      "severity": "critical",
+      "file": "src/api/private-host.ts",
+      "text": "'.localhost'",
+      "reason": "The same check, for names under localhost. The app calls none of them.",
+      "reviewed_by": "Automatos AI, confirmed by merging the pull request",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "finding_id": "BOTH-PLACEHOLDER",
+      "severity": "high",
+      "file": "src/connect/strings.ts",
+      "text": "https://automatos.example.com",
+      "reason": "The example of a server's address: the hint in the empty field and the two messages that say how to type one. The name is reserved for examples (RFC 2606). It is not unfinished copy.",
+      "reviewed_by": "Automatos AI, confirmed by merging the pull request",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "finding_id": "APPLE-5.1.1-NO-ACCOUNT-DELETION",
+      "severity": "critical",
+      "proof": [
+        {
+          "file": "src/auth/__tests__/sign-in-only.test.ts",
+          "text": "expect(filesWith(MAKES_AN_ACCOUNT)).toEqual([]);"
+        },
+        {
+          "file": "src/release/__tests__/store-copy.test.ts",
+          "text": "'SIGNUP',"
+        },
+        {
+          "file": "docs/release/app-review-notes.md",
+          "text": "The app has no account creation, so there is no account to delete here"
+        }
+      ],
+      "reason": "No account can be made in the app: it signs in to one that exists, or pairs with a person's own server, so Apple's rule for apps that create accounts does not reach it. The scanner takes the word signIn for account creation. The two tests refuse a sign-up in the code and in the words, and the notes tell Apple's reviewer. The owner confirms this one.",
+      "reviewed_by": "Automatos AI, confirmed by merging the pull request",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "finding_id": "ANDROID-R8-OPTIMIZATION-MISSING",
+      "severity": "high",
+      "proof": [
+        {
+          "file": "app.json",
+          "text": "\"enableMinifyInReleaseBuilds\": true"
+        },
+        {
+          "file": "app.json",
+          "text": "\"enableShrinkResourcesInReleaseBuilds\": true"
+        }
+      ],
+      "reason": "R8 is on. Expo writes it as a Gradle property, and the scanner looks for the word true beside minifyEnabled. The native compile checks that R8 wrote its mapping.",
+      "reviewed_by": "Automatos AI, confirmed by merging the pull request",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "finding_id": "BOTH-UNSAFE-DEEPLINK",
+      "severity": "high",
+      "proof": [
+        {
+          "file": "app.json",
+          "text": "\"scheme\": \"automatos\","
+        },
+        {
+          "file": "app.json",
+          "text": "\"autoVerify\": true"
+        },
+        {
+          "file": "app.json",
+          "text": "\"applinks:ui.automatos.app\""
+        },
+        {
+          "file": "src/navigation/web-links.ts",
+          "text": "    PAIR_LINK_PATH,\n    { open: pairRoute, from: FROM_THE_OS, reads: [PAIR_LINK_API_PARAM, PAIR_LINK_CODE_PARAM] },\n  ],\n]);"
+        },
+        {
+          "file": "docs/release/association.json",
+          "text": "\"pathPrefixes\": [\"/go\", \"/command-center\", \"/chat\"]"
+        }
+      ],
+      "reason": "Another app could claim the app's own scheme (automatos). It opens screens the person can reach anyway (chat, the Command Centre, Deliverables) and the pairing screen; any other link opens a page that says it goes nowhere, and so does Expo's own exp+ scheme in a build people get. No sign-in comes back through it. A pairing link in this scheme would carry a one-time code, but no Automatos server writes one: the QR code is an https link to the person's own server, and the app's scanner reads it without leaving the app. Links on ui.automatos.app are claimed as verified links: the iPhone's association file is served, and Android's is served empty until the Play signing key's fingerprint is on the server (OT-R9), so until then those links open the browser there. The last line of the link table is in the proof: a new link at its end brings this back.",
+      "reviewed_by": "Automatos AI, confirmed by merging the pull request",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "finding_id": "ANDROID-RUNTIME-PERMISSIONS",
+      "severity": "high",
+      "file": "src/push/platform/expo.ts",
+      "text": "requestPermissionsAsync",
+      "reason": "The notification permission's one binding to the library. src/push/registration/permission.ts is its only caller.",
+      "reviewed_by": "Automatos AI, confirmed by merging the pull request",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "finding_id": "ANDROID-RUNTIME-PERMISSIONS",
+      "severity": "high",
+      "file": "src/push/registration/permission.ts",
+      "text": "requestPermissionsAsync",
+      "reason": "The notification permission. It is read first, asked only from a person's tap on the app's own sheet or the button in Settings, both of which say what it is for, and a refusal is an answer the app shows.",
+      "reviewed_by": "Automatos AI, confirmed by merging the pull request",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "finding_id": "ANDROID-RUNTIME-PERMISSIONS",
+      "severity": "high",
+      "file": "src/voice/permissions/permissions.ts",
+      "text": "ExpoSpeechRecognitionModule.requestPermissionsAsync()",
+      "reason": "The microphone. It is read first and asked only when the person presses the talk button; a refusal shows what is off, with Open Settings.",
+      "reviewed_by": "Automatos AI, confirmed by merging the pull request",
+      "checked_on": "2026-12-22"
+    }
+  ]
+}

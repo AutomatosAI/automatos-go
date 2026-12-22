@@ -25,7 +25,7 @@ test reads the update job's `environment` field instead.
 | Phone | How | Review |
 |---|---|---|
 | iPhone (Gerard, Dave, Rikki) | TestFlight, internal group with automatic distribution. Every build `submit_testflight` uploads reaches the group, once the group exists and has testers ([README.md](README.md), "First release"; `node scripts/release/state.mjs` checks both). | None: internal testers need no Beta App Review [D51] |
-| Android (team testers) | The EAS `preview` APK, installed by link from the build's page on expo.dev [D10] | None: no Play Console exists yet |
+| Android (team testers) | The EAS `preview` APK, installed by link from the build's page on expo.dev [D10], until Google Play's internal test is set up ([android.md](android.md)) | None by link. Play's internal track usually needs none; Google can review an app's first internal release before testers get it |
 | Visitors | Watch on Gerard's phone, against the VPS demo [D51] | No public TestFlight link: a public link needs Beta App Review |
 
 - **Internal testers are App Store Connect users.** Dave and Rikki need App Store Connect accounts
@@ -38,10 +38,12 @@ test reads the update job's `environment` field instead.
   Timing block (how long the last voice reply took, measured on the phone, with Share timings) in
   a development build and on the `testflight` update channel only
   (`src/voice/timing/use-timing.ts`). A `production`-profile build never mounts it.
-- **Android testers get no over-the-air updates.** Both EAS workflows publish and build iOS only
-  (`platform: ios`). The `preview` profile's channel `preview` has no publisher. An Android tester
-  sees a change only in a new APK: `eas build --platform android --profile preview`, started by a
-  person, using one of the month's 15 Android builds [D43].
+- **Android testers with an APK by link get no over-the-air updates.** `testflight.yml` publishes and
+  builds iOS only (`platform: ios`). Each of the three Play workflows publishes to its own channel (a
+  build promoted from internal to closed testing stays on `play-internal`: [android.md](android.md),
+  d1). The `preview` profile's channel `preview` has no publisher, so these testers see a change only
+  in a new APK: `eas build --platform android --profile preview`, started by a person, using one of
+  the month's 15 Android builds [D43].
 
 ## How a merge ships
 
@@ -205,6 +207,42 @@ environment holds when it is published.
 
 **Recommendation:** option A for WebSummit. It needs no code change and no build, and it covers
 Android. Option B can follow with the first store build, once a production release process exists.
+
+## External testers (after WebSummit)
+
+Internal testers are App Store Connect users of the team, up to 100. Anyone else is an **external**
+tester: up to 10,000, invited by email or by a public link. The first build given to an external group
+goes to Beta App Review; later builds of the same version usually pass without one. The delivery does
+not change: `submit_testflight` uploads as today, and the owner adds a build to the external group by
+hand. Over-the-air updates reach external testers as they reach internal ones, so what a merge ships
+must stay inside what the review saw.
+
+In App Store Connect → the app → TestFlight (check the names on screen):
+
+1. **The group.** "External Testing", "+": name it `Testers`. A build reaches it only when someone
+   adds that build to the group. When a build is sent for Beta App Review, leave "Automatically notify
+   testers" off, and press "Notify Testers" once it is approved.
+2. **Test information.** Beta App Description:
+
+   ```text
+   Automatos Go is the phone app for Automatos, a workspace where Auto, an AI assistant, and your agents do a team's work. Chat with Auto, answer your agents' questions, approve their work and follow the board. You need an Automatos workspace you already belong to, or an Automatos server you run. For people aged 18 and over.
+   ```
+
+   Feedback email: `<contact email, in App Store Connect only>`. Marketing URL and privacy policy URL:
+   as in [store-listing.md](store-listing.md).
+3. **What to test**, for each build:
+
+   ```text
+   Sign in, send Auto a message and wait for the reply. Answer a question from its notification. Open the Command Centre, then a Deliverable. Hold to talk on the voice screen. Try each style in Settings, Style and look. If something looks wrong, take a screenshot and share it as beta feedback.
+   ```
+
+4. **Beta App Review information.** The contact and the sign-in are the ones App Review gets: the demo
+   account, in App Store Connect only, and the Notes block, both in
+   [app-review-notes.md](app-review-notes.md). OT-R12's setup and OT-R2's privacy answers come first.
+5. **Testers.** Invite by email, or turn on the public link with a limit. Each needs a workspace or a
+   server to sign in to: the app creates no account.
+
+Android's equal is Google Play's closed test: [android.md](android.md), (d).
 
 ## Owner steps (OT-R11)
 

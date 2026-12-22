@@ -30,6 +30,17 @@ export function sheetMaxHeight(windowHeight: number, keyboard: number, safeTop: 
 }
 
 /**
+ * The keyboard's height from the window's bottom, 0 while it is down. Android reports it without the
+ * navigation bar it stands on (React Native's ReactRootView takes the system bars' inset off), and
+ * the window reaches under that bar while the app draws edge to edge: the bar's inset goes back on,
+ * or a tall sheet would run under the status bar by that much (#52). iOS counts from the bottom.
+ */
+export function keyboardFromBottom(reported: number, safeBottom: number, android: boolean): number {
+  if (!(reported > 0)) return 0;
+  return android ? reported + safeBottom : reported;
+}
+
+/**
  * The content's bottom padding: its own, and the home indicator's inset only while the keyboard is
  * down (the keyboard covers the indicator, so the inset would be a gap above the keyboard).
  */

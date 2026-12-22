@@ -1,6 +1,6 @@
 {
-  "about": "The Android permissions of Automatos Go, as data (R08, KR12). allowed is exactly the uses-permission set the evaluated Android manifest keeps (npx expo config --type introspect on the merged base 24a8fa6, 26 Oct 2026): app.json android.permissions plus what each wired config plugin adds, each with why the app needs it and the module that asks for it. denied is what the build must never keep: the ones app.json android.blockedPermissions removes (tools:node=\"remove\", which also strips them from a library's manifest at merge time) and the ones no module declares. src/release/__tests__/permissions.test.ts holds the evaluated manifest and every installed library's AndroidManifest.xml to this file, so a plugin or library that adds a permission fails CI. Gradle dependencies (LiveKit's audioswitch and WebRTC, Firebase messaging, ML Kit barcode scanning, clerk-android, sentry-android) bring manifests that are not in node_modules: only the built APK shows their merged result (OT-R5). docs/native-modules.md 'Android permissions' is the foundation's record of the same list.",
-  "reviewed": "2026-10-27",
+  "about": "The Android permissions of Automatos Go, as data (R08, KR12). allowed is exactly the uses-permission set the evaluated Android manifest keeps (npx expo config --type introspect): app.json android.permissions plus what each wired config plugin adds, each with why the app needs it and the module that asks for it. denied is what the build must never keep: the ones app.json android.blockedPermissions removes (tools:node=\"remove\", which also strips them from a library's manifest at merge time) and the ones no module declares. src/release/__tests__/permissions.test.ts holds the evaluated manifest and every installed library's AndroidManifest.xml to this file, so a plugin or library that adds a permission fails CI. Gradle dependencies (LiveKit's audioswitch and WebRTC, Firebase messaging, ML Kit barcode scanning, sentry-android) bring manifests that are not in node_modules: only the built APK shows their merged result, so app.json declares what they are known to add and scripts/release/scan-apk.mjs holds the built file to this list (OT-R5). maxSdkVersion: the last Android version that has the permission. docs/native-modules.md 'Android permissions' is the foundation's record of the same list.",
+  "reviewed": "2026-12-22",
   "allowed": [
     {
       "name": "android.permission.INTERNET",
@@ -69,8 +69,94 @@
     },
     {
       "name": "android.permission.WRITE_EXTERNAL_STORAGE",
-      "why": "expo-image-picker's launchCameraAsync asks for it with the camera below Android 10 (ImagePickerModule.kt ensureCameraPermissionsAreGranted), and the minimum is Android 7 (API 24). Android 10 and later never ask; the photo is written to the app's own cache, not to shared storage.",
+      "maxSdkVersion": 28,
+      "why": "Only on Android 9 and older (maxSdkVersion 28, plugins/with-legacy-storage-permission.js). expo-image-picker's launchCameraAsync asks for it with the camera below Android 10 (ImagePickerModule.kt ensureCameraPermissionsAreGranted), and the minimum is Android 7 (API 24): without it \"Take a photo\" fails there. The photo is written to the app's own cache, not to shared storage.",
       "module": "expo-image-picker; also the Expo template, expo-file-system"
+    },
+    {
+      "name": "com.google.android.c2dm.permission.RECEIVE",
+      "why": "Receiving push notifications: Firebase Cloud Messaging is how Google delivers them. A normal permission: no prompt.",
+      "module": "com.google.firebase:firebase-messaging through expo-notifications"
+    },
+    {
+      "name": "android.permission.READ_APP_BADGE",
+      "why": "The number on the app's icon (Needs you), on ZUK phones. A normal permission: no prompt; other phones ignore it.",
+      "module": "me.leolin:ShortcutBadger 1.1.22 through expo-notifications"
+    },
+    {
+      "name": "com.sec.android.provider.badge.permission.READ",
+      "why": "The number on the app's icon (Needs you), on Samsung's launcher. A normal permission: no prompt; other phones ignore it.",
+      "module": "me.leolin:ShortcutBadger 1.1.22 through expo-notifications"
+    },
+    {
+      "name": "com.sec.android.provider.badge.permission.WRITE",
+      "why": "The number on the app's icon (Needs you), on Samsung's launcher. A normal permission: no prompt; other phones ignore it.",
+      "module": "me.leolin:ShortcutBadger 1.1.22 through expo-notifications"
+    },
+    {
+      "name": "com.htc.launcher.permission.READ_SETTINGS",
+      "why": "The number on the app's icon (Needs you), on HTC's launcher. A normal permission: no prompt; other phones ignore it.",
+      "module": "me.leolin:ShortcutBadger 1.1.22 through expo-notifications"
+    },
+    {
+      "name": "com.htc.launcher.permission.UPDATE_SHORTCUT",
+      "why": "The number on the app's icon (Needs you), on HTC's launcher. A normal permission: no prompt; other phones ignore it.",
+      "module": "me.leolin:ShortcutBadger 1.1.22 through expo-notifications"
+    },
+    {
+      "name": "com.sonyericsson.home.permission.BROADCAST_BADGE",
+      "why": "The number on the app's icon (Needs you), on older Sony launchers. A normal permission: no prompt; other phones ignore it.",
+      "module": "me.leolin:ShortcutBadger 1.1.22 through expo-notifications"
+    },
+    {
+      "name": "com.sonymobile.home.permission.PROVIDER_INSERT_BADGE",
+      "why": "The number on the app's icon (Needs you), on Sony's launcher. A normal permission: no prompt; other phones ignore it.",
+      "module": "me.leolin:ShortcutBadger 1.1.22 through expo-notifications"
+    },
+    {
+      "name": "com.anddoes.launcher.permission.UPDATE_COUNT",
+      "why": "The number on the app's icon (Needs you), on the Apex launcher. A normal permission: no prompt; other phones ignore it.",
+      "module": "me.leolin:ShortcutBadger 1.1.22 through expo-notifications"
+    },
+    {
+      "name": "com.majeur.launcher.permission.UPDATE_BADGE",
+      "why": "The number on the app's icon (Needs you), on the Solid launcher. A normal permission: no prompt; other phones ignore it.",
+      "module": "me.leolin:ShortcutBadger 1.1.22 through expo-notifications"
+    },
+    {
+      "name": "com.huawei.android.launcher.permission.CHANGE_BADGE",
+      "why": "The number on the app's icon (Needs you), on Huawei's launcher. A normal permission: no prompt; other phones ignore it.",
+      "module": "me.leolin:ShortcutBadger 1.1.22 through expo-notifications"
+    },
+    {
+      "name": "com.huawei.android.launcher.permission.READ_SETTINGS",
+      "why": "The number on the app's icon (Needs you), on Huawei's launcher. A normal permission: no prompt; other phones ignore it.",
+      "module": "me.leolin:ShortcutBadger 1.1.22 through expo-notifications"
+    },
+    {
+      "name": "com.huawei.android.launcher.permission.WRITE_SETTINGS",
+      "why": "The number on the app's icon (Needs you), on Huawei's launcher. A normal permission: no prompt; other phones ignore it.",
+      "module": "me.leolin:ShortcutBadger 1.1.22 through expo-notifications"
+    },
+    {
+      "name": "com.oppo.launcher.permission.READ_SETTINGS",
+      "why": "The number on the app's icon (Needs you), on OPPO's launcher. A normal permission: no prompt; other phones ignore it.",
+      "module": "me.leolin:ShortcutBadger 1.1.22 through expo-notifications"
+    },
+    {
+      "name": "com.oppo.launcher.permission.WRITE_SETTINGS",
+      "why": "The number on the app's icon (Needs you), on OPPO's launcher. A normal permission: no prompt; other phones ignore it.",
+      "module": "me.leolin:ShortcutBadger 1.1.22 through expo-notifications"
+    },
+    {
+      "name": "me.everything.badger.permission.BADGE_COUNT_READ",
+      "why": "The number on the app's icon (Needs you), on the EverythingMe launcher. A normal permission: no prompt; other phones ignore it.",
+      "module": "me.leolin:ShortcutBadger 1.1.22 through expo-notifications"
+    },
+    {
+      "name": "me.everything.badger.permission.BADGE_COUNT_WRITE",
+      "why": "The number on the app's icon (Needs you), on the EverythingMe launcher. A normal permission: no prompt; other phones ignore it.",
+      "module": "me.leolin:ShortcutBadger 1.1.22 through expo-notifications"
     }
   ],
   "denied": [
@@ -137,6 +223,10 @@
     {
       "name": "android.permission.REORDER_TASKS",
       "why": "Merged from androidx.test:core 1.7.0, a test library that reaches the release manifest; nothing in the app moves tasks. Found in the first Android build's merged manifest (docs/android-spike.md). Blocked in app.json."
+    },
+    {
+      "name": "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
+      "why": "Google Play's install-referrer service, merged from com.android.installreferrer through expo-application: it tells an app which advert or link it was installed from. The app never calls getInstallReferrerAsync and follows nobody's installs. Blocked in app.json."
     }
   ]
 }
