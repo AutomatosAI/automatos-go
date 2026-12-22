@@ -87,7 +87,7 @@ function ticketHref(question: Question): string | null {
   return ticketId && isTaskId(ticketId) ? routes.cc.ticket(ticketId, question.id) : null;
 }
 
-/** 'Ticket #0419 · Stripe payouts' linking to the ticket; another subject by its kind, unlinked. */
+/** 'Ticket #0419 · Supplier payouts' linking to the ticket; another subject by its kind, unlinked. */
 function ticketView(question: Question): QuestionTicketView | null {
   const label = ticketLabel(question.owner);
   const href = ticketHref(question);

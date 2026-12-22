@@ -7,7 +7,7 @@
 //   combined getPermissionsAsync folds both into one status (EXSpeechRecognitionPermissionRequester
 //   .swift:30-38) and the notice names the one that is off. On Android the combined read is the
 //   microphone's RECORD_AUDIO, the same answer.
-//   ask: quick-ask → requestPermissionsAsync (iOS: the speech recognition prompt, then the
+//   ask: quick-ask → the module's combined ask (iOS: the speech recognition prompt, then the
 //   microphone's, which shows only when speech was allowed: EXSpeechRecognitionPermissionRequester
 //   .swift:13-21; Android: RECORD_AUDIO); Live → requestMicrophonePermissionsAsync.
 // Only press() asks, and only a press handler calls it (HOLD TO TALK, LIVE); check() never prompts.

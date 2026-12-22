@@ -6,8 +6,8 @@
 //   microphone only, whatever speech recognition says.
 //   The step: 'restricted' when Content & Privacy restrictions (Screen Time) block speech
 //   recognition; 'settings' when a needed permission is denied and the system will not ask again (iOS
-//   after any denial, EXPermissionsService.m:142; Android once shouldShowRequestPermissionRationale is
-//   false, PermissionsService.kt:215-219); 'ask' when one is undetermined or Android may ask again;
+//   after any denial, EXPermissionsService.m:142; Android once its
+//   rationale flag is false, PermissionsService.kt:215-219); 'ask' when one is undetermined or Android may ask again;
 //   'granted' when every needed one is.
 //   Only a press asks: check() reads and never prompts (a mount, a return to the screen, the app
 //   coming back), press() reads and asks when the step is 'ask'. The prompt takes the hold that
