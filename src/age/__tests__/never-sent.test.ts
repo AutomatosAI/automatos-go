@@ -79,9 +79,7 @@ describe('the age signal reaches no request and no log (R16)', () => {
   it('hosted sign-in, right after the signal is read, sends Clerk the address and the password only', async () => {
     const clerk = fakeClerk();
     await run(clerk, PASSWORD);
-    expect(clerk.password.mock.calls).toEqual([
-      [{ identifier: EMAIL, password: ' s3cret pass ' }],
-    ]);
+    expect(clerk.password.mock.calls).toEqual([[{ identifier: EMAIL, password: ' s3cret pass ' }]]);
   });
 
   it('pairing, the other way in, sends no key about a person’s age', async () => {

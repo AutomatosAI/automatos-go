@@ -2558,6 +2558,12 @@
       "text": null
     },
     {
+      "name": "expo-age-range",
+      "version": "0.2.1",
+      "licence": "MIT",
+      "text": null
+    },
+    {
       "name": "expo-application",
       "version": "7.0.8",
       "licence": "MIT",

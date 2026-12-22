@@ -40,13 +40,16 @@ describe('app.json shrinks the Android release build (R8)', () => {
     expect(android.enableShrinkResourcesInReleaseBuilds).toBe(true);
   });
 
-  it.each(RULE_NOT_PASSED_ON)('%s has a rule file and does not pass it on: the app does', (name) => {
-    expect(inPackage(name, 'build.gradle')).not.toMatch(/consumerProguardFiles/i);
-    const own = rules(inPackage(name, 'proguard-rules.pro'));
-    expect(own).not.toEqual([]);
-    const kept = rules(android.extraProguardRules ?? '').map(compact);
-    expect(own.map(compact).filter((rule) => !kept.includes(rule))).toEqual([]);
-  });
+  it.each(RULE_NOT_PASSED_ON)(
+    '%s has a rule file and does not pass it on: the app does',
+    (name) => {
+      expect(inPackage(name, 'build.gradle')).not.toMatch(/consumerProguardFiles/i);
+      const own = rules(inPackage(name, 'proguard-rules.pro'));
+      expect(own).not.toEqual([]);
+      const kept = rules(android.extraProguardRules ?? '').map(compact);
+      expect(own.map(compact).filter((rule) => !kept.includes(rule))).toEqual([]);
+    },
+  );
 
   it('keeps nothing else by hand: one rule for each of those packages', () => {
     expect(rules(android.extraProguardRules ?? '')).toHaveLength(RULE_NOT_PASSED_ON.length);
