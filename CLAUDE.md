@@ -56,6 +56,10 @@ rename). `malware-scan.yml` is never edited. GitHub Actions only checks.
 `native-compile.yml` compiles both phones natively, unsigned, on GitHub's runners, with R8 on, and
 scans the APK. It starts only by hand: the label `native-compile` on a pull request, or Run workflow.
 Put the label on before merging a native change: it is free, a failed EAS build is not.
+`store-scan.yml` reads the app against the App Store's and Google Play's rules on every pull request,
+with an outside scanner at a pinned commit. A critical or high finding fails it until the app is fixed
+or the finding is answered, with its reason, in `scripts/store-scan/waivers.json`: never waive one you
+have not checked in the code (`docs/release/store-scan.md`).
 
 Release (EAS Workflows, on Expo's servers with the project's own credentials; no
 `EXPO_TOKEN`, no GitHub secret): `.eas/workflows/testflight.yml` on every push to

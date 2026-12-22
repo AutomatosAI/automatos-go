@@ -54,7 +54,8 @@ per layout, how push taps route, and the tests that pin each. All on `main`. The
 `testflight.yml` takes the fingerprint and either publishes an over-the-air update or builds iOS and
 sends it to TestFlight; `pr-check.yml` says on each PR which it will be. Also the manual run while
 the repository is not linked on expo.dev, the traps and the plan limits.
-[release/android.md](release/android.md) is the Android path: Google Play's tracks and the checks on
+[release/store-scan.md](release/store-scan.md) is the scan of every pull request against both stores'
+rules. [release/android.md](release/android.md) is the Android path: Google Play's tracks and the checks on
 a phone.
 
 **[native-modules.md](native-modules.md).** Every native module in the build, why it is there, its

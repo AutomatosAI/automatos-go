@@ -6,7 +6,7 @@ Two systems, two jobs:
 
 | System | Files | What it does |
 |---|---|---|
-| GitHub Actions | [.github/workflows/ci.yml](../.github/workflows/ci.yml), `malware-scan.yml`, `native-compile.yml` | Checks. It never ships. |
+| GitHub Actions | [.github/workflows/ci.yml](../.github/workflows/ci.yml), `malware-scan.yml`, `native-compile.yml`, `store-scan.yml` | Checks. It never ships. |
 | EAS Workflows, on Expo's servers | [.eas/workflows/testflight.yml](../.eas/workflows/testflight.yml), [.eas/workflows/pr-check.yml](../.eas/workflows/pr-check.yml) | Ships: an over-the-air update, or a native build sent to TestFlight. |
 | The same, started by hand | `.eas/workflows/play-internal.yml`, `play-closed.yml`, `play-production.yml` | Android to Google Play: [release/android.md](release/android.md). |
 

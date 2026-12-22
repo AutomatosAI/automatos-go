@@ -7,6 +7,8 @@ This folder is the store record for Automatos Go. It covers two releases:
   no Beta App Review [D51]. Android testers install the EAS preview APK by link.
 - **App Store and Google Play review, after WebSummit.** The Android steps, from an APK by link to
   production, are in [android.md](android.md).
+- [store-scan.md](store-scan.md): every pull request read against both stores' rules, and how a
+  finding is answered.
 
 Wave A7 of PRD-001 (US-021, kit `scripts/ralph/prd-001-release.json`) built this folder. Each store
 requirement is proven in one of three ways:

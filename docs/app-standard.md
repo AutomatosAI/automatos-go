@@ -675,6 +675,16 @@ them: `scripts/__tests__/release-first-release.test.ts`, `release-state.test.ts`
 `release-fixtures.ts`. `release-state.test.ts` also holds `eas-env.json` to the names
 `src/lib/env.ts` reads, and, in the template, these files and sections to this rule.
 
+**14.8 The app is read against both stores' rules. (Must)** Every pull request that changes what
+ships makes both native projects on the runner and reads them with an outside scanner at a pinned
+commit. A critical or high finding fails it until the app is fixed, or the finding is answered in
+`scripts/store-scan/waivers.json`: with the exact words the scanner misread, or with the file and
+text that prove its claim wrong, checked again on every run. An answer is never for a place in the
+code, which would hide the next case. It does not replace the scan of the built file or a person
+walking through the app. Template: `.github/workflows/store-scan.yml`, `scripts/store-scan/`,
+[release/store-scan.md](release/store-scan.md). Held by: `scripts/__tests__/store-scan.test.ts`,
+`src/config/__tests__/store-scan.test.ts`.
+
 ## 15. Android
 
 **15.1 iOS first, Android kept compiling. (Shaped)** What differs by platform is a `*.android.ts`
@@ -805,6 +815,7 @@ template, or records why not.
 | 22 Dec 2026 | Two pages added, proposed: [the watch standard](watch-standard.md) and [the iPad standard](ipad-standard.md). No rule on this page changes, and an app on neither device has nothing to do. |
 | 22 Dec 2026 | The store's age signal is built (R16; it was owed since 16 Nov). The app reads Apple's Declared Age Range on iOS 26 and later and Google Play's Age Signals on Android, once a launch, on the way in: before hosted sign-in and before Connect, whether from Welcome or from a link. Only a clear "under 18" from the store stops the app, at one screen drawn in the person's style with no way on; no answer, a declined sheet or an older phone lets the person in. Nobody is asked their age, and nothing about it is sent or logged: the phone keeps "under 18" or nothing, and reads again at the next launch. A copy takes `src/age/` with its tests, wraps its own ways in, adds `expo-age-range` at exactly 0.2.1 and the `com.apple.developer.declared-age-range` entitlement, and ticks Declared Age Range on its App ID before the build ([release/README.md](release/README.md), "Signing and capabilities"). |
 | 22 Dec 2026 | The Android release path is built (15.1). Three workflows take a build to Google Play's internal, closed and production tracks, started by hand, each on its own update channel, each submission a draft. The release build is shrunk by R8, with a keep rule only for a package that is found by name and passes none of its own. `native-compile.yml` compiles both phones on GitHub's runners when the label is put on a pull request, and scans the APK it made with `scan-apk.mjs`: permissions against the record, secrets, 16 KB pages, the server and the key. The app compiles against Android 36, because a cloud builder cannot find platform 37 with React Native 0.81's Gradle plugin. A copy takes these files and changes the name, the ids and the channels. The sign-in library's native module, which kept its own copy of the token, is left out of the Android app (T29): a copy takes the `expo.autolinking.android.exclude` entry in `package.json` and `src/auth/__tests__/native-copy.test.ts`, once it has checked that its own sign-in uses nothing from that module |
+| 22 Dec 2026 | Every pull request is read against both stores' rules (14.8, new). A copy takes `.github/workflows/store-scan.yml`, `scripts/store-scan/`, `scripts/__tests__/store-scan.test.ts`, `src/config/__tests__/store-scan.test.ts` and `docs/release/store-scan.md`, and adds the workflow to the lists in `workflow-pins.test.ts` and `eas-release.test.ts`. It changes `settings.json` (its name, its folders and its two native projects), starts `waivers.json` from an empty list, never from another app's answers, puts its own placeholder values in the workflow and, in a private repository whose minutes are paid, lists under `pull_request` the `paths` that start it. |
 
 ## Related
 

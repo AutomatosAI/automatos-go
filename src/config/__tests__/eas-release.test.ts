@@ -123,13 +123,15 @@ describe('.eas/workflows', () => {
 
   it('GitHub Actions only checks: no second delivery path (testflight.yml is gone)', () => {
     // push-security.yml (A7 US-021n) reads one Expo setting; release-push-security.test.ts pins it.
-    // native-compile.yml compiles unsigned and ships nothing; native-compile.test.ts pins it
+    // native-compile.yml compiles unsigned and ships nothing; native-compile.test.ts pins it.
+    // store-scan.yml reads the app against the stores' rules; store-scan.test.ts pins it
     const dir = path.join(PROJECT_ROOT, '.github/workflows');
     expect(readdirSync(dir).sort()).toEqual([
       'ci.yml',
       'malware-scan.yml',
       'native-compile.yml',
       'push-security.yml',
+      'store-scan.yml',
     ]);
     // no GitHub workflow builds, updates or submits: no eas-cli, no Expo action
     const delivery = /expo\/expo-github-action|eas-cli|\beas\s+(build|update|submit|workflow)/i;
