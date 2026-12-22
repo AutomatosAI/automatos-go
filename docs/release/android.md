@@ -124,8 +124,9 @@ phone no push token without it. The app works, and a waiting question shows when
    it as in (a3) (`scan-apk.mjs` reads an AAB too), then in Play Console "Test and release", "Testing",
    "Internal testing", "Create new release", upload it. Play App Signing is on by default: Google
    keeps the app signing key, and the EAS keystore stays the upload key.
-6. **The service account for submissions.** In Google Cloud: "IAM & Admin", "Service accounts",
-   create one, then "Keys", "Add key", JSON. In Play Console, "Users and permissions": invite the
+6. **The service account for submissions.** In Google Cloud: turn on the "Google Play Android
+   Developer API" for the project ("APIs & Services", "Library"). Then "IAM & Admin", "Service
+   accounts", create one, then "Keys", "Add key", JSON. In Play Console, "Users and permissions": invite the
    service account's address with access to Automatos Go, "Release to production, exclude devices, and
    use Play App Signing" and "Release apps to testing tracks" (check the names on screen). Upload the
    key on expo.dev ("Credentials", Android, "Google Service Account Key for Play Store Submissions").
@@ -139,6 +140,10 @@ phone no push token without it. The app works, and a waiting question shows when
 9. **From then on:** `npx eas-cli workflow:run .eas/workflows/play-internal.yml`. A native change
    makes a build and uploads it as a draft: "Internal testing", the draft release, "Save and publish"
    (check the names on screen). Anything else is an update on channel `play-internal`.
+   If a build finished and its submission did not, running the workflow again finds the build and only
+   publishes an update: submit that build with
+   `npx eas-cli submit --platform android --profile play-internal --id <build id>`. The same holds for
+   `play-closed` and `production`.
 
 ## (d) The closed test
 
@@ -146,8 +151,10 @@ phone no push token without it. The app works, and a waiting question shows when
    release to "Closed testing" in Play Console, which spends no build. A promoted build keeps
    listening on channel `play-internal`: it gets that channel's updates, not `play-closed`'s. Use one
    way or the other for the whole test.
-2. **Google reviews a closed test.** Every App content item (c3) must be complete first. Roll out the
-   draft: "Closed testing", the release, "Send for review" (check the names on screen).
+2. **Scan, then send it for review.** The workflow uploads the AAB as a draft, which nobody gets.
+   Download it from the build's page on expo.dev and scan it (a3): it must say PASS before the draft is
+   rolled out. Google reviews a closed test, and every App content item (c3) must be complete first.
+   Then roll out the draft: "Closed testing", the release, "Send for review" (check the names on screen).
 3. **12 testers, 14 days in a row**, where the account must (c1). At least 12 people opted in for the
    whole time: one who leaves and comes back starts again. Ask 15 or more. Each opens the app and
    signs in; keep what they reported and what was changed, because the application for production asks.

@@ -25,7 +25,7 @@ test reads the update job's `environment` field instead.
 | Phone | How | Review |
 |---|---|---|
 | iPhone (Gerard, Dave, Rikki) | TestFlight, internal group with automatic distribution. Every build `submit_testflight` uploads reaches the group, once the group exists and has testers ([README.md](README.md), "First release"; `node scripts/release/state.mjs` checks both). | None: internal testers need no Beta App Review [D51] |
-| Android (team testers) | The EAS `preview` APK, installed by link from the build's page on expo.dev [D10], until Google Play's internal test is set up ([android.md](android.md)) | None by link; none on Play's internal track |
+| Android (team testers) | The EAS `preview` APK, installed by link from the build's page on expo.dev [D10], until Google Play's internal test is set up ([android.md](android.md)) | None by link. Play's internal track usually needs none; Google can review an app's first internal release before testers get it |
 | Visitors | Watch on Gerard's phone, against the VPS demo [D51] | No public TestFlight link: a public link needs Beta App Review |
 
 - **Internal testers are App Store Connect users.** Dave and Rikki need App Store Connect accounts
@@ -217,8 +217,9 @@ must stay inside what the review saw.
 
 In App Store Connect → the app → TestFlight (check the names on screen):
 
-1. **The group.** "External Testing", "+": name it `Testers`. Automatic distribution: off, so no build
-   reaches people outside the team until someone chooses it.
+1. **The group.** "External Testing", "+": name it `Testers`. A build reaches it only when someone
+   adds that build to the group. When a build is sent for Beta App Review, leave "Automatically notify
+   testers" off, and press "Notify Testers" once it is approved.
 2. **Test information.** Beta App Description:
 
    ```text

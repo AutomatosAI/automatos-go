@@ -114,14 +114,14 @@ cell says where the app is today, not where its open branches would put it.
 | 4 The screen | Partly: the Header is built, the template's own screens are not on it (T26). The routes are thin and only the hook goes back | Differs | Partly | Partly |
 | 5 Navigation | Follows. A link from outside opens a route the one table builds, or Lost. The Tabs shell is built and not mounted | Differs | Partly | Not built |
 | 6 States | Follows. The out-of-date line is on the thirteen screens and sheets that can hold older data, a stale query a screen holds asks again when the app returns to the front, and a suggestion past its expiry leaves at the next minute | Partly | Partly | Partly |
-| 7 First run and asks | Partly: 7.5, the speech recognition string (T28) | Partly | Partly | Not built |
+| 7 First run and asks | Follows | Partly | Partly | Not built |
 | 8 Settings | Partly: 8.4, pictures left in the phone's picture cache (T25) | Partly | Partly | Not built |
 | 9 Meeting an AI | Follows | Partly | Follows | 9.1 only in its first release |
 | 10 Accessibility | Partly: five pairs under AA (T16), the kind squares (T31), one list footer not announced (T33), the slider's reason at its limit told only to a screen reader (T34). Every switch is one control with its marks at 3 to 1, and a pill's count is a colour held at AA | Partly | Follows | Follows |
 | 11 Words | Follows | Partly | Follows | Follows |
 | 12 Motion, haptics, sound | Follows | Partly | Follows | Not built |
 | 13 Code | Partly: 13.2, pictures and video (T25) and files sent (T32); 13.6, the backup (T23) | Differs | Follows | Partly |
-| 14 Release | Partly: 14.3, a plugin's order (T24); 14.2, a package the audits use not declared in `package.json` (T35). The audits read one settings folder | Differs | Partly | Not built |
+| 14 Release | Partly: 14.2, a package the audits use not declared in `package.json` (T35). The audits read one settings folder | Differs | Partly | Not built |
 | 15 Android | Follows | Partly | Not built | Not built |
 | 16 The design handoff | Partly | Not checked | Not checked | Follows |
 
@@ -252,7 +252,7 @@ standard's Changes.
 
 | Who | What |
 |---|---|
-| Template | T12, T16, T23 to T26, T28 and T31 to T35. Record each in the standard's Changes as it lands |
+| Template | T12, T16, T23, T25, T26 and T31 to T35. Record each in the standard's Changes as it lands |
 | App A | `TEMPLATE.md` is written, with a row per rule and the three stages sized. Ship what is waiting first. Nothing from the standard goes into that work |
 | App B | `TEMPLATE.md` is written. Give T4 and T6 back. Bring back and its one short control into line (4.2, 3.2). Rebuild its scene frame on Screen when it is next touched |
 | App C | Build its screens on the Tabs shell with drawn chrome. The Header and TabBar it built to the contract are in the template (T1, T2, 16 Nov): take the template's at the next catch-up, where the pure module is `header-model.ts`. Move its lineage into `TEMPLATE.md` |

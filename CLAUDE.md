@@ -55,7 +55,8 @@ CI (`.github/workflows/ci.yml`): jobs `typecheck · lint · test` and
 rename). `malware-scan.yml` is never edited. GitHub Actions only checks.
 `native-compile.yml` compiles both phones natively, unsigned, on GitHub's runners, with R8 on, and
 scans the APK. It starts only by hand: the label `native-compile` on a pull request, or Run workflow.
-Put the label on before merging a native change: it is free, a failed EAS build is not.
+Put the label on before merging a native change: it is free, a failed EAS build is not. It compiles
+the commit it was put on: after a later native change, take it off, put it on again and wait.
 `store-scan.yml` reads the app against the App Store's and Google Play's rules on every pull request,
 with an outside scanner at a pinned commit. A critical or high finding fails it until the app is fixed
 or the finding is answered, with its reason, in `scripts/store-scan/waivers.json`: never waive one you

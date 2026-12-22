@@ -1057,7 +1057,7 @@ phone, and sends it nowhere.
 - **When** (`src/age/check.ts`, `use-age.ts`): at most once a launch, on the way in, before hosted
   sign-in and before Connect, whether the person comes from Welcome or from a link. A phone that
   holds the "under 18" mark reads again as the app opens.
-- **What follows** (`src/age/signal.ts`): only a range whose top is under 18 stops the app, at
+- **What follows** (`src/age/signal.ts`): only a range that ends under 18 stops the app, at
   "Automatos Go is for 18 and over". A declined sheet, a failure, no answer or an older phone lets
   the person in.
 - **What it keeps** (`src/age/mark.ts`): "under 18" (`automatos.under-18` in the encrypted store),
