@@ -79,6 +79,11 @@ stands and what this template still owes.
 **[prd/PRD-002-STORE-READINESS.md](prd/PRD-002-STORE-READINESS.md).** What the App Store and Google
 Play ask for: what the code now does, and what is left for a person.
 
+**[watch-standard.md](watch-standard.md)** and **[ipad-standard.md](ipad-standard.md).** How an
+Automatos app works on an Apple Watch and on an iPad: what belongs on a wrist, five screen templates,
+touch, haptics, the watch face, the link to the iPhone, and how a layout uses more room. Proposed on
+22 Dec 2026; no app is built on either yet.
+
 **[prd/PRD-001-AUTOMATOS-GO-V1.md](prd/PRD-001-AUTOMATOS-GO-V1.md).** The plan for v1: scope,
 decisions, waves and stories. Where it and the code differ, the code is right. Known differences:
 
