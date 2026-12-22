@@ -118,9 +118,10 @@ run it a second time.
   in `npx vitest run`. Without a credential a state line says "not checked".
 - Before the first submit of every native build, download its IPA and run
   `node scripts/release/scan-ipa.mjs <ipa>` (`docs/release/ipa-scan.md`): it must say PASS
-  (ITMS-90683). The same for Android, before an APK is shared or an AAB uploaded:
-  `node scripts/release/scan-apk.mjs <apk or aab>`. A permission a library brings fails it: block
-  it in `app.json`, or declare it there and record it in `docs/release/android-permissions.json`.
+  (ITMS-90683). The same for Android, before an APK is shared or an AAB's draft is rolled out (the
+  Play workflows upload a draft, which nobody gets): `node scripts/release/scan-apk.mjs <apk or aab>`.
+  A permission a library brings fails it: block it in `app.json`, or declare it there and record it
+  in `docs/release/android-permissions.json`.
 - Crash reporting's Sentry options are fixed policy (`src/observability/options.ts`, KR7): EU DSN
   only, the user's switch (on by default), `sendDefaultPii` false, never `setUser` or `Sentry.wrap`,
   no tracing, sessions, screenshots, view hierarchy or replays, scrubbed events and breadcrumbs.

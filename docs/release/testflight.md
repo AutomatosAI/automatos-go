@@ -39,9 +39,11 @@ test reads the update job's `environment` field instead.
   a development build and on the `testflight` update channel only
   (`src/voice/timing/use-timing.ts`). A `production`-profile build never mounts it.
 - **Android testers with an APK by link get no over-the-air updates.** `testflight.yml` publishes and
-  builds iOS only (`platform: ios`); the three Play workflows update only their own tracks. The `preview` profile's channel `preview` has no publisher. An Android tester
-  sees a change only in a new APK: `eas build --platform android --profile preview`, started by a
-  person, using one of the month's 15 Android builds [D43].
+  builds iOS only (`platform: ios`). Each of the three Play workflows publishes to its own channel (a
+  build promoted from internal to closed testing stays on `play-internal`: [android.md](android.md),
+  d1). The `preview` profile's channel `preview` has no publisher, so these testers see a change only
+  in a new APK: `eas build --platform android --profile preview`, started by a person, using one of
+  the month's 15 Android builds [D43].
 
 ## How a merge ships
 
