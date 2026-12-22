@@ -75,12 +75,26 @@ rolls it out in Play Console. EAS counts the version code (`appVersionSource: re
    does not know came with a library: block it in `app.json`, or record it with its reason in
    [android-permissions.json](android-permissions.json). A "clerk key" in `index.android.bundle` is
    read by hand first: about one clean build in a hundred gives that alarm for nothing
-   (`scripts/release/key-shapes.mjs` says why).
+   (`scripts/release/key-shapes.mjs` says why). If it is not a key and nothing else failed, the build
+   goes on, and the pull request says what was read.
 4. **Links (optional for testers).** Follow [universal-links.md](universal-links.md), steps 1 to 3,
    with this keystore's fingerprint.
 5. **Share.** The build's page has an "Install" button and a QR code (check the name on screen). Each
    tester lets their browser install unknown apps once (Android asks).
 6. These phones get no over-the-air update: a change reaches them only in a new APK.
+7. **Google's developer verification.** From January 2027 Google starts checking that an app belongs
+   to a verified developer: in seven stores first, then "over several months" in every country and
+   for every way to install, an APK from a link included. It gives no date for links. Where the
+   check applies, an app that is not registered installs only with adb, or after the phone's owner
+   turns on "Allow apps from unverified developers", which takes a day. To be ready: step c2
+   registers the app's name to the account, and the key this APK is signed with is added to it (Play
+   Console, "Android developer verification", "Package names": the SHA-256 from step 4; check the
+   names on screen). Google may ask for an APK signed with that key as proof, and does not say
+   whether the upload key counts by itself.
+   ([Announcement](https://developer.android.com/blog/posts/android-developer-verification-2027),
+   [questions and answers](https://developer.android.com/developer-verification/guides/faq),
+   [adding a key](https://support.google.com/googleplay/android-developer/answer/16762301), read 22
+   December 2026.)
 
 ## (b) Push
 
@@ -110,7 +124,8 @@ phone no push token without it. The app works, and a waiting question shows when
    days in a row before Google lets it apply for production (check the current numbers on screen):
    plan (d) around it. TO CONFIRM (owner): which kind the account is.
 2. **Create the app.** "Create app": the name and language in [store-listing.md](store-listing.md),
-   App, Free; accept the declarations.
+   App, Free; accept the declarations. Creating the app also registers `com.automatos.app` to the
+   account (a7).
 3. **App content** ("Policy", "App content"; check the names on screen), each from its page:
    - Privacy policy: `https://automatos.app/privacy`.
    - App access: [play-app-access.md](play-app-access.md).
