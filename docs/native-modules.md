@@ -213,10 +213,11 @@ US-002b wires every plugin the first build needs, so no later wave touches `app.
 | `@sentry/react-native` | `url: 'https://de.sentry.io/'`, `experimental_android.enableAndroidGradlePlugin: true` | Sentry EU (D44), see [Sentry source maps](#sentry-source-maps); R8's mapping, see [R8 on release builds](#r8-on-release-builds) |
 | `expo-localization`                      | none                                                                            | digest timezone                                                                                                                                                                                                                                                                      |
 | `expo-system-ui`                         | none                                                                            | carries `userInterfaceStyle: automatic` to Android (K11)                                                                                                                                                                                                                             |
-| `expo-build-properties`                  | iOS `deploymentTarget: '17.0'`, `extraPods`; Android `compileSdkVersion: 37`, `targetSdkVersion: 36`, `buildToolsVersion: '37.0.0'`, `packagingOptions.exclude`, `enableMinifyInReleaseBuilds: true`, `enableShrinkResourcesInReleaseBuilds: true`, `extraProguardRules` | US-001 (CLAUDE.md traps); see [Minimum OS versions](#minimum-os-versions) and [R8 on release builds](#r8-on-release-builds)                                                                                                                                                                                                            |
+| `expo-build-properties`                  | iOS `deploymentTarget: '17.0'`, `extraPods`; Android `compileSdkVersion: 36`, `targetSdkVersion: 36`, `buildToolsVersion: '36.0.0'`, `packagingOptions.exclude`, `enableMinifyInReleaseBuilds: true`, `enableShrinkResourcesInReleaseBuilds: true`, `extraProguardRules` | US-001 (CLAUDE.md traps); see [Minimum OS versions](#minimum-os-versions) and [R8 on release builds](#r8-on-release-builds)                                                                                                                                                                                                            |
 | `./plugins/with-pinned-background-modes` | none                                                                            | see [Background modes](#background-modes)                                                                                                                                                                                                                                            |
 | `./plugins/with-sentry-upload-guard`     | none                                                                            | see [Sentry source maps](#sentry-source-maps)                                                                                                                                                                                                                                        |
 | `./plugins/with-gradle-memory`           | none                                                                            | see [Gradle memory](#gradle-memory) |
+| `./plugins/with-legacy-storage-permission` | none | `WRITE_EXTERNAL_STORAGE` only on Android 9 and older, see [Android permissions](#android-permissions) |
 
 Prebuild applies some plugins without an entry (`@expo/prebuild-config`'s
 `withLegacyExpoPlugins` and the SDK's own; `expo config --type introspect` lists them in
@@ -362,6 +363,26 @@ aggregate.
   `android.usesCleartextTraffic: true` sets `android:usesCleartextTraffic="true"` on the
   application and the client's private-address rule (US-006) is the guard.
 
+Why Android allows plain http at all: a person can run Automatos on a computer at home and connect
+the phone to `http://192.168.1.20:8000`, or `http://box.local`, where no certificate authority
+issues a certificate. **Narrower was looked at and is not possible** (22 Dec 2026). A network security
+config's `<domain>` takes a host name or one exact address, known when the app is built. A home
+server's address is not, and there is no form for `192.168.0.0/16`; `includeSubdomains` works on names,
+so it could cover `.local` and no address. iOS has the rule Android lacks: `NSAllowsLocalNetworking`.
+
+So on Android the app itself refuses plain http anywhere else, at each way in:
+
+| Where | What it refuses |
+|---|---|
+| `src/connect/address.ts` | an `http://` address typed, scanned or opened from a link, unless the host is a private address or a `.local` name (`httpAllowedTo`, `src/lib/host-text.ts`) |
+| `src/api/client.ts` | the client is not made at all for an `http://` server off a private network, whatever was stored |
+| `src/api/transfer-request.ts` | a file download that is sent on to anything but https |
+| `src/lib/env.ts`, `scripts/check-release-env.js` | the hosted API and web addresses, unless https: at start, and before every build and update |
+
+While a phone is on a plain http server the screens say it is not encrypted
+(`src/connect/components/InsecureNetworkBanner.tsx`). `scan-apk.mjs` fails a build whose cleartext
+flag is not `app.json`'s.
+
 ## Android permissions
 
 `android.permissions` lists what the final manifest keeps; `android.blockedPermissions` gets
@@ -382,7 +403,9 @@ the Expo template's manifest, and each wired plugin's `withPermissions` call (20
 | `WAKE_LOCK`                        | LiveKit, the WebRTC plugin                                                                    | Auto Live                                                                                                                                                      |
 | `USE_BIOMETRIC`, `USE_FINGERPRINT` | `expo-local-authentication`                                                                   | the biometric check before approve or answer                                                                                                                   |
 | `VIBRATE`                          | Expo template, `expo-haptics`                                                                 | haptics                                                                                                                                                        |
-| `WRITE_EXTERNAL_STORAGE`           | Expo template, `expo-file-system`, `expo-image-picker`                                        | `launchCameraAsync` asks for it below Android 10 (`ImagePickerModule.kt` `ensureCameraPermissionsAreGranted`) and minSdk is 24; Android 10 and later never ask |
+| `WRITE_EXTERNAL_STORAGE`, on Android 9 and older only (`maxSdkVersion` 28) | Expo template, `expo-file-system`, `expo-image-picker`; limited by `plugins/with-legacy-storage-permission.js` | `launchCameraAsync` asks for it with the camera below Android 10 (`ImagePickerModule.kt` `ensureCameraPermissionsAreGranted`) and minSdk is 24, so removing it would break "Take a photo" on Android 7 to 9. Nothing else in the app uses it; Android 10 and later no longer see it |
+| `com.google.android.c2dm.permission.RECEIVE` | Firebase messaging through `expo-notifications` (Gradle) | how Google delivers push; a normal permission, no prompt |
+| `READ_APP_BADGE` and 15 launchers' own badge permissions (Samsung, HTC, Sony, Huawei, OPPO and others) | `me.leolin:ShortcutBadger` 1.1.22 through `expo-notifications` (Gradle) | the number on the app's icon; normal permissions, no prompt |
 
 | Blocked                                                                        | Added by                                               | Why                                                                                                                                                                                                                              |
 | ------------------------------------------------------------------------------ | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -394,17 +417,17 @@ the Expo template's manifest, and each wired plugin's `withPermissions` call (20
 | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `ACCESS_BACKGROUND_LOCATION` | no module                                              | blocked because Gradle dependencies (LiveKit's audioswitch and WebRTC, Firebase messaging, ML Kit barcode scanning, clerk-android, sentry-android) bring manifests this repository cannot inspect before the first Android build |
 | `READ_CONTACTS`, `WRITE_CONTACTS`                                              | no module                                              | as location                                                                                                                                                                                                                      |
 | `REORDER_TASKS` | `androidx.test:core` 1.7.0, a test library that reaches the release merge | nothing in the app moves tasks; found in the Android spike's merged manifest |
+| `com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE` | `com.android.installreferrer` 2.2 through `expo-application` (Gradle) | tells an app which advert or link it was installed from; the app never calls `getInstallReferrerAsync` and follows nobody's installs |
 
 `expo config --type introspect` shows the declared list kept and each blocked permission with
 `tools:node="remove"` (asserted in `app-config.test.ts`). The manifest merged with the Gradle
 dependencies was first seen in the Android spike's local build (1 Nov 2026,
-[android-spike.md](android-spike.md)). It keeps the allowed list plus what Gradle dependencies
-bring, which no test here can see: `READ_APP_BADGE` and launcher badge permissions (Samsung, HTC,
-Sony, Huawei, Oppo and others) from `me.leolin:ShortcutBadger` through `expo-notifications`, kept
-because the app sets the badge count; Google Play's install-referrer service from
-`com.android.installreferrer` through `expo-application`, which the app never calls; and
-`REORDER_TASKS`, now blocked. None of the blocked permissions is in it. The first EAS build's
-merged manifest stays the record (OT-R5).
+[android-spike.md](android-spike.md)). What Gradle dependencies bring, no test here can see: the
+badge permissions, Firebase's and the install-referrer service were read in the published libraries
+on 22 Dec 2026, and declared or blocked above, so the list is whole. The built file is what proves it:
+`node scripts/release/scan-apk.mjs <app.apk or app.aab>` reads the merged manifest and fails on a
+permission that is not on this list (`docs/release/android-permissions.json`), and
+`.github/workflows/native-compile.yml` runs it on the APK it makes (OT-R5).
 
 `android.allowBackup` is `false` (US-002f): Android's auto backup takes none of the app's data.
 `expo config --type introspect` shows `android:allowBackup="false"` on the application, with
@@ -424,9 +447,12 @@ pod asks for more:
 | `livekit-react-native` (`@livekit/react-native`)               | 10.0                                                                  |
 | React Native 0.81.5 (`min_ios_version_supported`)              | 15.1                                                                  |
 
-Android `compileSdkVersion` is 37 and `buildToolsVersion` 37.0.0 (Android 17), from the
-Android spike; React Native 0.81.5 itself pins 36 and 36.0.0, so 37 is past what it was tested
-with, though the build and the app run. `targetSdkVersion` is 36, Google Play's requirement:
+Android `compileSdkVersion` is 36 and `buildToolsVersion` 36.0.0: React Native 0.81.5's own levels.
+They were 37 from the Android spike until 22 Dec 2026. A cloud builder cannot use 37: its SDK
+manager installs that platform as `android-37.0`, and React Native 0.81.5's Android Gradle plugin
+(8.11) looks for `android-37`. An app built from this template stopped there on its first EAS Android
+build (15 Dec 2026). Nothing here asks for more than 36, and the spike's first build that worked was
+36. `targetSdkVersion` is 36, Google Play's requirement:
 targeting 37 turns on Android 17's behaviour changes, among them `ACCESS_LOCAL_NETWORK` as a
 runtime permission, which "Connect to your own server" on a home network would need, and no
 opt-out from orientation and resizing on large screens. Raising it is its own change, with that

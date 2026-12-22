@@ -22,7 +22,7 @@
     {
       "key": "NSSpeechRecognitionUsageDescription",
       "kind": "used",
-      "string": "Automatos Go turns what you say to Auto into text, using speech recognition on this iPhone.",
+      "string": "Automatos Go turns what you say to Auto into text with Apple's speech recognition, on this iPhone when it can.",
       "needs": ["Speech: SFSpeechRecognizer"],
       "proposed": "Automatos Go turns what you say into text on your iPhone, so you can talk to Auto."
     },
@@ -74,7 +74,7 @@
     },
     {
       "key": "NSSpeechRecognitionUsageDescription",
-      "difference": "Word order only: both say the speech becomes text on the iPhone. The code holds to that for the iPhone's own language (quick-ask always starts with requiresOnDeviceRecognition true: src/voice/quick-ask/recognition-policy.ts). Since 27 Oct 2026 (Gerard) a language chosen in Settings → Voice other than the iPhone's own is recognised on the iPhone when its dictation model is installed and otherwise by Apple's speech recognition, which both strings leave out; Settings says so under I speak. Saying it in the shipped string is an app.json edit (a native build), for Gerard."
+      "difference": "The proposal says the speech becomes text on the iPhone. That is so for the iPhone's own language (quick-ask starts with requiresOnDeviceRecognition true: src/voice/quick-ask/recognition-policy.ts). A language chosen in Settings → Voice other than the iPhone's own is recognised on the iPhone when its dictation model is installed and otherwise by Apple's speech recognition, so the shipped string says 'when it can' (22 Dec 2026)."
     },
     {
       "key": "NSPhotoLibraryUsageDescription",
