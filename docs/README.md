@@ -54,6 +54,8 @@ per layout, how push taps route, and the tests that pin each. All on `main`. The
 `testflight.yml` takes the fingerprint and either publishes an over-the-air update or builds iOS and
 sends it to TestFlight; `pr-check.yml` says on each PR which it will be. Also the manual run while
 the repository is not linked on expo.dev, the traps and the plan limits.
+[release/android.md](release/android.md) is the Android path: Google Play's tracks and the checks on
+a phone.
 
 **[native-modules.md](native-modules.md).** Every native module in the build, why it is there, its
 config plugin, the usage strings Apple requires, the privacy manifest, App Transport Security,
@@ -73,6 +75,9 @@ and the design handoff, each rule marked Must, Shaped or Own, with the file that
 test that holds it. Every app built from this template follows it and records where it differs.
 [app-standard-record.md](app-standard-record.md) is the tracking: the decisions, where each app
 stands and what this template still owes.
+
+**[prd/PRD-002-STORE-READINESS.md](prd/PRD-002-STORE-READINESS.md).** What the App Store and Google
+Play ask for: what the code now does, and what is left for a person.
 
 **[prd/PRD-001-AUTOMATOS-GO-V1.md](prd/PRD-001-AUTOMATOS-GO-V1.md).** The plan for v1: scope,
 decisions, waves and stories. Where it and the code differ, the code is right. Known differences:
