@@ -36,7 +36,11 @@ function providerWith(port: Partial<ClerkSessionPort> = {}) {
   const remove = vi.fn(async (_key: string) => undefined);
   const expiry = createExpirySignal();
   const provider = createClerkProvider(
-    { getToken: port.getToken ?? getToken, signOut: port.signOut ?? signOut },
+    {
+      getToken: port.getToken ?? getToken,
+      getSessionId: port.getSessionId ?? (() => 'sess_1'),
+      signOut: port.signOut ?? signOut,
+    },
     { expiry, secureKeys: { keys, remove } },
   );
   return { provider, getToken, signOut, remove, expiry };
@@ -76,7 +80,11 @@ describe('the Clerk provider: the token', () => {
     const getToken = vi.fn(async () => `fresh.${(made += 1)}`);
     const { provider } = providerWith({ getToken });
     const fresh = () => provider.getToken({ fresh: true });
-    expect(await Promise.all([fresh(), fresh(), fresh()])).toEqual(['fresh.1', 'fresh.1', 'fresh.1']);
+    expect(await Promise.all([fresh(), fresh(), fresh()])).toEqual([
+      'fresh.1',
+      'fresh.1',
+      'fresh.1',
+    ]);
     expect(getToken).toHaveBeenCalledTimes(1);
     expect(await fresh()).toBe('fresh.2');
   });
@@ -106,6 +114,27 @@ describe('the Clerk provider: the token', () => {
     expect(await provider.getToken({ fresh: true })).toBe('next.session.jwt');
     finish('last.session.jwt');
     expect(await last).toBe('last.session.jwt');
+  });
+
+  it('nor is one asked for while Clerk is still signing out', async () => {
+    const getToken = vi
+      .fn<ClerkSessionPort['getToken']>()
+      .mockReturnValueOnce(new Promise<never>(() => undefined))
+      .mockResolvedValue('next.session.jwt');
+    const signOut = async () => {
+      void provider.getToken({ fresh: true });
+    };
+    const { provider } = providerWith({ getToken, signOut });
+    await provider.signOut();
+    expect(await provider.getToken({ fresh: true })).toBe('next.session.jwt');
+  });
+
+  it('says which session its token is of, as Clerk has it at that moment', () => {
+    let session: string | null = 'sess_1';
+    const { provider } = providerWith({ getSessionId: () => session });
+    expect(provider.getSessionId?.()).toBe('sess_1');
+    session = null;
+    expect(provider.getSessionId?.()).toBeNull();
   });
 
   it('passes null through when signed out', async () => {

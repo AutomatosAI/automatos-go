@@ -23,6 +23,7 @@ export type TokenOptions = {
   readonly fresh?: boolean;
 };
 export type TokenGetter = (options?: TokenOptions) => Promise<string | null>;
+export type SessionIdGetter = () => string | null;
 export type WorkspaceIdGetter = () => string | null;
 export type AuthHeaders = Readonly<Record<string, string>>;
 

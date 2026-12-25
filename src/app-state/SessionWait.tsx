@@ -1,9 +1,10 @@
 // Shown wherever a screen cannot go on until the app knows who is signed in (AuthSession's isLoaded,
 // or its reach for the hosted sign-in): the gate, Welcome, Connect, a pairing link and the
 // signed-out group's layout. Loading while the sign-in service is being tried; once it could not be
-// reached, the style's Not running screen for the hosted server, whose Check again (and its quiet
-// check every 5 seconds) tries again behind it: it stays until the service has been reached, and
-// then the app opens in place, so the route and any link being opened are kept.
+// reached, the style's Not running screen for the hosted server, whose Check again tries again
+// behind it, as its quiet check every 5 seconds does once the hosted server answers (with that
+// server down the app has nothing to open): it stays until the service has been reached, and then
+// the app opens in place, so the route and any link being opened are kept.
 // There is no Sign out on it: Clerk cannot hear one now. A screen that has somewhere to go back to
 // passes onBack.
 

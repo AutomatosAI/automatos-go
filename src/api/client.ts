@@ -23,6 +23,7 @@ import {
   buildAuthHeaders,
   createHeadersFor,
   type AuthHeaders,
+  type SessionIdGetter,
   type TokenGetter,
   type WorkspaceIdGetter,
 } from './auth-headers';
@@ -63,6 +64,8 @@ export type ApiClientOptions = {
   readonly server: Server;
   /** The active sign-in provider's token (null when signed out); a new one when asked for fresh. */
   readonly getToken: TokenGetter;
+  /** Which session that token is of (token-retry.ts); left out by a provider that has only one. */
+  readonly getSessionId?: SessionIdGetter;
   /** The workspace id read back from GET /api/workspaces/current (null until known). */
   readonly getWorkspaceId: WorkspaceIdGetter;
   readonly transport: Transport;
@@ -150,6 +153,7 @@ export interface ApiClient {
 type Context = {
   readonly server: Server;
   readonly getToken: TokenGetter;
+  readonly getSessionId?: SessionIdGetter;
   readonly getWorkspaceId: WorkspaceIdGetter;
   readonly transport: Transport;
   readonly getLanguage?: LanguageGetter;
@@ -355,6 +359,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const ctx: Context = {
     server: options.server,
     getToken: options.getToken,
+    getSessionId: options.getSessionId,
     getWorkspaceId: options.getWorkspaceId,
     transport: options.transport,
     getLanguage: options.getLanguage,

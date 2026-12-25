@@ -68,7 +68,7 @@ export function useClerkSession(): ClerkSessionBinding {
   useEffect(() => wait.start(), [wait]);
   const gaveUp = useSyncExternalStore(wait.subscribe, wait.gaveUp, wait.gaveUp);
 
-  const latest = useRef<ClerkSessionPort>({
+  const latest = useRef<Pick<ClerkSessionPort, 'getToken' | 'signOut'>>({
     getToken,
     signOut: () => leaveClerk({ isLoaded: loadedBefore, held, signOut }),
   });
@@ -80,6 +80,7 @@ export function useClerkSession(): ClerkSessionBinding {
   }, [getToken, signOut, loadedBefore, held]);
   const [port] = useState<ClerkSessionPort>(() => ({
     getToken: (options) => latest.current.getToken(options),
+    getSessionId: () => clerk.session?.id ?? null,
     signOut: () => latest.current.signOut(),
   }));
 

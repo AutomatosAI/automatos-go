@@ -88,8 +88,10 @@ export async function leaveClerk({ isLoaded, held, signOut }: LeaveClerkInput): 
 
 type StatusListener = (status: string) => void;
 
-/** What the wait needs of @clerk/react's Clerk (useClerk). */
+/** What the wait and the session's port need of @clerk/react's Clerk (useClerk). */
 export type LoadingClerk = {
+  /** The active session, read live: none when signed out or before Clerk has loaded. */
+  readonly session?: { readonly id: string } | null;
   readonly on: (event: 'status', listener: StatusListener, options?: { notify: boolean }) => void;
   readonly off: (event: 'status', listener: StatusListener) => void;
   /** Loads the same instance again; not in Clerk's types. */

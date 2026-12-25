@@ -1,7 +1,8 @@
-// What clerk-session.ts relies on in the installed @clerk/react, which its types do not promise: a
-// headless Clerk whose first load fails says 'error' and stays there, and loadHeadlessClerk() on the
-// same instance loads it. A Clerk upgrade that changes either fails here, before a phone with no
-// signal is left waiting for good. The real provider, over a fake clerk-js whose first load fails.
+// What the hosted session relies on in the installed @clerk/react, which its types do not promise: a
+// headless Clerk whose first load fails says 'error' and stays there, loadHeadlessClerk() on the
+// same instance loads it, and its `session` is the one open now, not the last render's. A Clerk
+// upgrade that changes any of them fails here, before a phone with no signal is left waiting for
+// good. The real provider, over a fake clerk-js whose first load fails.
 
 import { createRequire } from 'node:module';
 import * as React from 'react';
@@ -29,6 +30,7 @@ function fakeClerkJs() {
   const network = { online: false, loads: 0 };
   const clerkJs = {
     loaded: false,
+    session: null as { readonly id: string } | null,
     load: async () => {
       network.loads += 1;
       if (!network.online) throw new TypeError('Network request failed');
@@ -65,7 +67,7 @@ function mount(clerkJs: unknown): ClerkInstance {
 
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-describe('the installed @clerk/react, when its first load fails', () => {
+describe('the installed @clerk/react', () => {
   beforeEach(() => {
     vi.stubGlobal('React', React);
   });
@@ -73,7 +75,7 @@ describe('the installed @clerk/react, when its first load fails', () => {
     vi.unstubAllGlobals();
   });
 
-  it("says 'error' and stays there with the network back: it never tries again itself", async () => {
+  it("says 'error' when its first load fails, and never tries again itself", async () => {
     const { clerkJs, network } = fakeClerkJs();
     const clerk = mount(clerkJs);
     expect(clerk.status).toBe('loading');
@@ -85,7 +87,7 @@ describe('the installed @clerk/react, when its first load fails', () => {
     expect(network.loads).toBe(1);
   });
 
-  it('the wait gives up, and its retry loads the same instance', async () => {
+  it('that failed to load: the wait gives up, and its retry loads the same instance', async () => {
     const { clerkJs, network } = fakeClerkJs();
     const clerk = mount(clerkJs);
     const wait = createClerkWait(clerk);
@@ -102,6 +104,18 @@ describe('the installed @clerk/react, when its first load fails', () => {
     expect(clerk.loaded).toBe(true);
     expect(network.loads).toBe(3);
     stop();
+  });
+
+  it('its session is the one open now, on the instance the first render was given', async () => {
+    const { clerkJs, network } = fakeClerkJs();
+    network.online = true;
+    const clerk = mount(clerkJs);
+    await settled();
+    expect(clerk.session).toBeNull();
+    clerkJs.session = { id: 'sess_1' };
+    expect(clerk.session?.id).toBe('sess_1');
+    clerkJs.session = { id: 'sess_2' };
+    expect(clerk.session?.id).toBe('sess_2');
   });
 
   it('a wait that starts after the failure hears it', async () => {

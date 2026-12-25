@@ -64,7 +64,10 @@ async function failureOf(promise: Promise<unknown>): Promise<unknown> {
 
 type Call = (client: ApiClient, signal?: AbortSignal) => Promise<unknown>;
 const CALLS: readonly (readonly [string, Call])[] = [
-  ['request', (client, signal) => client.request(APPROVE, { body: { decision: 'approve' }, signal })],
+  [
+    'request',
+    (client, signal) => client.request(APPROVE, { body: { decision: 'approve' }, signal }),
+  ],
   ['stream', (client, signal) => client.stream(APPROVE, { body: { message: 'hi' }, signal })],
   ['binary', (client, signal) => client.binary(APPROVE, { body: { text: 'hi' }, signal })],
   ['file', (client, signal) => client.file(FILE_URL, { signal })],
@@ -105,6 +108,32 @@ describe.each(CALLS)('a refused %s', (_name, call) => {
     expect(transport.calls).toHaveLength(1);
     expect(onAuthExpired).toHaveBeenCalledTimes(1);
     expect(onAuthExpired).toHaveBeenCalledWith(error);
+  });
+
+  it.each([
+    ['before the refusal came', 'refusal'],
+    ['while the new token was made', 'fresh'],
+  ])('is never sent as somebody who signed in %s, and says nothing of them', async (_when, at) => {
+    let session: string | null = 'sess_1';
+    const signIn = (step: string) => {
+      if (step === at) session = 'sess_2';
+    };
+    const transport = serverRefusing((request) => {
+      signIn('refusal');
+      return bearerIs(OLD)(request);
+    });
+    const getToken = tokens(async () => {
+      signIn('fresh');
+      return NEW;
+    });
+    const { client, onAuthExpired } = clientOver(transport, {
+      getToken,
+      getSessionId: () => session,
+    });
+    expect(await failureOf(call(client))).toMatchObject({ kind: 'auth', status: 401 });
+    expect(session).toBe('sess_2');
+    expect(bearers(transport)).toEqual([`Bearer ${OLD}`]);
+    expect(onAuthExpired).not.toHaveBeenCalled();
   });
 
   it('is never sent when the provider does not answer: the network, at the cap', async () => {
@@ -149,6 +178,30 @@ describe('when the provider cannot make a new token', () => {
     expect(await failureOf(client.request(APPROVE))).toMatchObject({ kind: 'network' });
     expect(transport.calls).toHaveLength(1);
     expect(onAuthExpired).not.toHaveBeenCalled();
+  });
+});
+
+describe('the session a call began in', () => {
+  it('still open, the call is sent again', async () => {
+    const transport = serverRefusing(bearerIs(OLD));
+    const { client } = clientOver(transport, { getSessionId: () => 'sess_1' });
+    await client.request(APPROVE);
+    expect(bearers(transport)).toEqual([`Bearer ${OLD}`, `Bearer ${NEW}`]);
+  });
+
+  it('over, with nobody signed in since: the session has ended', async () => {
+    let session: string | null = 'sess_1';
+    const transport = serverRefusing(() => {
+      session = null;
+      return true;
+    });
+    const { client, onAuthExpired } = clientOver(transport, {
+      getToken: tokens(async () => null),
+      getSessionId: () => session,
+    });
+    expect(await failureOf(client.request(APPROVE))).toMatchObject({ kind: 'auth', status: 401 });
+    expect(transport.calls).toHaveLength(1);
+    expect(onAuthExpired).toHaveBeenCalledTimes(1);
   });
 });
 

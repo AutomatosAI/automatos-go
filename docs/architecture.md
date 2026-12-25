@@ -126,7 +126,8 @@ token and is sent once more ([token-retry.ts](../src/api/token-retry.ts)). Clerk
 past its own cache; a paired phone has only the one, so its refusal ends the pairing. The person is
 signed out when the provider has no other token, or when Clerk itself refuses the session. A call
 refused twice, the second time with a token made a moment before, is the server's error, and nobody
-is signed out. Every hosted sign-in, like every pairing, starts from a cleared phone
+is signed out. A call belongs to the session it began in: refused once somebody else has signed in,
+it is not sent again. Every hosted sign-in, like every pairing, starts from a cleared phone
 ([use-clear-last-session.ts](../src/app-state/use-clear-last-session.ts)).
 
 [AuthRoot.tsx](../src/auth/AuthRoot.tsx) mounts the tree for the current server. An own server

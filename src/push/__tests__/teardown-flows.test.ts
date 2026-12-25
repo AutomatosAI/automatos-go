@@ -200,6 +200,7 @@ describe("the provider's onExpired (no connect file edited)", () => {
     const provider = createClerkProvider(
       {
         getToken: async () => Promise.reject(Object.assign(new Error('expired'), { status: 401 })),
+        getSessionId: () => 'sess_1',
         signOut: async () => undefined,
       },
       {

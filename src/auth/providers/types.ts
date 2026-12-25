@@ -18,6 +18,11 @@ export interface AuthProvider {
    * that cannot answers what it holds.
    */
   getToken(options?: TokenOptions): Promise<string | null>;
+  /**
+   * The session getToken answers for at this moment, null when signed out: a refused call is sent
+   * again only in the session it began in. A provider with one session for life leaves it out.
+   */
+  readonly getSessionId?: () => string | null;
   /** Ends the session and deletes what this phone holds for it. */
   signOut(): Promise<void>;
   /**

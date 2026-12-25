@@ -112,7 +112,8 @@ describe('every sign-in starts from a cleared phone', () => {
     const clearing = read('src', 'app-state', 'use-clear-last-session.ts');
     const ended = clearing.indexOf('await endSession();');
     expect(ended).toBeGreaterThan(-1);
-    expect(clearing.indexOf('await clearShown({ port: pushNatives.port });')).toBeGreaterThan(ended);
+    const shown = clearing.indexOf('await clearShownForNext({ port: pushNatives.port });');
+    expect(shown).toBeGreaterThan(ended);
   });
 });
 

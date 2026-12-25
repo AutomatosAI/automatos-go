@@ -9,12 +9,12 @@ import { useCallback } from 'react';
 
 import { useServerSwitch } from '../connect/use-server-switch';
 import { pushNatives } from '../push/natives';
-import { clearShown } from '../push/teardown';
+import { clearShownForNext } from '../push/teardown';
 
 export function useClearLastSession(): () => Promise<void> {
   const { endSession } = useServerSwitch();
   return useCallback(async () => {
     await endSession();
-    await clearShown({ port: pushNatives.port });
+    await clearShownForNext({ port: pushNatives.port });
   }, [endSession]);
 }

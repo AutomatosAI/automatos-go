@@ -45,11 +45,11 @@ describe('the expired-listener contract', () => {
   });
 });
 
-function clerkBinding(token: string | null = 'mobile.session.jwt') {
+function clerkBinding(token: string | null = 'mobile.session.jwt', getSessionId = () => 'sess_1') {
   const getToken = vi.fn(async () => token);
   const binding = bindProvider((expiry) =>
     createClerkProvider(
-      { getToken, signOut: async () => undefined },
+      { getToken, getSessionId, signOut: async () => undefined },
       { expiry, secureKeys: { keys: async () => [], remove: async () => undefined } },
     ),
   );
@@ -83,6 +83,26 @@ describe('the provider bound into the API client', () => {
     });
     await expect(client.request(routes.workspaceCurrent)).rejects.toMatchObject({ kind: 'auth' });
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('a 401 for a call of the session before reaches nobody: the one open now goes on', async () => {
+    let session = 'sess_1';
+    const { provider, clientAuth } = clerkBinding(undefined, () => session);
+    const listener = vi.fn();
+    provider.onExpired(listener);
+    const transport = fakeTransport(() => {
+      session = 'sess_2';
+      return reply(401);
+    });
+    const client = createApiClient({
+      server: SERVER,
+      getWorkspaceId: () => null,
+      transport,
+      ...clientAuth,
+    });
+    await expect(client.request(routes.workspaceCurrent)).rejects.toMatchObject({ kind: 'auth' });
+    expect(transport.calls).toHaveLength(1);
+    expect(listener).not.toHaveBeenCalled();
   });
 
   it('a 403 is not an expiry', async () => {

@@ -30,9 +30,11 @@ type ClerkTokenOptions = { readonly template: string; readonly skipCache?: true 
 const TOKEN_OPTIONS: ClerkTokenOptions = Object.freeze({ template: MOBILE_TOKEN_TEMPLATE });
 const FRESH_TOKEN_OPTIONS: ClerkTokenOptions = Object.freeze({ ...TOKEN_OPTIONS, skipCache: true });
 
-/** The two calls of @clerk/expo's useAuth the provider needs. */
+/** What the provider needs of @clerk/expo: useAuth's two calls, and the session Clerk is in. */
 export type ClerkSessionPort = {
   readonly getToken: (options: ClerkTokenOptions) => Promise<string | null>;
+  /** Clerk's active session now, not the last render's; null when signed out. */
+  readonly getSessionId: () => string | null;
   readonly signOut: () => Promise<void>;
 };
 
@@ -103,6 +105,7 @@ export function createClerkProvider(
   return Object.freeze({
     kind: 'clerk' as const,
     getToken: (options?: TokenOptions) => (options?.fresh ? fresh.ask() : ask(TOKEN_OPTIONS)),
+    getSessionId: clerk.getSessionId,
     /** Clerk first (it still needs its client item); the person's items go only once it is done. */
     signOut: async () => {
       // a token still being made is this session's: the next one never shares it
@@ -112,6 +115,8 @@ export function createClerkProvider(
       } catch (error) {
         throw clerkFailure(error);
       }
+      // nor one asked for while Clerk was signing out
+      fresh.forget();
       await clearUserKeys(secureKeys);
     },
     onExpired: expiry.subscribe,

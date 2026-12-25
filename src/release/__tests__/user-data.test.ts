@@ -189,7 +189,7 @@ function hostedProvider(phone: Phone, signOut?: () => Promise<void>) {
     await signOut?.();
   };
   return createClerkProvider(
-    { getToken: async () => 'session.jwt', signOut: clerkSignOut },
+    { getToken: async () => 'session.jwt', getSessionId: () => 'sess_1', signOut: clerkSignOut },
     { expiry: createExpirySignal(), secureKeys: phone.registry },
   );
 }
@@ -249,7 +249,11 @@ describe('(b) leaving: one clearUserData', () => {
     const held = await signInHeld(phone.registry);
     const never = () => new Promise<never>(() => undefined);
     const blocked = createClerkProvider(
-      { getToken: never, signOut: () => leaveClerk({ isLoaded: false, held, signOut: never }) },
+      {
+        getToken: never,
+        getSessionId: () => null,
+        signOut: () => leaveClerk({ isLoaded: false, held, signOut: never }),
+      },
       { expiry: createExpirySignal(), secureKeys: phone.registry },
     );
     const { serverSwitch, servers } = await switchOver(phone, blocked, null);
