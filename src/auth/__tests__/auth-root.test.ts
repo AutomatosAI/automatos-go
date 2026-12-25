@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CurrentServerSnapshot } from '../../connect/current-server';
 import { RECORD } from '../../connect/__tests__/paired-record';
 
-const clerk = vi.hoisted(() => ({ providers: 0, hooks: 0 }));
+const clerk = vi.hoisted(() => ({ providers: 0, hooks: 0, loaded: true }));
 const shell = vi.hoisted(() => ({
   snapshot: { status: 'loading' } as unknown,
   segments: [] as string[],
@@ -28,11 +28,12 @@ vi.mock('@clerk/expo', () => ({
     return {
       getToken: async () => null,
       signOut: async () => undefined,
-      isLoaded: true,
-      isSignedIn: false,
-      userId: null,
+      isLoaded: clerk.loaded,
+      isSignedIn: clerk.loaded ? false : undefined,
+      userId: clerk.loaded ? null : undefined,
     };
   },
+  useClerk: () => ({ on: () => undefined, off: () => undefined }),
 }));
 vi.mock('@clerk/expo-passkeys', () => ({ passkeys: {} }));
 vi.mock('expo-router', () => ({ useSegments: () => shell.segments }));
@@ -47,7 +48,9 @@ vi.mock('../../lib/env', async (original) => ({
   ...(await original<typeof import('../../lib/env')>()),
   env: shell.env,
 }));
-vi.mock('../../lib/secure-store', () => ({ secureKeys: { wipe: async () => undefined } }));
+vi.mock('../../lib/secure-store', () => ({
+  secureKeys: { wipe: async () => undefined, read: async () => null, remove: async () => undefined },
+}));
 vi.mock('../../connect/device-store', () => ({
   deviceStore: {
     load: async () => RECORD,
@@ -75,8 +78,9 @@ const HOSTED_ENV = { apiUrl: 'https://api.example.test', clerkPublishableKey: 'p
 
 /** What the screens under the root see of the session. */
 function SessionProbe() {
-  const { provider, isLoaded, isSignedIn, ownerId } = useAuthSession();
-  return `${provider.kind}|loaded=${isLoaded}|signedIn=${isSignedIn}|owner=${ownerId ?? ''}`;
+  const { provider, isLoaded, isSignedIn, ownerId, reach } = useAuthSession();
+  const session = `loaded=${isLoaded}|signedIn=${isSignedIn}|owner=${ownerId ?? ''}`;
+  return `${provider.kind}|${session}|${reach}`;
 }
 
 /** The rendered text, with the renderer's HTML escapes read back. */
@@ -92,6 +96,7 @@ const HOSTED: CurrentServerSnapshot = { status: 'ready', own: null, ended: null 
 beforeEach(() => {
   clerk.providers = 0;
   clerk.hooks = 0;
+  clerk.loaded = true;
   shell.segments = [];
   Object.assign(shell.env, { apiUrl: '', clerkPublishableKey: '' });
 });
@@ -100,7 +105,7 @@ describe('AuthRoot for an own server (source own)', () => {
   it('mounts the device session and no ClerkProvider, and calls no Clerk hook', () => {
     Object.assign(shell.env, HOSTED_ENV); // even in a build that can sign in to the hosted server
     const markup = renderTree(OWN);
-    expect(markup).toBe(`device|loaded=true|signedIn=true|owner=${RECORD.deviceId}`);
+    expect(markup).toBe(`device|loaded=true|signedIn=true|owner=${RECORD.deviceId}|ready`);
     expect(clerk.providers).toBe(0);
     expect(clerk.hooks).toBe(0);
   });
@@ -113,14 +118,20 @@ describe('AuthRoot for an own server (source own)', () => {
 describe('AuthRoot for the built-in hosted server', () => {
   it('mounts ClerkProvider and its session when the build can sign in (the mocks see Clerk)', () => {
     Object.assign(shell.env, HOSTED_ENV);
-    expect(renderTree(HOSTED)).toBe('clerk|loaded=true|signedIn=false|owner=');
+    expect(renderTree(HOSTED)).toBe('clerk|loaded=true|signedIn=false|owner=|ready');
     expect(clerk.providers).toBe(1);
     expect(clerk.hooks).toBe(1);
   });
 
+  it('waits, being tried, until the keychain or Clerk has said who is signed in', () => {
+    Object.assign(shell.env, HOSTED_ENV);
+    clerk.loaded = false;
+    expect(renderTree(HOSTED)).toBe('clerk|loaded=false|signedIn=false|owner=|trying');
+  });
+
   it('without a Clerk key, signs no one in and still opens Welcome and Connect (KC2)', () => {
     Object.assign(shell.env, { apiUrl: HOSTED_ENV.apiUrl });
-    expect(renderTree(HOSTED)).toBe('clerk|loaded=true|signedIn=false|owner=');
+    expect(renderTree(HOSTED)).toBe('clerk|loaded=true|signedIn=false|owner=|ready');
     expect(clerk.providers + clerk.hooks).toBe(0);
   });
 

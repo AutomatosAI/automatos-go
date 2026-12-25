@@ -77,13 +77,13 @@ describe('Connect holds until the session has loaded (KC8, review P001N-RVW-1)',
     expect(connect()).not.toContain('connectSwitchQuestion(');
   });
 
-  it("renders the foundation's LoadingState for loading, before the question or the flow", () => {
+  it("renders the shell's SessionWait for loading, before the question or the flow", () => {
     const entry = body('ConnectEntry');
-    expect(entry).toContain("if (entry.kind === 'loading') return <Holding />;");
-    expect(entry.indexOf('<Holding />')).toBeLessThan(entry.indexOf('<SwitchQuestion'));
-    expect(entry.indexOf('<Holding />')).toBeLessThan(entry.indexOf('<ConnectFlow'));
-    expect(body('Holding')).toContain('<LoadingState />');
-    expect(connect()).toMatch(/import \{[^}]*\bLoadingState\b[^}]*\} from '\.\.\/\.\.\/ui';/);
+    expect(entry).toContain("if (entry.kind === 'loading') return <SessionWait />;");
+    expect(entry.indexOf('<SessionWait />')).toBeLessThan(entry.indexOf('<SwitchQuestion'));
+    expect(entry.indexOf('<SessionWait />')).toBeLessThan(entry.indexOf('<ConnectFlow'));
+    // never a bare spinner: a sign-in service that can't be reached is said, with another try
+    expect(connect()).not.toContain('<LoadingState');
   });
 
   it('runs discovery only inside the flow, which mounts after the decision', () => {

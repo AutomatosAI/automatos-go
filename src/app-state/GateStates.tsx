@@ -3,7 +3,8 @@
 // (US-007a: no Retry, the server has said no) and an own server that does not answer
 // (src/connect/components/NotRunning.tsx, US-006h). Every one a signed-in person can be stuck on
 // offers the way out: Sign out on the hosted server (use-sign-out.ts), Forget this server on an own
-// one, asked first (src/connect/components/ForgetServer.tsx).
+// one, asked first (src/connect/components/ForgetServer.tsx). Before anyone is known to be signed in
+// there is nothing to leave: the wait for the session (SessionWait.tsx) has none.
 
 import type { LucideIcon } from 'lucide-react-native';
 import { type ReactNode } from 'react';
@@ -11,6 +12,7 @@ import { StyleSheet, View } from 'react-native';
 import CirclePause from 'lucide-react-native/icons/circle-pause';
 import UserX from 'lucide-react-native/icons/user-x';
 
+import { ApiError } from '../api/errors';
 import { ForgetServer } from '../connect/components/ForgetServer';
 import { NotRunning } from '../connect/components/NotRunning';
 import { ownServer } from '../connect/current-server';
@@ -59,6 +61,19 @@ export function GateLoading({ label }: { readonly label?: string }) {
     <Screen>
       <View style={styles.centre}>
         <LoadingState label={label} />
+      </View>
+    </Screen>
+  );
+}
+
+const NO_ANSWER = new ApiError('network');
+
+/** The sign-in service could not be reached (SessionWait.tsx), with no edge screen to say it. */
+export function GateUnreachable({ onRetry }: { readonly onRetry: () => void }) {
+  return (
+    <Screen scroll>
+      <View style={styles.centre}>
+        <ErrorState error={NO_ANSWER} title={SHELL_COPY.discoveryErrorTitle} onRetry={onRetry} />
       </View>
     </Screen>
   );

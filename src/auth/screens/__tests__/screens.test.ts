@@ -104,6 +104,19 @@ describe('the sign-in routes', () => {
   });
 });
 
+describe('every sign-in starts from a cleared phone', () => {
+  it('the screen hands the step machine the clearing: endSession, then what push shows', () => {
+    const screen = SCREENS.find((s) => s.name === 'SignInScreen')?.source ?? '';
+    expect(screen).toContain('const clearLast = useClearLastSession();');
+    expect(screen).toContain('() => latestClear.current(),');
+    const clearing = read('src', 'app-state', 'use-clear-last-session.ts');
+    const ended = clearing.indexOf('await endSession();');
+    expect(ended).toBeGreaterThan(-1);
+    const shown = clearing.indexOf('await clearShownForNext({ port: pushNatives.port });');
+    expect(shown).toBeGreaterThan(ended);
+  });
+});
+
 describe('sign-in only (D5, D6, LEAD-20OCT-SIGNUP)', () => {
   it("the lead line is 'Sign in with your Automatos account'", () => {
     expect(SIGN_IN_SCREEN_COPY.lead).toBe('Sign in with your Automatos account');

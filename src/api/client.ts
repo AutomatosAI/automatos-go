@@ -11,8 +11,10 @@
 // is never followed: it is an error of its status's kind that keeps where it pointed, and a 429 is
 // a limit that keeps when it lifts (its Retry-After, against the injected clock). Every call
 // also says the language the person chose ("I speak") as Accept-Language, so the server writes its
-// copy in it (accept-language.ts); Automatic sends none. The transport is injected; the real one
-// (transport.ts, expo/fetch) is wired by the app shell, never by tests.
+// copy in it (accept-language.ts); Automatic sends none. The provider's token is waited for under a
+// cap, and a call the server refuses (401) has one more try with a new token before anyone is
+// signed out (token-retry.ts). The transport is injected; the real one (transport.ts, expo/fetch)
+// is wired by the app shell, never by tests.
 
 import type { z } from 'zod';
 
@@ -20,8 +22,8 @@ import { acceptLanguageHeaders, readLanguage, type LanguageGetter } from './acce
 import {
   buildAuthHeaders,
   createHeadersFor,
-  resolveToken,
   type AuthHeaders,
+  type SessionIdGetter,
   type TokenGetter,
   type WorkspaceIdGetter,
 } from './auth-headers';
@@ -43,6 +45,7 @@ import { isServerOrigin } from '../lib/host-text';
 import type { Server } from './server';
 import { opened } from './opened-stream';
 import { streamLimits } from './stream-limits';
+import { withToken } from './token-retry';
 import { openFile, type FileBody, type FileCallOptions, type FilePort } from './transfer-request';
 import type {
   StreamingResponse,
@@ -56,22 +59,26 @@ const CONTENT_TYPE_HEADER = 'Content-Type';
 const LOCATION_HEADER = 'location';
 const RETRY_AFTER_HEADER = 'retry-after';
 const JSON_CONTENT_TYPE = 'application/json';
-const UNAUTHORIZED = 401;
 
 export type ApiClientOptions = {
   readonly server: Server;
-  /** The active sign-in provider's token (null when signed out). */
+  /** The active sign-in provider's token (null when signed out); a new one when asked for fresh. */
   readonly getToken: TokenGetter;
+  /** Which session that token is of (token-retry.ts); left out by a provider that has only one. */
+  readonly getSessionId?: SessionIdGetter;
   /** The workspace id read back from GET /api/workspaces/current (null until known). */
   readonly getWorkspaceId: WorkspaceIdGetter;
   readonly transport: Transport;
   /** "I speak" ('en', 'pt-BR', 'auto'), read on every call; none or Automatic sends no header. */
   readonly getLanguage?: LanguageGetter;
   /**
-   * Called on a 401 with its ApiError (the code says why: a paired phone's device_revoked), once per
-   * token: concurrent 401s on the same token call it once.
+   * Called on a 401 when the provider has no newer token (token-retry.ts), with its ApiError (the
+   * code says why: a paired phone's device_revoked), once per token: concurrent 401s on the same
+   * token call it once.
    */
   readonly onAuthExpired?: (error?: ApiError) => void;
+  /** How long the provider has to give a call its token (TOKEN_TIMEOUT_MS when not given). */
+  readonly tokenTimeoutMs?: number;
   readonly timeoutMs?: number;
   readonly connectTimeoutMs?: number;
   /** The clock a limit's lift is read against (epoch ms); the phone's own when not given. */
@@ -146,9 +153,11 @@ export interface ApiClient {
 type Context = {
   readonly server: Server;
   readonly getToken: TokenGetter;
+  readonly getSessionId?: SessionIdGetter;
   readonly getWorkspaceId: WorkspaceIdGetter;
   readonly transport: Transport;
   readonly getLanguage?: LanguageGetter;
+  readonly tokenTimeoutMs?: number;
   readonly timeoutMs: number;
   readonly connectTimeoutMs: number;
   readonly streamIdleTimeoutMs: number;
@@ -157,10 +166,8 @@ type Context = {
   readonly expired: (token: string | null, error: ApiError) => void;
 };
 
-type Prepared = {
-  readonly request: Omit<TransportRequest, 'signal'>;
-  readonly token: string | null;
-};
+/** A call ready but for its token: each try makes its request from the token it is given. */
+type Prepared = (token: string | null) => Omit<TransportRequest, 'signal'>;
 
 type AnyCallOptions = CallOptions & { readonly schema?: z.ZodTypeAny };
 
@@ -186,24 +193,25 @@ function encodeBody(body: unknown): { body?: string | FormData; headers: Record<
   return { body: JSON.stringify(body), headers: { [CONTENT_TYPE_HEADER]: JSON_CONTENT_TYPE } };
 }
 
-/** The headers every call to the client's own server carries, and the token in them. */
-async function signed(ctx: Context) {
-  const token = await resolveToken(ctx.getToken);
-  const headers = {
+/** The headers every call to the client's own server carries. */
+function signedHeaders(ctx: Context, token: string | null): Readonly<Record<string, string>> {
+  return {
     ...acceptLanguageHeaders(readLanguage(ctx.getLanguage)),
     ...buildAuthHeaders(token, ctx.getWorkspaceId()),
   };
-  return { token, headers };
 }
 
-/** URL, body and headers; a bad path parameter throws here, before anything is sent. */
-async function prepare(ctx: Context, route: Route, call: CallOptions): Promise<Prepared> {
+/** URL, body and headers; a bad path parameter throws here, before a token is even asked for. */
+function prepare(ctx: Context, route: Route, call: CallOptions): Prepared {
   const url = buildUrl(ctx.server.apiUrl, route.path, call.params, call.query);
   const encoded = encodeBody(call.body);
-  const { token, headers: own } = await signed(ctx);
-  const headers = { ...encoded.headers, ...own };
   const body = encoded.body === undefined ? {} : { body: encoded.body };
-  return { token, request: { url, method: route.method, headers, ...body } };
+  return (token) => ({
+    url,
+    method: route.method,
+    headers: { ...encoded.headers, ...signedHeaders(ctx, token) },
+    ...body,
+  });
 }
 
 function decoded(bytes: Uint8Array): string {
@@ -219,23 +227,14 @@ async function errorBody(response: TransportResponse): Promise<string> {
   }
 }
 
-async function checked<R extends TransportResponse>(
-  ctx: Context,
-  response: R,
-  token: string | null,
-): Promise<R> {
+/** OK through; anything else is its ApiError. What a 401 leads to is token-retry.ts's to say. */
+async function checked<R extends TransportResponse>(ctx: Context, response: R): Promise<R> {
   if (isOk(response.status)) return response;
   // a redirect is an answer like any other refusal: never followed (transport.ts), only reported;
   // a limit keeps when it lifts, read against the client's clock as the answer came
   const limit = { retryAfter: response.header(RETRY_AFTER_HEADER), now: ctx.now() };
-  const error = errorFromResponse(
-    response.status,
-    await errorBody(response),
-    response.header(LOCATION_HEADER),
-    limit,
-  );
-  if (response.status === UNAUTHORIZED) ctx.expired(token, error);
-  throw error;
+  const body = await errorBody(response);
+  throw errorFromResponse(response.status, body, response.header(LOCATION_HEADER), limit);
 }
 
 function failure(error: unknown, deadline: Deadline, call: CallOptions, timeoutMs: number) {
@@ -260,17 +259,20 @@ function parsedBody(schema: z.ZodTypeAny, text: string): unknown {
 }
 
 async function send(ctx: Context, route: Route, call: AnyCallOptions): Promise<unknown> {
-  const { request, token } = await prepare(ctx, route, call);
-  const deadline = startDeadline(ctx.timeoutMs, call.signal);
-  try {
-    const sent = await ctx.transport.request({ ...request, signal: deadline.signal });
-    const text = decoded(await capped(await checked(ctx, sent, token), JSON_MAX_BYTES));
-    return call.schema ? parsedBody(call.schema, text) : undefined;
-  } catch (error) {
-    throw failure(error, deadline, call, ctx.timeoutMs);
-  } finally {
-    deadline.dispose();
-  }
+  const prepared = prepare(ctx, route, call);
+  return withToken(ctx, call.signal, async (token) => {
+    const request = prepared(token);
+    const deadline = startDeadline(ctx.timeoutMs, call.signal);
+    try {
+      const sent = await ctx.transport.request({ ...request, signal: deadline.signal });
+      const text = decoded(await capped(await checked(ctx, sent), JSON_MAX_BYTES));
+      return call.schema ? parsedBody(call.schema, text) : undefined;
+    } catch (error) {
+      throw failure(error, deadline, call, ctx.timeoutMs);
+    } finally {
+      deadline.dispose();
+    }
+  });
 }
 
 /** The body under its cap; past it, an invalid_response (the server sent more than it may). */
@@ -289,19 +291,22 @@ async function fetchBinary(
   route: Route,
   call: BinaryCallOptions,
 ): Promise<BinaryBody> {
-  const { request, token } = await prepare(ctx, route, call);
+  const prepared = prepare(ctx, route, call);
   const timeoutMs = call.timeoutMs ?? ctx.timeoutMs;
-  const deadline = startDeadline(timeoutMs, call.signal);
-  try {
-    const sent = await ctx.transport.binary({ ...request, signal: deadline.signal });
-    const response = await checked(ctx, sent, token);
-    const bytes = await capped(response, call.maxBytes ?? BINARY_MAX_BYTES);
-    return Object.freeze({ bytes, header: (name: string) => response.header(name) });
-  } catch (error) {
-    throw failure(error, deadline, call, timeoutMs);
-  } finally {
-    deadline.dispose();
-  }
+  return withToken(ctx, call.signal, async (token) => {
+    const request = prepared(token);
+    const deadline = startDeadline(timeoutMs, call.signal);
+    try {
+      const sent = await ctx.transport.binary({ ...request, signal: deadline.signal });
+      const response = await checked(ctx, sent);
+      const bytes = await capped(response, call.maxBytes ?? BINARY_MAX_BYTES);
+      return Object.freeze({ bytes, header: (name: string) => response.header(name) });
+    } catch (error) {
+      throw failure(error, deadline, call, timeoutMs);
+    } finally {
+      deadline.dispose();
+    }
+  });
 }
 
 async function open(
@@ -309,18 +314,21 @@ async function open(
   route: Route,
   call: StreamCallOptions,
 ): Promise<StreamingResponse> {
-  const { request, token } = await prepare(ctx, route, call);
+  const prepared = prepare(ctx, route, call);
   const connectTimeoutMs = call.connectTimeoutMs ?? ctx.connectTimeoutMs;
-  const deadline = startDeadline(connectTimeoutMs, call.signal);
-  try {
-    const response = await ctx.transport.stream({ ...request, signal: deadline.signal });
-    const idle = call.idleTimeoutMs ?? ctx.streamIdleTimeoutMs;
-    const limits = streamLimits(idle, call.maxDurationMs ?? ctx.streamMaxDurationMs);
-    return opened(await checked(ctx, response, token), { deadline, ms: connectTimeoutMs, limits });
-  } catch (error) {
-    deadline.dispose();
-    throw failure(error, deadline, call, connectTimeoutMs);
-  }
+  return withToken(ctx, call.signal, async (token) => {
+    const request = prepared(token);
+    const deadline = startDeadline(connectTimeoutMs, call.signal);
+    try {
+      const response = await ctx.transport.stream({ ...request, signal: deadline.signal });
+      const idle = call.idleTimeoutMs ?? ctx.streamIdleTimeoutMs;
+      const limits = streamLimits(idle, call.maxDurationMs ?? ctx.streamMaxDurationMs);
+      return opened(await checked(ctx, response), { deadline, ms: connectTimeoutMs, limits });
+    } catch (error) {
+      deadline.dispose();
+      throw failure(error, deadline, call, connectTimeoutMs);
+    }
+  });
 }
 
 /** What a file's request borrows from the client (transfer-request.ts). */
@@ -329,8 +337,9 @@ function filePort(ctx: Context): FilePort {
     server: ctx.server,
     transport: ctx.transport,
     timeoutMs: ctx.timeoutMs,
-    signed: () => signed(ctx),
-    checked: (response, token) => checked(ctx, response, token),
+    signed: (signal, attempt) =>
+      withToken(ctx, signal, (token) => attempt(signedHeaders(ctx, token))),
+    checked: (response) => checked(ctx, response),
   };
 }
 
@@ -350,9 +359,11 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const ctx: Context = {
     server: options.server,
     getToken: options.getToken,
+    getSessionId: options.getSessionId,
     getWorkspaceId: options.getWorkspaceId,
     transport: options.transport,
     getLanguage: options.getLanguage,
+    tokenTimeoutMs: options.tokenTimeoutMs,
     timeoutMs: options.timeoutMs ?? REQUEST_TIMEOUT_MS,
     connectTimeoutMs: options.connectTimeoutMs ?? STREAM_CONNECT_TIMEOUT_MS,
     streamIdleTimeoutMs: options.streamIdleTimeoutMs ?? STREAM_IDLE_TIMEOUT_MS,
@@ -367,6 +378,11 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     stream: (route: Route, call: StreamCallOptions = {}) => open(ctx, route, call),
     binary: (route: Route, call: BinaryCallOptions = {}) => fetchBinary(ctx, route, call),
     file: (url: string, call: FileCallOptions = {}) => openFile(filePort(ctx), url, call),
-    headersFor: createHeadersFor(ctx.server.apiUrl, ctx.getToken, ctx.getWorkspaceId),
+    headersFor: createHeadersFor(
+      ctx.server.apiUrl,
+      ctx.getToken,
+      ctx.getWorkspaceId,
+      ctx.tokenTimeoutMs,
+    ),
   });
 }

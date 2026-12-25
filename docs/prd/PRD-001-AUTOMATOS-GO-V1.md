@@ -272,7 +272,7 @@ Every story: typecheck, lint and vitest pass in CI (nothing runs on a maintainer
 
 **Acceptance Criteria:**
 - [ ] Bearer + `X-Workspace-ID`; workspace id read back from `/api/workspaces/current` on every launch
-- [ ] Error taxonomy: network, auth (401 → sign-in or re-pair), forbidden (403 → role copy), server, stream
+- [ ] Error taxonomy: network, auth (401 → one more try with a new token; no other token → sign-in or re-pair; refused again → server), forbidden (403 → role copy), server, stream
 - [ ] Capabilities from the discovery document gate features as §4.4
 - [ ] No `fetch` outside `src/api/` (ESLint rule); every response parsed with zod; the lint config enforces the §4.11 size limits
 

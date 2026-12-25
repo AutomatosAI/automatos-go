@@ -6,7 +6,7 @@ import {
   type FakeSecureStore,
 } from '../../lib/__tests__/fake-secure-store';
 import { SECURE_KEY_INDEX, createSecureKeyRegistry } from '../../lib/secure-keys';
-import { createTokenCache } from '../token-cache';
+import { createTokenCache, dropSignIn, signInHeld } from '../token-cache';
 
 const CLERK_KEY = '__clerk_client_jwt';
 
@@ -110,5 +110,33 @@ describe("Clerk's token cache over the keychain", () => {
     cache.clearToken?.(CLERK_KEY);
     await settle();
     expect(await registry.keys()).toEqual([CLERK_KEY]);
+  });
+});
+
+describe("whether this phone holds a hosted sign-in: Clerk's one item", () => {
+  it('says held or none, reading that item only and changing nothing', async () => {
+    const store = fakeSecureStore({ [CLERK_KEY]: 'client.jwt' });
+    expect(await signInHeld(cacheOver(store).registry)).toBe('held');
+    expect(await signInHeld(cacheOver(fakeSecureStore()).registry)).toBe('none');
+    expect(store.calls).toMatchObject([{ op: 'get', key: CLERK_KEY }]);
+  });
+
+  it("a keychain that refuses the read is 'unreadable', never 'none': one may be there", async () => {
+    const store = fakeSecureStore({ [CLERK_KEY]: 'client.jwt' });
+    store.failOn('get', CLERK_KEY);
+    expect(await signInHeld(cacheOver(store).registry)).toBe('unreadable');
+  });
+
+  it('an unused item is deleted, and is then none; a delete that fails is only logged', async () => {
+    const store = fakeSecureStore();
+    const { cache, registry } = cacheOver(store);
+    await cache.saveToken(CLERK_KEY, 'nobody.signed.in');
+    await dropSignIn(registry);
+    expect(await signInHeld(registry)).toBe('none');
+    expect(await registry.keys()).toEqual([]);
+    store.failOn('delete', CLERK_KEY);
+    await cache.saveToken(CLERK_KEY, 'nobody.signed.in');
+    await expect(dropSignIn(registry)).resolves.toBeUndefined();
+    expect(await signInHeld(registry)).toBe('held');
   });
 });

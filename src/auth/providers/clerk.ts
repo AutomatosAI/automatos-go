@@ -7,9 +7,14 @@
 // "mobile" template yet: an auth error whose words say sign-in is not set up for Automatos Go on
 // this server. A 401 means Clerk no longer accepts the session: the expiry signal hears it. Every
 // failure leaves as an ApiError of the taxonomy (src/api/errors.ts).
+//
+// Asked for a fresh token (the server refused the last, src/api/token-retry.ts), it has Clerk make
+// one, past the copy Clerk keeps: Clerk alone says whether a hosted session is over. Calls refused
+// together share the one being made.
 
 import { z } from 'zod';
 
+import type { TokenOptions } from '../../api/auth-headers';
 import { ApiError, APP_ERROR_CODES, isApiError } from '../../api/errors';
 import type { SecureKeyRegistry } from '../../lib/secure-keys';
 import { clearUserKeys } from '../../storage/secure-registry';
@@ -20,11 +25,16 @@ import type { AuthProvider } from './types';
 const NOT_FOUND = 404;
 const UNAUTHORIZED = 401;
 
-const TOKEN_OPTIONS = Object.freeze({ template: MOBILE_TOKEN_TEMPLATE });
+type ClerkTokenOptions = { readonly template: string; readonly skipCache?: true };
 
-/** The two calls of @clerk/expo's useAuth the provider needs. */
+const TOKEN_OPTIONS: ClerkTokenOptions = Object.freeze({ template: MOBILE_TOKEN_TEMPLATE });
+const FRESH_TOKEN_OPTIONS: ClerkTokenOptions = Object.freeze({ ...TOKEN_OPTIONS, skipCache: true });
+
+/** What the provider needs of @clerk/expo: useAuth's two calls, and the session Clerk is in. */
 export type ClerkSessionPort = {
-  readonly getToken: (options: { readonly template: string }) => Promise<string | null>;
+  readonly getToken: (options: ClerkTokenOptions) => Promise<string | null>;
+  /** Clerk's active session now, not the last render's; null when signed out. */
+  readonly getSessionId: () => string | null;
   readonly signOut: () => Promise<void>;
 };
 
@@ -62,26 +72,51 @@ function tokenFailure(error: unknown, expiry: ExpirySignal): ApiError {
   return clerkFailure(error);
 }
 
+/** One ask in flight at a time: whoever asks meanwhile gets its answer. forget() ends the sharing. */
+function shared(ask: () => Promise<string | null>) {
+  let running: Promise<string | null> | undefined;
+  return Object.freeze({
+    ask: (): Promise<string | null> => {
+      if (running) return running;
+      const mine = ask().finally(() => {
+        if (running === mine) running = undefined;
+      });
+      running = mine;
+      return mine;
+    },
+    forget: () => {
+      running = undefined;
+    },
+  });
+}
+
 export function createClerkProvider(
   clerk: ClerkSessionPort,
   { expiry, secureKeys }: ClerkProviderDeps,
 ): AuthProvider {
+  const ask = async (options: ClerkTokenOptions): Promise<string | null> => {
+    try {
+      return await clerk.getToken(options);
+    } catch (error) {
+      throw tokenFailure(error, expiry);
+    }
+  };
+  const fresh = shared(() => ask(FRESH_TOKEN_OPTIONS));
   return Object.freeze({
     kind: 'clerk' as const,
-    getToken: async () => {
-      try {
-        return await clerk.getToken(TOKEN_OPTIONS);
-      } catch (error) {
-        throw tokenFailure(error, expiry);
-      }
-    },
+    getToken: (options?: TokenOptions) => (options?.fresh ? fresh.ask() : ask(TOKEN_OPTIONS)),
+    getSessionId: clerk.getSessionId,
     /** Clerk first (it still needs its client item); the person's items go only once it is done. */
     signOut: async () => {
+      // a token still being made is this session's: the next one never shares it
+      fresh.forget();
       try {
         await clerk.signOut();
       } catch (error) {
         throw clerkFailure(error);
       }
+      // nor one asked for while Clerk was signing out
+      fresh.forget();
       await clearUserKeys(secureKeys);
     },
     onExpired: expiry.subscribe,

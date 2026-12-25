@@ -5,7 +5,8 @@
 // server's address while this phone uses one (a scan, a /go/pair link, a crafted
 // automatos://connect link), it first asks 'You're connected to {current}. Connect to {new}
 // instead?' and checks nothing without the yes (KC8); until the session has loaded it holds, since
-// a hosted session still loading reads as connected nowhere (connectEntry, review P001N-RVW-1), and
+// a hosted session still loading reads as connected nowhere (connectEntry, review P001N-RVW-1; the
+// wait says when the sign-in service can't be reached, SessionWait), and
 // nothing that runs discovery (useConnect) mounts before that is decided. Saving a pairing moves
 // the current server, which remounts the provider tree and this screen with it: the remounted
 // screen finds its pairing signed in (connectLanding) and goes home, where the shell takes over.
@@ -18,6 +19,7 @@ import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { SessionWait } from '../../app-state/SessionWait';
 import { useAuthSession } from '../../auth/AuthRoot';
 import { StepNote } from '../../auth/screens/StepNote';
 import { env } from '../../lib/env';
@@ -25,7 +27,7 @@ import { routes, type ConnectPrefill } from '../../navigation/routes';
 import { useGoBack } from '../../navigation/use-go-back';
 import { hostedSignInConfigured } from '../../session/auth-branch';
 import { useTokens } from '../../styles/theme';
-import { IconButton, KeyboardLift, LoadingState, Screen, Text } from '../../ui';
+import { IconButton, KeyboardLift, Screen, Text } from '../../ui';
 import { SwitchQuestion } from '../components/SwitchQuestion';
 import { hostedServer, ownServer } from '../current-server';
 import { connectionEndedNote } from '../edges';
@@ -108,16 +110,6 @@ function ConnectFlow({ prefill, endedNote }: FlowProps) {
   );
 }
 
-function Holding() {
-  return (
-    <Screen>
-      <View style={styles.centre}>
-        <LoadingState />
-      </View>
-    </Screen>
-  );
-}
-
 type EntryProps = {
   readonly prefill: ConnectPrefill;
   /** Held while the session loads; the question when the prefill names another server. */
@@ -134,7 +126,7 @@ type EntryProps = {
 function ConnectEntry({ prefill, entry, answered, endedNote }: EntryProps) {
   const router = useRouter();
   const [agreed, setAgreed] = useState(answered);
-  if (entry.kind === 'loading') return <Holding />;
+  if (entry.kind === 'loading') return <SessionWait />;
   if (entry.kind === 'ask' && !agreed) {
     return (
       <SwitchQuestion
@@ -181,5 +173,4 @@ export function ConnectScreen({ prefill, switchAnswered = false }: ConnectScreen
 const styles = StyleSheet.create({
   content: { flexGrow: 1 },
   back: { alignSelf: 'flex-start' },
-  centre: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

@@ -164,16 +164,28 @@ deletes it.
   it is never in iCloud Keychain and never restored onto another phone. Clerk chooses its own
   key names: its token cache (`src/auth/token-cache.ts`) writes through the key registry
   (`src/lib/secure-keys.ts`), which records each name in the index item before the item is
-  written. That way every item can be listed and deleted.
+  written. That way every item can be listed and deleted. Clerk also stores its item for a person
+  who opens the sign-in and never finishes it: the app deletes it once Clerk has loaded and says
+  that nobody is signed in (`src/auth/use-clerk-session.ts`).
 - **One clearing for every way out.** Sign out (hosted Studio) and an own server's way out, "Remove
   this phone and forget this server" in Settings (labelled "Forget this server" where Sign out
   would be: the server is asked to remove this phone, then the phone forgets it,
   `src/connect/remove-device.ts`), both run `clearUserData`
   (`src/connect/switch.ts`; wired in `src/app-state/use-sign-out.ts` and
-  `src/connect/use-server-switch.ts`). So does a session the server ends: an expired hosted
-  session, or this phone removed in Studio. In that case it runs
-  every step but the first, because push leaves on its own (`onSessionExpired`). The steps, in
-  order:
+  `src/connect/use-server-switch.ts`). So does this phone removed in Studio, with every step but
+  the first, because push leaves on its own (`onSessionExpired`). A hosted session can also end
+  without a sign-out:
+  - **At once:** the saved lists and the stored workspace go (steps 2 and 3). Where the open app is
+    told that the session is over (`onExpired`), the rest goes with them.
+  - **Before the next hosted sign-in or pairing, at the latest:** everything else. Every hosted
+    sign-in starts from a cleared phone (`src/app-state/use-clear-last-session.ts`, run before the
+    first call of a sign-in by `src/auth/sign-in-machine.ts`), as every pairing does (`connectTo`,
+    `src/connect/switch.ts`). It clears the badge and the delivered notifications too. If the phone
+    cannot be cleared, the sign-in stops and says so. Until then the rest stays on this phone, in
+    the encrypted store and the keychain: it is not deleted only because Clerk reads as signed out,
+    which it also does while the keychain is locked.
+
+  The steps, in order:
   1. Push leaves. Registration stops, the hosted server is asked to delete this phone's row, and
      the push record, the badge and the delivered notifications are cleared.
   2. The cache of recent screens is cleared, in memory and on the phone.
@@ -191,7 +203,8 @@ deletes it.
   8. Every keychain item that is the person's goes.
 
   If Clerk cannot be reached, sign-out stops and says so. The person stays signed in, and only
-  the cache has been cleared.
+  the cache has been cleared. A phone that holds no hosted sign-in has nothing for Clerk to end, so
+  pairing it with an own server does not wait for Clerk (`src/auth/clerk-session.ts`).
 
   Sometimes step 6 cannot empty the store: an entry will not delete, or the keychain was locked
   when the app started, so this launch kept its store in memory and never opened the file. Then
@@ -230,7 +243,8 @@ deletes it.
   so another account never receives them (`src/styles/play/look-sync.ts`).
 - **What stays on the server:** when a hosted session expires, push keeps this phone's row on the
   server, as the push wave designed. The row stays until this phone signs in again or someone
-  removes it in Studio. The push record on the phone is deleted with the other keychain items.
+  removes it in Studio. The push record on the phone is deleted with the other keychain items,
+  before the next sign-in or pairing at the latest.
 
 **Evidence:**
 
@@ -253,8 +267,10 @@ deletes it.
     Both wire the person's files through `clearUserFiles` (the viewer's copies and the theme's
     files); `src/connect/__tests__/user-files.test.ts` and
     `src/styles/themes/__tests__/files.test.ts` ("leaving deletes the theme files").
-  - **Clerk offline:** a refused sign-out deletes nothing but the cache.
-  - **A session the server ended:** the same clearing, without push's leave.
+  - **Clerk offline:** a refused sign-out deletes nothing but the cache. A phone that holds no
+    hosted sign-in pairs without Clerk.
+  - **A session that is over:** the same clearing, without push's leave.
+  - **A new hosted sign-in:** the same clearing, before its first call to Clerk.
   - **A store that was not emptied:** the store's key is deleted too. An entry that will not
     delete still fails the sign-out. A store that fell back to memory fails it only if the key
     will not delete.
@@ -1005,13 +1021,16 @@ before the person pairs, and again after they forget the server.
   is the built-in hosted server (KC4). On mount, clerk-js loads its environment and client from
   Clerk's Frontend API: two requests that carry the phone's IP address and device type but no
   account. The connect wave recorded this as a lead flag (US-006d notes), with an option: mount
-  Clerk only once hosted sign-in is chosen, or once Clerk's own item is in the keychain.
+  Clerk only once hosted sign-in is chosen, or once Clerk's own item is in the keychain. When Clerk
+  cannot be reached, the app asks again only from the screen that says so: on Check again, or once
+  the hosted server has answered that screen's own quiet check (`src/app-state/SessionWait.tsx`).
 - **When the person pairs.** Pairing while signed in to hosted Studio signs out of Clerk first
   (`src/connect/switch.ts`). The tree remounts as `DeviceSession`. The signed-out Clerk object stays
   in memory until the app is closed. In clerk-js's native build, loading is one fetch of the
   environment and the client, with no polling and no heartbeat (the heartbeat runs only in a
-  standard browser). So nothing more is sent to Clerk in that launch, and every later launch of the
-  paired phone never starts Clerk.
+  standard browser). A phone that holds no hosted sign-in pairs without waiting for that fetch, so
+  one still under way may finish after the pairing. Nothing else is sent to Clerk in that launch,
+  and every later launch of the paired phone never starts Clerk.
 - **Clerk's native iOS SDK** stays unconfigured ("Analytics and tracking").
 
 **Evidence:** `src/auth/__tests__/auth-root.test.ts` (US-006d: AuthRoot rendered for an own

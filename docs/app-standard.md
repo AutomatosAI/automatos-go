@@ -237,8 +237,14 @@ offered only where trying again can help. Every 429 is `limit`, at a stream's op
 carries when the limit lifts, from Retry-After (seconds or a date) or the body, worked out against
 a clock given to the client. A wait that is missing, unreadable, negative or more than 24 hours is
 unknown. "Try again" is offered for a limit. No route the template calls answers 402 for a spent
-allowance, so a 402 stays `server`. Template: `src/api/errors.ts`, `src/api/retry-after.ts`,
-`src/ui/ErrorState.tsx`.
+allowance, so a 402 stays `server`. One refused call is not the end of a session: on a 401 the
+client asks the sign-in provider for a new token and sends the call once more. Only when the
+provider has none is it `auth`, and the person signed out. Refused again with a new token, it is
+`server`. It is sent again only in the session it began in. Waiting for a token has a limit of its
+own (10 seconds), so a call with no connection fails while the person is looking, and is never sent
+later. Template: `src/api/errors.ts`, `src/api/retry-after.ts`, `src/api/token-retry.ts`,
+`src/api/auth-headers.ts`, `src/ui/ErrorState.tsx`. Held by, for the refused call and the wait:
+`src/api/__tests__/token-retry.test.ts`, `src/api/__tests__/auth-headers.test.ts`.
 
 **6.3 The edges are whole screens. (Must)** Something went wrong, the first open and a route that
 does not exist each have a screen in the app's own voice. So does a server that does not answer,
@@ -248,7 +254,10 @@ that keeps its data on the phone shows what it holds instead, under rule 6.4. Te
 
 **6.4 A screen says what it is showing. (Must)** Data that is out of date stays on screen under a
 line that says so. Not set up, offline, waiting to send and not downloaded are named states with
-their own words, never a spinner that does not end. The out-of-date line is `OutOfDateNote`, on
+their own words, never a spinner that does not end. The wait for the sign-in service is one of
+them (`src/app-state/SessionWait.tsx`): a phone that holds no sign-in is signed out and does not
+wait for it, and one that does is told after 10 seconds that it can't be reached, with another try
+that opens the app in place. The out-of-date line is `OutOfDateNote`, on
 every screen and sheet that can hold older data: thirteen, listed in
 `src/release/__tests__/settings/named-states.ts`. Beside them, `OWED` lists a copy's screens that
 still owe the line, each with its file and its reason. It is empty in the template. A failed
@@ -344,14 +353,20 @@ and never shown; when a session ends, the app sends that receipt to its server's
 route and, on `deleted`, runs the one clearing at once, work not yet sent included. On `active`, or
 when there is no answer, the carve-out above applies. The server keeps a deleted account's receipts,
 and nothing else of it, for 90 days, so a phone that comes back later still learns. Owed in the
-template: the receipt and the route (core's, for this app). The template holds no work not yet sent, so its behaviour is unchanged: every
-way of leaving, and a session the server ends, runs one clearing, which also deletes the person's
-files in the cache, a downloaded theme's files among them. Template: `clearUserData` in
-`src/connect/switch.ts`, `src/connect/user-files.ts`. Held by:
-`src/connect/__tests__/user-files.test.ts`, for the one clearing. The carve-out for a session the
-server ends is not pinned by a test here, because the template holds no work not yet sent: a copy
-that holds such work pins it with its own tests. Owed: pictures the app has shown may stay in the
-phone's own picture cache until the phone clears it.
+template: the receipt and the route (core's, for this app). The template holds no work not yet
+sent. Every way of leaving, and a paired phone the server removes, runs one clearing, which also
+deletes the person's files in the cache, a downloaded theme's files among them. When a hosted
+session ends without a sign-out, the saved lists and the workspace go at once, and the same clearing
+runs when the open app is told so, and before the next hosted sign-in or pairing at the latest:
+every sign-in starts from a cleared phone, and stops if it cannot be cleared. It does not run only
+because Clerk reads as signed out, which it also does while the keychain is locked. Template:
+`clearUserData` in `src/connect/switch.ts`, `src/connect/user-files.ts`,
+`src/app-state/use-clear-last-session.ts`. Held by:
+`src/connect/__tests__/user-files.test.ts` and `src/release/__tests__/user-data.test.ts`, for the
+one clearing, and `src/auth/__tests__/sign-in-machine.store.test.ts`, for the one before a sign-in.
+The carve-out for a session the server ends is not pinned by a test here, because the template
+holds no work not yet sent: a copy that holds such work pins it with its own tests. Owed: pictures
+the app has shown may stay in the phone's own picture cache until the phone clears it.
 
 **8.5 A person's data is theirs to take and to remove. (Must, where the app has accounts)** Export
 my data, delete my data and delete my account are each one action. Each runs on the server first
@@ -817,6 +832,7 @@ template, or records why not.
 | 22 Dec 2026 | The Android release path is built (15.1). Three workflows take a build to Google Play's internal, closed and production tracks, started by hand, each on its own update channel, each submission a draft. The release build is shrunk by R8, with a keep rule only for a package that is found by name and passes none of its own. `native-compile.yml` compiles both phones on GitHub's runners when the label is put on a pull request, and scans the APK it made with `scan-apk.mjs`: permissions against the record, secrets, 16 KB pages, the server and the key. The app compiles against Android 36, because a cloud builder cannot find platform 37 with React Native 0.81's Gradle plugin. A copy takes these files and changes the name, the ids and the channels. The sign-in library's native module, which kept its own copy of the token, is left out of the Android app (T29): a copy takes the `expo.autolinking.android.exclude` entry in `package.json` and `src/auth/__tests__/native-copy.test.ts`, once it has checked that its own sign-in uses nothing from that module |
 | 22 Dec 2026 | Every pull request is read against both stores' rules (14.8, new). A copy takes `.github/workflows/store-scan.yml`, `scripts/store-scan/`, `scripts/__tests__/store-scan.test.ts`, `src/config/__tests__/store-scan.test.ts` and `docs/release/store-scan.md`, and adds the workflow to the lists in `workflow-pins.test.ts` and `eas-release.test.ts`. It changes `settings.json` (its name, its folders and its two native projects), starts `waivers.json` from an empty list, never from another app's answers, puts its own placeholder values in the workflow and, in a private repository whose minutes are paid, lists under `pull_request` the `paths` that start it. |
 | 25 Dec 2026 | A notification opens what it names, once, and the phone registers once (5.2, 5.5, 6.5, 7.3, 8.4). The tap handler compares a push's workspace with the one the session holds: it read a store that nothing fills, so every signed push was taken for another workspace's and its Reply was not sent. One tap raises one sheet, because an iPhone shows one at a time: it refuses the next, or takes the first one away, and never tells the app. A sheet route that is open leaves first. The foundation's Sheet counts itself while it is on screen, and an approval's sheet waits until none is. A ticket or a post, itself a sheet, gives way to the inbox while another sheet is open, or when the tap raises its approval's. A Mission plan that waits opens over its chat. Each opening of the approval's sheet is a fresh read, one with nothing left to answer says so and closes, and a closed one reads nothing and is emptied when the session leaves. Every read of the push token makes the system announce the device token again, so only a device token that differs from the last one announced starts a registration, and a read has a time limit. The notification categories are registered one after another, because the iPhone keeps them as one set. The ask's sheet closes on the person's answer, a no to the system's question counts as "Not now" (Android lets an app ask twice), and an Android build that cannot receive a push offers none. A copy with push takes `src/push/` (`PushRoot.tsx`, `wiring.ts`, `config.ts`, `platform/`, `registration/`, `prompt/`, `inbound/`, `links/`, `inbox/`), `src/approvals/push-sheet.ts` and `PushApprovalSheet.tsx`, `src/ui/sheets-up.ts`, `use-sheet-up.ts` and `Sheet.tsx`, `src/cc/open-sheet.ts` and `src/api/workspace.ts`, with their tests, names its own sheet routes in `isSheetRoute` (`src/navigation/routes.ts`), and checks that its own fakes answer as the library does: a token read that announces the token, categories kept as one set. |
+| 25 Dec 2026 | Only the sign-in provider ends a session, and no screen waits for it without end (6.2, 6.4, 8.4). A call the server refuses with a 401 asks the provider for a new token and is sent once more, in the session it began in; the person is signed out only when the provider has no other, and a second refusal is `server`. Waiting for a token has its own limit of 10 seconds, so a call with no connection fails then and is never sent later. A phone that holds no sign-in opens at Welcome and pairs without an answer from the sign-in service. One that holds a sign-in says after 10 seconds that Automatos can't be reached, and opens in place once it can be. Every hosted sign-in starts from a cleared phone, as every pairing does. A copy takes `src/api/token-retry.ts`, `auth-headers.ts`, `client.ts`, `transfer-request.ts` and `config.ts`, `src/auth/clerk-session.ts`, `use-clerk-session.ts`, `AuthRoot.tsx`, `token-cache.ts`, `config.ts`, `sign-in-machine.ts`, `screens/SignInScreen.tsx` and `providers/`, and `src/app-state/SessionWait.tsx`, `GateStates.tsx` and `use-clear-last-session.ts`, with their tests, draws `SessionWait` wherever a screen of its own waits for the session, and holds its own Clerk version with `clerk-load-contract.test.ts`. A copy that keeps work not yet sent does not take `use-clear-last-session.ts` as it is: it clears once it knows a different person has signed in, as rule 8.4 says. |
 
 ## Related
 

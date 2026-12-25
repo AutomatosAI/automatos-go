@@ -1,10 +1,11 @@
 // The session's leave in detail (US-014i, bind/leave.ts): the DELETE waits SIGN_OUT_DELETE_TIMEOUT_MS
 // and no longer; a row whose DELETE failed is revoked on the next try although the record is gone;
 // a row already gone counts; an own server never DELETEs; a push record of another server is
-// cleared when a session starts; clearShown runs past a failing step. Then the seams, read as
-// source: the connect kit's switch.ts and ServerSection.tsx each gained one awaited call before the
-// provider is cleared, remove-device.ts keeps its own DELETE, PushRoot attaches the leave, clears a
-// leftover before the first run and listens to onExpired, and the seam modules stay pure.
+// cleared when a session starts; clearShown runs past a failing step, and a hosted sign-in stops
+// when a notification could not be dismissed. Then the seams, read as source: the connect kit's
+// switch.ts and ServerSection.tsx each gained one awaited call before the provider is cleared,
+// remove-device.ts keeps its own DELETE, PushRoot attaches the leave, clears a leftover before the
+// first run and listens to onExpired, and the seam modules stay pure.
 
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -13,7 +14,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { clearLeftover, pushLeaveFor } from '../bind/leave';
 import { SIGN_OUT_DELETE_TIMEOUT_MS } from '../config';
-import { clearShown } from '../teardown';
+import { clearShown, clearShownForNext } from '../teardown';
 import { DEVICE_ID } from './data-fixtures';
 import { spyOnLogger } from './handler-fixtures';
 import { leavingPhone, teardownOver } from './leave-fixtures';
@@ -143,6 +144,23 @@ describe('clearShown (a Clerk session that expired)', () => {
     };
     expect(await clearShown({ port })).toEqual({ failed: ['badge'] });
     expect(order).toEqual(['dismiss']);
+  });
+});
+
+describe('clearShownForNext (before a hosted sign-in)', () => {
+  const fails = async () => Promise.reject(new Error('native'));
+
+  it('rejects while a delivered notification may still be there', async () => {
+    const port = { setBadgeCountAsync: async () => true, dismissAllNotificationsAsync: fails };
+    await expect(clearShownForNext({ port })).rejects.toThrow('could not be dismissed');
+  });
+
+  it('goes on past a badge that cannot be set', async () => {
+    const port = {
+      setBadgeCountAsync: fails,
+      dismissAllNotificationsAsync: async () => undefined,
+    };
+    await expect(clearShownForNext({ port })).resolves.toBeUndefined();
   });
 });
 

@@ -10,7 +10,8 @@
 // (GateStates.tsx) with a way out. Every state shown to a signed-in phone sits under the layout's
 // `bar` (the unencrypted home network line, D-HTTPS): the bar takes the top safe area and what is
 // under it gets its own safe-area provider, so a screen's top inset starts below the bar and the
-// bar never covers its header. Signed out, or sent back to Connect, the phone forgets the
+// bar never covers its header. Until the session is known it is SessionWait's: loading, or the sign-in
+// service can't be reached, with another try. Signed out, or sent back to Connect, the phone forgets the
 // session's cached data and workspace id (session-cache.ts). A hosted sign-in after an own server
 // refused this phone drops the refusal (refusalLeftBehind), so it is told once. The layout's
 // optional `edge` (US-016j, the edge-screen slot) draws the 'error' and 'not_running' states in
@@ -33,10 +34,11 @@ import { logger } from '../lib/logger';
 import { connectWith, routes } from '../navigation/routes';
 import { serverLabel } from './account';
 import { accessView, refusalLeftBehind, shellStep, type LaunchStep, type LaunchView } from './gate';
-import { GateLoading, LaunchState } from './GateStates';
+import { LaunchState } from './GateStates';
 import { appPersister, appQueryClient, PersistedCache } from './query-root';
 import { AppSessionProvider } from './session';
 import { forgetSession } from './session-cache';
+import { SessionWait } from './SessionWait';
 import { useLaunch } from './use-launch';
 import { useSignOut, useSignOutOnExpiry, type SignOut } from './use-sign-out';
 
@@ -151,7 +153,12 @@ function GateState({ view, server, serverName, onRetry, edge: Edge }: GateStateP
   );
 }
 
-/** Whatever ended the session (Sign out, a 401, another device), the next person starts clean. */
+/**
+ * Signed out, whatever ended the session (Sign out, a 401, another device): the saved lists and the
+ * workspace id go at once. The rest goes with Sign out or an expiry the app is told of, and before
+ * the next sign-in or pairing at the latest (use-clear-last-session.ts, switch.ts connectTo): Clerk
+ * also reads as signed out while the keychain is locked, so nothing more is deleted on that alone.
+ */
 function useForgetWhenSignedOut(signedOut: boolean): void {
   useEffect(() => {
     if (!signedOut) return;
@@ -199,7 +206,7 @@ export function AppGate({ consent, bar, edge, children }: AppGateProps) {
   useForgetWhenSignedOut(access.kind === 'welcome' || access.kind === 'connect');
   useDismissEndedOnceLeftBehind(refusalLeftBehind(access, ended));
 
-  if (access.kind === 'loading') return <GateLoading />;
+  if (access.kind === 'loading') return <SessionWait />;
   // the age stop is Welcome's too (src/age/AgeStop.tsx), drawn before it looks at the session
   if (access.kind === 'welcome' || access.kind === 'adults_only') {
     return <Redirect href={routes.welcome} />;

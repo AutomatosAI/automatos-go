@@ -3,10 +3,10 @@
 // keychain's paired record and key registry, the encrypted store, the person's files in the cache
 // (user-files.ts: the Deliverable viewer's copies and the theme's files) and the current server.
 // Screens and hooks only call signOut() (the hosted Sign out), forgetServer(), connectTo(record)
-// and endSession() (the expiry listener). Forget this server is
-// Remove this phone first (remove-device.ts, US-006i): the server revokes this phone's row, then
-// the switch forgets it here; when the server couldn't be told, a toast says Studio may still list
-// the phone.
+// and endSession() (the expiry listener, and before every hosted sign-in: use-clear-last-session.ts).
+// Forget this server is Remove this phone first (remove-device.ts, US-006i): the server revokes this
+// phone's row, then the switch forgets it here; when the server couldn't be told, a toast says
+// Studio may still list the phone.
 
 import { useMemo } from 'react';
 

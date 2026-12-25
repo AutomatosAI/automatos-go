@@ -125,10 +125,15 @@ describe('every keychain call in the product tree', () => {
     );
     expect(constants).toContain(`const CLERK_CLIENT_JWT_KEY = "${CLERK_CLIENT_ITEM}";`);
     const cache = calls.filter((call) => call.file === 'src/auth/token-cache.ts');
-    expect(cache.map((call) => `${call.kind}:${call.method}`).sort()).toEqual([
-      'registry:read',
-      'registry:remove',
-      'registry:write',
+    // `key` is the one Clerk passes; CLERK_CLIENT_ITEM is read and deleted to know, without Clerk,
+    // whether a sign-in is held (signInHeld, dropSignIn)
+    const asked = cache.map((call) => `${call.kind}:${call.method}(${call.args[0] ?? ''})`);
+    expect(asked.sort()).toEqual([
+      'registry:read(CLERK_CLIENT_ITEM)',
+      'registry:read(key)',
+      'registry:remove(CLERK_CLIENT_ITEM)',
+      'registry:remove(key)',
+      'registry:write(key)',
     ]);
   });
 });

@@ -68,8 +68,9 @@ describe('the sign-in keeps no native copy of its token on Android', () => {
       ),
     );
     expect([...imports].sort()).toEqual([
-      '@clerk/expo: ClerkProvider, useAuth',
+      '@clerk/expo: ClerkProvider',
       '@clerk/expo: TokenCache',
+      '@clerk/expo: useAuth, useClerk',
       '@clerk/expo: useSignIn',
     ]);
     const mentions = files.flatMap((text) => [

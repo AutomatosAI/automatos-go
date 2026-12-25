@@ -13,6 +13,8 @@ import {
 } from '../sign-in-machine';
 import { EMAIL, fakeClerk, PASSWORD } from './fake-sign-in';
 
+const SEND_CODE: SignInEvent = { type: 'sendEmailCode', identifier: EMAIL };
+
 describe('the sign-in machine: the store the screen holds', () => {
   it('starts on the choice, with nothing typed', () => {
     expect(createSignInMachine(() => fakeClerk()).getSnapshot()).toEqual({
@@ -61,6 +63,58 @@ describe('the sign-in machine: the store the screen holds', () => {
       state: { step: 'error', identifier: '', message: API_ERROR_COPY.server },
       busy: false,
     });
+  });
+
+  it('clears the phone before the first Clerk call of a sign-in, and never during one', async () => {
+    const port = fakeClerk();
+    const order: string[] = [];
+    const clearLast = async () => void order.push('cleared');
+    port.emailCode.sendCode.mockImplementation(async () => {
+      order.push('code sent');
+      return { error: null };
+    });
+    port.emailCode.verifyCode.mockImplementation(async () => {
+      order.push('code checked');
+      port.status = 'complete';
+      return { error: null };
+    });
+    const machine = createSignInMachine(() => port, clearLast);
+    await machine.send(SEND_CODE);
+    await machine.send({ type: 'resendCode' });
+    await machine.send({ type: 'verifyCode', code: '123456' });
+    expect(machine.getSnapshot().state).toEqual({ step: 'complete' });
+    expect(order).toEqual(['cleared', 'code sent', 'code sent', 'code checked']);
+  });
+
+  it('clears the phone again for a sign-in started over, and for a passkey', async () => {
+    const clearLast = vi.fn(async () => undefined);
+    const port = fakeClerk();
+    const machine = createSignInMachine(() => port, clearLast);
+    await machine.send(PASSWORD[0]);
+    expect(clearLast).toHaveBeenCalledTimes(1);
+    await machine.send({ type: 'startOver' });
+    expect(clearLast).toHaveBeenCalledTimes(1);
+    await machine.send({ type: 'usePasskey' });
+    expect(clearLast).toHaveBeenCalledTimes(2);
+    expect(machine.getSnapshot().state).toEqual({ step: 'complete' });
+  });
+
+  it('a phone that could not be cleared signs nobody in: Start again tries it again', async () => {
+    const port = fakeClerk();
+    const clearLast = vi
+      .fn(async () => undefined)
+      .mockRejectedValueOnce(new Error('the keychain refused'));
+    const machine = createSignInMachine(() => port, clearLast);
+    await machine.send(SEND_CODE);
+    expect(machine.getSnapshot()).toEqual({
+      state: { step: 'error', identifier: '', message: API_ERROR_COPY.server },
+      busy: false,
+    });
+    expect(port.emailCode.sendCode).not.toHaveBeenCalled();
+    await machine.send({ type: 'startOver' });
+    await machine.send(SEND_CODE);
+    expect(clearLast).toHaveBeenCalledTimes(2);
+    expect(machine.getSnapshot().state).toMatchObject({ step: 'emailCode' });
   });
 
   it('a listener that unsubscribes hears nothing more', async () => {

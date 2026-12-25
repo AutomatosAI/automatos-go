@@ -35,6 +35,13 @@ one server at a time.
    ([src/auth/config.ts](../src/auth/config.ts)). If the server's Clerk instance has no such
    template, the app shows "Sign-in is not set up for Automatos Go on this server yet."
 
+Every hosted sign-in starts from a cleared phone: what the last session left on it goes before the
+first call to Clerk ([use-clear-last-session.ts](../src/app-state/use-clear-last-session.ts)).
+
+With no answer from Clerk, a phone that is signed in says that Automatos can't be reached and offers
+another try, and opens by itself once it can be. A phone that is not signed in opens at Welcome, and
+can pair with an own server on a network that never reaches Clerk.
+
 A build made without `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` or `EXPO_PUBLIC_API_URL` shows "Sign-in is
 not configured in this build" on the hosted sign-in only. Welcome and Connect still work
 ([src/session/auth-branch.ts](../src/session/auth-branch.ts)).

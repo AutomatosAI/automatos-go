@@ -15,9 +15,10 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AgeStep } from '../../age/AgeStep';
+import { SessionWait } from '../../app-state/SessionWait';
 import { useAuthSession } from '../../auth/AuthRoot';
 import type { RouteParams } from '../../navigation/routes';
-import { EmptyState, LoadingState, Screen } from '../../ui';
+import { EmptyState, Screen } from '../../ui';
 import { SwitchQuestion } from '../components/SwitchQuestion';
 import { hostedServer, ownServer } from '../current-server';
 import { pairLinkFromParams, parsePairLink } from '../pair-link';
@@ -91,13 +92,7 @@ export function PairLinkScreen({ params }: { readonly params: RouteParams }) {
   const go = (route: string) => router.replace(route);
   switch (intake.kind) {
     case 'loading':
-      return (
-        <Screen>
-          <View style={styles.centre}>
-            <LoadingState />
-          </View>
-        </Screen>
-      );
+      return <SessionWait />;
     case 'connect':
       return <Redirect href={intake.connect} />;
     case 'in_use':

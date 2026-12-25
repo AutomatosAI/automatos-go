@@ -73,7 +73,9 @@ server uses http.
 and tested; `AppGate.tsx` wires it. In order:
 
 1. **The server and the sign-in.** Connected nowhere → Welcome. A paired server with no token, or
-   one that refused it → Connect, with that server and the reason. Otherwise the session.
+   one that refused it → Connect, with that server and the reason. Otherwise the session. Until it
+   is known who is signed in, [SessionWait](../src/app-state/SessionWait.tsx): loading, then "can't
+   be reached" with another try.
 2. **Discovery.** `GET /.well-known/automatos.json` at the current server. An own server that does
    not answer, or answers 502/504 through a proxy, is "not running".
 3. **A sign-in this app has.** The first of the server's `auth.modes` that this build registered
@@ -105,7 +107,7 @@ One small interface, [src/auth/providers/types.ts](../src/auth/providers/types.t
 ```ts
 interface AuthProvider {
   readonly kind: 'clerk' | 'device' | 'oidc';
-  getToken(): Promise<string | null>;
+  getToken(options?: { fresh?: boolean }): Promise<string | null>;
   signOut(): Promise<void>;
   onExpired(listener: () => void): () => void;
 }
@@ -119,11 +121,35 @@ with no provider yet, so a server that offers only it gets "needs a newer Automa
 | [clerk.ts](../src/auth/providers/clerk.ts) | The build's hosted server | A Clerk JWT from the `mobile` template only ([config.ts](../src/auth/config.ts)). A 404 from the template reads "Sign-in is not set up for Automatos Go on this server yet." |
 | [device.ts](../src/auth/providers/device.ts) | A self-hosted server the phone paired with | The `amd_` device token from the keychain. A 401 after the token went out ends the pairing once, with the reason ([src/connect/expiry.ts](../src/connect/expiry.ts)). |
 
+**When a session is over.** Only the provider says so. A call refused with 401 asks it for a `fresh`
+token and is sent once more ([token-retry.ts](../src/api/token-retry.ts)). Clerk makes a new one,
+past its own cache; a paired phone has only the one, so its refusal ends the pairing. The person is
+signed out when the provider has no other token, or when Clerk itself refuses the session. A call
+refused twice, the second time with a token made a moment before, is the server's error, and nobody
+is signed out. A call belongs to the session it began in: refused once somebody else has signed in,
+it is not sent again. Every hosted sign-in, like every pairing, starts from a cleared phone
+([use-clear-last-session.ts](../src/app-state/use-clear-last-session.ts)).
+
 [AuthRoot.tsx](../src/auth/AuthRoot.tsx) mounts the tree for the current server. An own server
 gets the device session and **no `ClerkProvider`**: no Clerk hook runs and nothing reaches Clerk.
 The hosted server gets `ClerkProvider` with the build's `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY`, the
 keychain token cache ([token-cache.ts](../src/auth/token-cache.ts)) and native passkeys. A new
 server or a new pairing remounts the tree.
+
+**With no answer from Clerk** ([clerk-session.ts](../src/auth/clerk-session.ts)). Clerk asks its own
+service at every start who is signed in, and tries once. So:
+
+- A phone whose keychain holds no Clerk item is signed out, and knows it without Clerk: Welcome
+  opens and pairing works. Only the hosted sign-in screens wait for Clerk.
+- A phone that holds one waits up to 10 s (`CLERK_PATIENCE_MS`), or until Clerk fails. Then the
+  session's `reach` is `unreachable`, and `SessionWait` draws the style's edge screen with Check
+  again and its quiet check. `retry` loads the same Clerk again, so nothing remounts and a link
+  being opened is kept. A load that ends late still opens the app.
+- Leaving fails at once while a held sign-in has not loaded, and the person stays signed in.
+
+`retry` calls `loadHeadlessClerk`, which is not in Clerk's types:
+[clerk-load-contract.test.ts](../src/auth/__tests__/clerk-load-contract.test.ts) holds the installed
+version to it.
 
 Roles come from the workspace bootstrap, never from the sign-in mode
 ([src/auth/role.ts](../src/auth/role.ts)). Owners, admins and editors may `chat`, `answer`,
@@ -146,8 +172,10 @@ A file the phone keeps goes through the client too (`file()`, written to the pho
 source) asks `headersFor(url)` for the same two headers, and gets them only for an address on the
 client's own server; for any other address it gets none.
 
-Timeouts ([config.ts](../src/api/config.ts)): 30 s for a request; 30 s for a stream to answer
-with its status, after which the body runs until the caller aborts.
+Timeouts ([config.ts](../src/api/config.ts)): 10 s for the provider to give a token, before the
+call's own time starts (past it the call fails as `network` and is not sent); 30 s for a request;
+30 s for a stream to answer with its status, after which the body runs until the caller aborts. A
+call sent again after a 401 starts its time again.
 
 **Error kinds.** Each kind has one sentence ([strings.ts](../src/api/strings.ts)). Statuses with no
 kind of their own (400, 422, 429, …) are `server`.

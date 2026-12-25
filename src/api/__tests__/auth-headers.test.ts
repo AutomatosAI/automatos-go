@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   AUTHORIZATION_HEADER,
@@ -7,7 +7,8 @@ import {
   resolveToken,
   WORKSPACE_HEADER,
 } from '../auth-headers';
-import { ApiError } from '../errors';
+import { TOKEN_TIMEOUT_MS } from '../config';
+import { ApiError, isAbortError } from '../errors';
 
 describe('buildAuthHeaders', () => {
   it('gives the bearer and the workspace header', () => {
@@ -49,6 +50,57 @@ describe('resolveToken', () => {
     await expect(resolveToken(() => Promise.reject(new Error('offline')))).rejects.toMatchObject({
       kind: 'network',
     });
+  });
+
+  it('asks for a fresh token only when told to', async () => {
+    const getToken = vi.fn(async () => 'jwt.token');
+    expect(await resolveToken(getToken)).toBe('jwt.token');
+    expect(await resolveToken(getToken, { fresh: true })).toBe('jwt.token');
+    expect(getToken.mock.calls).toEqual([[], [{ fresh: true }]]);
+  });
+
+  it('gives up at its cap, ten seconds unless told, and drops an answer that comes later', async () => {
+    vi.useFakeTimers();
+    try {
+      let answer: (token: string) => void = () => undefined;
+      const late = new Promise<string>((resolve) => {
+        answer = resolve;
+      });
+      const waited = resolveToken(() => late).catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(TOKEN_TIMEOUT_MS - 1);
+      const early = await Promise.race([waited, Promise.resolve('still waiting')]);
+      expect(early).toBe('still waiting');
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await waited).toMatchObject({ kind: 'network' });
+      answer('too.late');
+      expect(TOKEN_TIMEOUT_MS).toBe(10_000);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a provider that fails after the wait is over leaves nothing unhandled', async () => {
+    let fail: (error: Error) => void = () => undefined;
+    const late = new Promise<string>((_resolve, reject) => {
+      fail = reject;
+    });
+    const waited = resolveToken(() => late, { timeoutMs: 1 });
+    await expect(waited).rejects.toMatchObject({ kind: 'network' });
+    // vitest fails the run on an unhandled rejection
+    fail(new Error('offline, at last'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+
+  it("ends with the caller's abort, before or during the wait, even with a token in hand", async () => {
+    const gone = new AbortController();
+    gone.abort();
+    const before = resolveToken(async () => 'jwt.token', { signal: gone.signal });
+    expect(isAbortError(await before.catch((error: unknown) => error))).toBe(true);
+    const leaving = new AbortController();
+    const during = resolveToken(() => new Promise(() => undefined), { signal: leaving.signal });
+    leaving.abort();
+    expect(isAbortError(await during.catch((error: unknown) => error))).toBe(true);
   });
 });
 

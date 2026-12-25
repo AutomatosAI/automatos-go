@@ -4,6 +4,7 @@
 // its reason. A screen that can hold older data is in one of the last two lists, never both.
 
 import { APP_ERROR_COPY } from '../../../api/strings';
+import { SHELL_COPY as GATE_COPY } from '../../../app-state/strings';
 import { AUTH_COPY } from '../../../auth/strings';
 import { HISTORY_COPY } from '../../../chat/strings';
 import { NOT_RUNNING_COPY } from '../../../connect/strings';
@@ -108,6 +109,12 @@ export const SHOWN: readonly Shown[] = frozen([
     words: EDGE_COPY.notRunning.status,
     file: 'src/styles/edges/edges.ts',
     reads: 'EDGE_COPY.notRunning',
+  },
+  {
+    state: 'offline',
+    words: GATE_COPY.discoveryErrorTitle,
+    file: 'src/app-state/GateStates.tsx',
+    reads: 'SHELL_COPY.discoveryErrorTitle',
   },
   {
     state: 'not set up',

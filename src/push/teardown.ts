@@ -3,10 +3,11 @@
 // the push record (the keychain item and its entry in the key registry, registration/key-store.ts),
 // sets the badge to 0, dismisses every delivered notification, and forgets the handled responses and
 // the in-context ask's counters. For a hosted Clerk session that merely expired push keeps the
-// record (the same person signing in again keeps the same row and key; the shell's expiry sign-out
-// still wipes the keychain on its own): clearShown takes away only what the phone shows, the badge
-// and the delivered notifications. Each step runs even when an earlier one failed, and neither
-// ever throws: the outcome names the steps that failed, and the log says only which.
+// record (the shell's expiry sign-out, and the clearing every hosted sign-in starts with, wipe the
+// keychain on their own): clearShown takes away only what the phone shows, the badge and the
+// delivered notifications. Each step runs even when an earlier one failed, and neither ever throws:
+// the outcome names the steps that failed, and the log says only which. A hosted sign-in needs the
+// notifications gone, so its clearShownForNext rejects while one may still be there.
 
 import { logger } from '../lib/logger';
 import type { HandledStore } from './inbound/handled-store';
@@ -73,4 +74,13 @@ export function teardownLocal(deps: TeardownDeps): Promise<TeardownOutcome> {
 /** The badge to 0 and the delivered notifications dismissed; the push record stays. Never rejects. */
 export function clearShown(deps: Pick<TeardownDeps, 'port'>): Promise<TeardownOutcome> {
   return runAll(shownSteps(deps.port), 'clearing the badge and notifications');
+}
+
+/**
+ * clearShown before the next person signs in: rejects when a delivered notification may still be
+ * there. The badge is a number, and one that cannot be set (badges are off, say) stops nobody.
+ */
+export async function clearShownForNext(deps: Pick<TeardownDeps, 'port'>): Promise<void> {
+  const { failed } = await clearShown(deps);
+  if (failed.includes('delivered')) throw new Error('the notifications could not be dismissed');
 }

@@ -1,12 +1,14 @@
 // The hosted sign-in screen (PRD-001 §4.5, D5, D6): email code, password or passkey, then any
 // second factor the tenant asks for. Thin wiring: the steps and every word of a refusal come from
 // the step machine (sign-in-machine.ts, server-words.ts) over Clerk's signals signIn, held here
-// with useSyncExternalStore. Once Clerk's session is active the (auth) layout leaves for home.
+// with useSyncExternalStore. Every sign-in starts from a cleared phone (useClearLastSession). Once
+// Clerk's session is active the (auth) layout leaves for home.
 
 import { useSignIn } from '@clerk/expo';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { useClearLastSession } from '../../app-state/use-clear-last-session';
 import { useTokens } from '../../styles/theme';
 import { KeyboardLift, LoadingState, Screen, Text } from '../../ui';
 import {
@@ -33,7 +35,17 @@ function useSignInMachine() {
   useEffect(() => {
     latest.current = signIn;
   }, [signIn]);
-  const [machine] = useState(() => createSignInMachine(() => latest.current));
+  const clearLast = useClearLastSession();
+  const latestClear = useRef(clearLast);
+  useEffect(() => {
+    latestClear.current = clearLast;
+  }, [clearLast]);
+  const [machine] = useState(() =>
+    createSignInMachine(
+      () => latest.current,
+      () => latestClear.current(),
+    ),
+  );
   const snapshot = useSyncExternalStore(machine.subscribe, machine.getSnapshot);
   const send = useCallback((event: SignInEvent) => void machine.send(event), [machine]);
   return { snapshot, send };

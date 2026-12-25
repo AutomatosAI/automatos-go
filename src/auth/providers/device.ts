@@ -142,7 +142,8 @@ export function createDeviceProvider(deps: DeviceProviderDeps): AuthProvider {
   endOnRefusal(own, deps);
   return Object.freeze({
     kind: 'device' as const,
-    getToken: own.token,
+    // the pairing's one token, asked for fresh or not: a refused one ends the pairing
+    getToken: () => own.token(),
     signOut: async () => {
       if (await own.record()) await deps.store.clear();
     },

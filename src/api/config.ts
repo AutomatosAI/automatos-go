@@ -1,5 +1,13 @@
 // Tunables of the one API client (D-NO-HARDCODE): every timeout and limit it applies is named here.
 
+/**
+ * The sign-in provider has this long to give a call its token, before the call's own deadline
+ * starts; past it the call fails as the network and is never sent. Clerk's own retries take
+ * minutes with no connection: this is room for three of them, and short enough that an Approve or
+ * an answer tapped with no signal fails while the person is still looking at it.
+ */
+export const TOKEN_TIMEOUT_MS = 10_000;
+
 /** A JSON request, headers and body together, gives up after this long (a network error). */
 export const REQUEST_TIMEOUT_MS = 30_000;
 
