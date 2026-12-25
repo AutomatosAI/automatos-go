@@ -18,8 +18,11 @@ import type { Registrar } from '../registration/registrar';
 export type PhoneLink = Readonly<{
   /** The session's one registrar (registrar.ts): never a second one. */
   registrar: Pick<Registrar, 'run' | 'latest'>;
-  /** permission.ts askPermission over the app's port: called only from a person's tap (KP11). */
-  askPermission: () => Promise<PermissionState>;
+  /**
+   * permission.ts askPermission over the app's port, a no counted as a decline (prompt/turn-on.ts):
+   * called only from a person's tap (KP11).
+   */
+  askPermission: () => Promise<PermissionState | null>;
   /** Remove this phone, bound to the session's registrar, client and push record (KP16). */
   removal: PhoneRemoval;
   /** Push cleared before the session is left: sign-out, Forget this server, a new pairing. */

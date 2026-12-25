@@ -1,5 +1,5 @@
 // The session's one registrar (KP10): PushRoot (US-014g) runs it at launch, on resume, after a
-// permission change and when the OS hands over a new token. Runs never overlap — two at once could
+// permission change and when the device token changes. Runs never overlap — two at once could
 // both find no key and revoke the row twice — and the triggers that arrive while one runs share ONE
 // run after it, so a token that changed mid-run is still sent. A person's tap (force) always gets a
 // run of its own, and it releases Remove this phone's hold when the tap is made, not when its run
@@ -86,12 +86,20 @@ export function createRegistrar(deps: RegisterDeps): Registrar {
   });
 }
 
-/** A new device token from the OS: the Expo token is read again, and sent if it changed. */
+/**
+ * A device token other than the last one seen: the Expo token is read again, and sent if changed.
+ * The same one starts nothing, because every read of the Expo token hands it over again: a run for
+ * each would never end. The first one does start a run: on a phone opened offline it can come after
+ * the launch run gave up waiting for it, and nothing else would tell the registrar that it came.
+ */
 export function watchPushToken(
   port: Pick<NotificationsPort, 'addPushTokenListener'>,
   registrar: Pick<Registrar, 'run'>,
 ): ListenerHandle {
-  return port.addPushTokenListener(() => {
+  let last: string | null = null;
+  return port.addPushTokenListener((deviceToken) => {
+    if (deviceToken === last) return;
+    last = deviceToken;
     void registrar.run();
   });
 }

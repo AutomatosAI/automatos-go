@@ -1,9 +1,11 @@
 // One X-Workspace-ID holder per server (US-006d): the same holder until the server changes, a fresh
-// empty one for the next server, and clear() forgets the id and the holder with it.
+// empty one for the next server, and clear() forgets the id and the holder with it. It is the id's
+// one home: no file the app ships names a single store beside it (read from the source).
 
 import { describe, expect, it } from 'vitest';
 
 import { hostedServerFrom, ownServerFrom, type Server } from '../../api/server';
+import { productFiles, readRepoFile } from '../../release/__tests__/support/tree';
 import { createWorkspaceIdRegistry } from '../workspace-ids';
 
 const HOSTED = hostedServerFrom({ apiUrl: 'https://api.example.test', webUrl: '' }) as Server;
@@ -52,5 +54,11 @@ describe('the workspace-id registry', () => {
 
   it('clear() with nothing held is harmless', () => {
     expect(() => createWorkspaceIdRegistry().clear()).not.toThrow();
+  });
+
+  it('is the only home of the id: a second store would be one that nothing fills', () => {
+    const files = productFiles();
+    expect(files).toContain('src/session/workspace-ids.ts');
+    expect(files.filter((file) => /\bworkspaceIdStore\b/.test(readRepoFile(file)))).toEqual([]);
   });
 });

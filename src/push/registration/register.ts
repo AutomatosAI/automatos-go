@@ -290,13 +290,15 @@ export async function register(
   const force = options.force === true;
   // read now, not when the run was asked for: a removal made since then is the person's last word
   const held = deps.hold.held(deps.session);
+  // a record: this phone registered here, so Android's 'denied' is a switch-off (permission.ts)
+  const record = recordFor(stored ?? null, deps.session);
   const facts: PushFacts = Object.freeze({
     capabilityPush: deps.session.capabilityPush,
     pushExpo: deps.session.pushExpo,
     source: deps.session.source,
     projectId: device.projectId,
-    permission: await readPermission(deps.port),
-    record: recordFor(stored ?? null, deps.session),
+    permission: await readPermission(deps.port, record !== null),
+    record,
     // a removed phone's row is gone: the tap that turns it on registers afresh, never recovers
     serverRow: held ? null : memory.serverRow,
     lastConflict: force ? null : memory.lastConflict,

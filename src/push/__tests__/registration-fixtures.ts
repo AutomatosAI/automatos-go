@@ -1,8 +1,9 @@
 // Shared fixtures of the registration tests: the facts, a session, a fake phone (DeviceSource), a
 // fake permission port, the real key store over a fake key registry and a fake SecureStore, a fake
-// MMKV for the recovery log, the removal hold and the registration attempts, and a client over the
-// foundation's fake transport that answers each
-// device route from a script. A test file that imports this mocks expo-secure-store first.
+// MMKV for the recovery log, the removal hold and the registration attempts, a client over the
+// foundation's fake transport that answers each device route from a script, and the notifications
+// module's token half as it behaves (tokenModule: every read is an event too). A test file that
+// imports this mocks expo-secure-store first.
 
 import type { StreamingResponse, TransportRequest } from '../../api/transport-types';
 import { jsonReply, reply } from '../../api/__tests__/fake-transport';
@@ -28,6 +29,9 @@ export const OTHER_WORKSPACE = '2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d';
 export const PROJECT_ID = '7b4ae66f-9733-4d53-a221-182c1692d574';
 export const TOKEN = 'ExponentPushToken[aaaaaaaaaaaaaaaaaaaaaa]';
 export const NEW_TOKEN = 'ExponentPushToken[bbbbbbbbbbbbbbbbbbbbbb]';
+/** What the system gives the phone (Apple's or Google's token); the Expo token is made from it. */
+export const DEVICE_TOKEN = 'device-token-aaaa';
+export const NEW_DEVICE_TOKEN = 'device-token-bbbb';
 export const KEY = `minted-${'k'.repeat(36)}`;
 export const NEW_KEY = `minted-${'n'.repeat(36)}`;
 export const T0 = 1_792_540_800_000;
@@ -44,6 +48,16 @@ export const DENIED: PermissionAnswer = {
 };
 export const UNDETERMINED: PermissionAnswer = {
   status: 'undetermined',
+  canAskAgain: true,
+  provisional: false,
+};
+/**
+ * Android 13 and later while notifications are not enabled and the prompt can still show: a phone
+ * never asked, one that said no once, one switched off in the phone's settings
+ * (NotificationPermissionsModule.kt). An iPhone never answers this pair.
+ */
+export const ANDROID_NOT_ENABLED: PermissionAnswer = {
+  status: 'denied',
   canAskAgain: true,
   provisional: false,
 };
@@ -178,6 +192,59 @@ export function phone(overrides: Partial<DeviceFacts> = {}, token: string | null
     },
   };
   return { state, source };
+}
+
+type TokenListener = (deviceToken: string) => void;
+
+/** The Expo token Expo's server answers for each device token. */
+const EXPO_TOKENS: Readonly<Record<string, string>> = Object.freeze({
+  [DEVICE_TOKEN]: TOKEN,
+  [NEW_DEVICE_TOKEN]: NEW_TOKEN,
+});
+
+/**
+ * expo-notifications 0.32.17's token half over a fake port, as the module behaves. A read asks the
+ * system for the device token first (it answers a turn later); PushTokenModule settles the read
+ * with it and then hands it to the listeners, so every read is an event too; Expo's server then
+ * answers with the Expo token made from it (a turn later again). With no device token (null:
+ * offline, the system answers neither way) a read waits until handOver gives one.
+ */
+export function tokenModule(deviceToken: string | null = DEVICE_TOKEN) {
+  const state = { deviceToken, reads: 0 };
+  let waiting: readonly TokenListener[] = [];
+  let listeners: readonly TokenListener[] = [];
+  const handOver = (given: string) => {
+    state.deviceToken = given;
+    const settled = waiting;
+    waiting = [];
+    settled.forEach((settle) => settle(given));
+    listeners.forEach((listener) => listener(given));
+  };
+  const systemAnswers = () => {
+    if (state.deviceToken !== null) handOver(state.deviceToken);
+  };
+  const deviceTokenRead = () =>
+    new Promise<string>((settle) => {
+      waiting = [...waiting, settle];
+      setTimeout(systemAnswers, 0);
+    });
+  const { port } = fakePort({
+    getExpoPushTokenAsync: async () => {
+      state.reads += 1;
+      const given = await deviceTokenRead();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return EXPO_TOKENS[given] ?? '';
+    },
+    addPushTokenListener: (listener: TokenListener) => {
+      listeners = [...listeners, listener];
+      return {
+        remove: () => {
+          listeners = listeners.filter((told) => told !== listener);
+        },
+      };
+    },
+  });
+  return { port, state, handOver };
 }
 
 /** An MMKV stand-in for the recovery log. */

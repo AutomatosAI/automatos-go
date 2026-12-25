@@ -212,6 +212,7 @@ describe("PushRoot's logic modules stay pure", () => {
     'inbound/receive.ts',
     'prompt/policy.ts',
     'prompt/memory.ts',
+    'prompt/turn-on.ts',
   ];
 
   it('import no React, React Native or Expo module (natives.ts and PushRoot bind them)', () => {

@@ -8,7 +8,7 @@ import { createHash, createHmac } from 'node:crypto';
 
 import { vi } from 'vitest';
 
-import type { StreamingResponse } from '../../api/transport-types';
+import type { StreamingResponse, TransportRequest } from '../../api/transport-types';
 import { jsonReply } from '../../api/__tests__/fake-transport';
 import type { WorkspaceRole } from '../../api/workspace';
 import { logger } from '../../lib/logger';
@@ -177,6 +177,14 @@ export const offline: Answer = () => {
 };
 export const readOk: Answer = () => jsonReply(200, { success: true });
 
+/** A server that answers each route from the script, and 404 for any other. */
+export function scripted(script: Script): (request: TransportRequest) => ReturnType<Answer> {
+  return (request) => {
+    const answer = script[`${request.method} ${new URL(request.url).pathname}`];
+    return answer ? answer() : jsonReply(404, { detail: 'Not Found' });
+  };
+}
+
 /** MMKV in memory, with what was written. */
 export function memoryStorage(initial: Record<string, string> = {}): KeyValueStorage & {
   readonly items: Map<string, string>;
@@ -199,7 +207,12 @@ export const OPEN_CHECKS: StaleChecks = Object.freeze({
   getSocialPost: async () => ({ status: 'needs_approval' }),
   getChat: async () => ({ id: 'chat' }),
   grantPlaces: async () => [{ id: 77, details: { conversation_id: CARD_CHAT_ID } }],
-  missionPlace: async (id: string) => ({ id, config: { origin_chat_id: CARD_CHAT_ID } }),
+  /** A Mission's push is sent once its plan is ready: it waits for an answer. */
+  missionPlace: async (id: string) => ({
+    id,
+    state: 'awaiting_approval',
+    config: { origin_chat_id: CARD_CHAT_ID },
+  }),
   /** The question as the server has it: open, the signed words, asked by ASKER. */
   askedQuestion: async () => ({ open: true, words: QUESTION_FIELDS.question ?? '', asker: ASKER }),
 });
@@ -217,11 +230,7 @@ export type WorldOptions = {
 
 /** The handler's deps over fakes, and what they saw. */
 export function world(options: WorldOptions = {}) {
-  const script: Script = { [`POST ${READ_PATH}`]: readOk, ...options.script };
-  const api = harness((request) => {
-    const answer = script[`${request.method} ${new URL(request.url).pathname}`];
-    return answer ? answer() : jsonReply(404, { detail: 'Not Found' });
-  });
+  const api = harness(scripted({ [`POST ${READ_PATH}`]: readOk, ...options.script }));
   const seen = { routes: [] as string[], toasts: [] as string[], dismissed: [] as string[] };
   let refreshes = 0;
   const record = options.record === undefined ? phoneRecord() : options.record;
@@ -260,23 +269,30 @@ export function world(options: WorldOptions = {}) {
   };
 }
 
-/** A fake response port: the cold start's response, a recorded clear, one listener to fire. */
+/**
+ * A fake response port that keeps what expo-notifications 0.32.17 keeps: a response delivered is
+ * first held as the last one (until it is cleared, whoever listens), then sent to each listener.
+ */
 export function responsesPort(last: unknown) {
   const calls: string[] = [];
-  let listener: ((response: unknown) => void) | null = null;
+  let held = last;
+  let listeners: readonly ((response: unknown) => void)[] = [];
   const port: ResponsesPort = {
     getLastNotificationResponse: () => {
       calls.push('getLast');
-      return last;
+      return held;
     },
-    clearLastNotificationResponse: () => void calls.push('clearLast'),
+    clearLastNotificationResponse: () => {
+      calls.push('clearLast');
+      held = null;
+    },
     addNotificationResponseReceivedListener: (next) => {
       calls.push('listen');
-      listener = next;
+      listeners = [...listeners, next];
       return {
         remove: () => {
           calls.push('remove');
-          listener = null;
+          listeners = listeners.filter((listener) => listener !== next);
         },
       };
     },
@@ -285,9 +301,10 @@ export function responsesPort(last: unknown) {
   return {
     port,
     calls,
-    fire: (next: unknown) => {
-      if (!listener) throw new Error('nothing is listening');
-      listener(next);
+    /** A tap or an action the person makes now. */
+    fire: (response: unknown) => {
+      held = response;
+      listeners.forEach((listener) => listener(response));
     },
   };
 }

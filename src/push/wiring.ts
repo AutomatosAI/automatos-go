@@ -59,10 +59,11 @@ export type PushNatives = Readonly<{
 
 export type WiringInput = Readonly<{
   session: PushSession;
-  /** The workspace this session was bootstrapped into (useAppSession().workspace.id). */
+  /**
+   * The workspace this session was bootstrapped into (useAppSession().workspace.id): the one the
+   * phone registers in, and the one a push must be signed for to be followed. A change wires again.
+   */
   workspaceId: string;
-  /** The workspace the client sends now (workspaceIdStore.get). */
-  currentWorkspaceId: () => string | null;
   role: () => WorkspaceRole | null;
   client: ApiClient;
   queryClient: Pick<QueryClient, 'invalidateQueries'>;
@@ -77,7 +78,7 @@ export type WiringInput = Readonly<{
 export type PushWiring = Readonly<{
   registrar: Registrar;
   /** permission.ts askPermission over the app's port: only from a person's tap (KP11). */
-  askPermission: () => Promise<PermissionState>;
+  askPermission: () => Promise<PermissionState | null>;
   responses: NotificationResponsesDeps;
   incoming: IncomingDeps;
   prompt: PromptMemory;
@@ -141,7 +142,7 @@ function responsesFor(
   shared: Shared,
 ): NotificationResponsesDeps {
   return Object.freeze({
-    session: responseSessionOf(input.session, input.currentWorkspaceId, input.role),
+    session: responseSessionOf(input.session, () => input.workspaceId, input.role),
     client: input.client,
     store: natives.store,
     handled: shared.handled,

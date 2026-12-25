@@ -1,10 +1,11 @@
 // The in-context ask's counters (KP11, KP18): how many signed-in sessions this phone has had, how
-// many times 'Not now' was tapped and when last. One MMKV item (PROMPT_COUNTS_ITEM): numbers and
-// dates only, never a key, a token or anything a notification said. A session counts once per
-// memory (PushRoot builds one per signed-in session), so a second mount of the same session does
-// not count again. A store that fails reads as none and a failed write is logged: the ask then
-// holds for this launch on what is in memory. Sign-out's teardown calls clear(). Pure over its
-// storage port: PushRoot passes appStorage() (src/storage/mmkv.ts).
+// many times it was declined ('Not now', or a no to the system's question: turn-on.ts) and when
+// last. One MMKV item (PROMPT_COUNTS_ITEM): numbers and dates only, never a key, a token or
+// anything a notification said. A session counts once per memory (PushRoot builds one per signed-in
+// session), so a second mount of the same session does not count again. A store that fails reads as
+// none and a failed write is logged: the ask then holds for this launch on what is in memory.
+// Sign-out's teardown calls clear(). Pure over its storage port: PushRoot passes appStorage()
+// (src/storage/mmkv.ts).
 
 import { z } from 'zod';
 
@@ -16,7 +17,7 @@ import { PROMPT_COUNTS_ITEM } from '../config';
 export type PromptCounts = Readonly<{
   sessions: number;
   declines: number;
-  /** Epoch milliseconds of the last 'Not now', or null. */
+  /** Epoch milliseconds of the last decline, or null. */
   lastDeclinedAt: number | null;
 }>;
 

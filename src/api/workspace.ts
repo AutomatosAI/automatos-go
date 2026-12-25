@@ -74,11 +74,9 @@ export function createWorkspaceIdStore(initial: string | null = null): Workspace
   });
 }
 
-/** The app's one store; the app shell passes `workspaceIdStore.get` as the client's getWorkspaceId. */
-export const workspaceIdStore: WorkspaceIdStore = createWorkspaceIdStore();
-
 export type BootstrapOptions = {
-  readonly store?: WorkspaceIdStore;
+  /** The holder of the server the client calls (src/session/workspace-ids.ts): the id it sends. */
+  readonly store: WorkspaceIdStore;
   readonly signal?: AbortSignal;
   /**
    * Awaited before the new id is stored when the server resolved a different workspace from the
@@ -95,7 +93,7 @@ export type BootstrapOptions = {
  */
 export async function bootstrapWorkspace(
   client: ApiClient,
-  { store = workspaceIdStore, signal, onWorkspaceChange }: BootstrapOptions = {},
+  { store, signal, onWorkspaceChange }: BootstrapOptions,
 ): Promise<Workspace> {
   const workspace = await client.request(routes.workspaceCurrent, {
     schema: WorkspaceSchema,

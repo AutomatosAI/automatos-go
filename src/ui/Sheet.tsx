@@ -4,8 +4,10 @@
 // fades in place. 14 pt top radius, a grabber, the content scrolls and the keyboard pushes it up;
 // with the keyboard up a tall sheet is no taller than the room above it (sheetMaxHeight), so its
 // top stays on screen, and the home indicator's inset is no longer a gap over the keyboard.
-// The sheet stays mounted while it animates out; the logic is in overlay.ts (pure, tested). A5: the
-// dress gives the top radius (14 Studio, 14 Play, 0 HUD) and the grabber's (HUD's square).
+// The sheet stays mounted while it animates out; the logic is in overlay.ts (pure, tested). While it
+// is on screen it counts among the sheets that are (use-sheet-up.ts): an iPhone shows one at a time,
+// so an approval's sheet from a notification waits for it. A5: the dress gives the top radius (14
+// Studio, 14 Play, 0 HUD) and the grabber's (HUD's square).
 
 import { useEffect, useState, type ReactNode } from 'react';
 import {
@@ -42,6 +44,7 @@ import {
 } from './overlay';
 import { UI_COPY } from './strings';
 import { KEYBOARD_AVOIDING_BEHAVIOUR, useKeyboardHeight } from './use-keyboard-height';
+import { useSheetUp } from './use-sheet-up';
 
 const EASING = Easing.bezier(...SHEET_EASING);
 
@@ -60,6 +63,7 @@ export function Sheet({ visible, onClose, children }: SheetProps) {
   const { slide, durationMs } = sheetMotion(useReducedMotion());
   const [mounted, setMounted] = useState(visible);
   if (visible && !mounted) setMounted(true);
+  const onShow = useSheetUp(mounted);
   const progress = useSharedValue(0);
   const height = useSharedValue(windowHeight);
 
@@ -87,6 +91,7 @@ export function Sheet({ visible, onClose, children }: SheetProps) {
       visible={mounted}
       transparent
       animationType="none"
+      onShow={onShow}
       onRequestClose={onClose}
       statusBarTranslucent
       navigationBarTranslucent

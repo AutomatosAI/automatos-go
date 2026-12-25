@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { ADDRESS_MAX_LENGTH, PAIR_CODE_INPUT_MAX_LENGTH } from '../../connect/config';
+import { readRepoFile } from '../../release/__tests__/support/tree';
 import {
   CONNECT_CODE_PARAM,
   CONNECT_ORIGIN_PARAM,
@@ -10,6 +11,7 @@ import {
   chatWithTicket,
   connectPrefillFromParams,
   connectWith,
+  isSheetRoute,
   isTaskId,
   isUsableId,
   pairLinkWith,
@@ -100,6 +102,25 @@ describe('app routes', () => {
     expect(isUsableId('c-1')).toBe(true);
     expect(isUsableId(' .. ')).toBe(false);
     expect(isUsableId('')).toBe(false);
+  });
+});
+
+describe('isSheetRoute: a route drawn as a sheet itself', () => {
+  it('is a ticket or a post: the screens the Command Centre gives the sheet options', () => {
+    const layout = readRepoFile('app/(app)/cc/_layout.tsx');
+    const given = [...layout.matchAll(/name="([^"]+)" options=\{SHEET_ROUTE_OPTIONS\}/g)];
+    expect(given.map(([, screen]) => screen)).toEqual(['ticket/[taskId]', 'social/[postId]']);
+    expect(isSheetRoute(routes.cc.ticket(419))).toBe(true);
+    expect(isSheetRoute(routes.cc.ticket(419, 'q-2'))).toBe(true);
+    expect(isSheetRoute(routes.cc.social('post-7'))).toBe(true);
+  });
+
+  it('is no other screen, a chat about a ticket included', () => {
+    const { board, questions, deliverable } = routes.cc;
+    const chats = [routes.home, routes.chats, routes.chat('c-1'), chatWithTicket(419)];
+    for (const route of [...chats, board, questions, deliverable('d-1'), routes.settings]) {
+      expect(isSheetRoute(route)).toBe(false);
+    }
   });
 });
 

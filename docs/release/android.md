@@ -99,8 +99,9 @@ rolls it out in Play Console. EAS counts the version code (`appVersionSource: re
 ## (b) Push
 
 Android builds have **no push today**: `app.json` names no `google-services.json`, and Google gives a
-phone no push token without it. The app works, and a waiting question shows when it is opened. Issue
-#57 holds the work.
+phone no push token without it. The app works, and a waiting question shows when it is opened. Until
+then Settings → Notifications says notifications aren't set up in this build, and the app asks for no
+permission (`ANDROID_PUSH_READY` in `src/push/config.ts` is false). Issue #57 holds the work.
 
 1. **The Firebase project.** In the Firebase console, add a project for Automatos Go. Google
    Analytics: off. The app has no Firebase SDK of its own beyond the messaging library
@@ -110,7 +111,8 @@ phone no push token without it. The app works, and a waiting question shows when
 3. **The file on EAS (a developer's change goes with it).** On expo.dev: the project, "Environment
    variables", "Add variable": name `GOOGLE_SERVICES_JSON`, type **File**, environments `preview` and
    `production`. Then delete the local copy; it is never committed. The code owed: an `app.config.js`
-   that points `android.googleServicesFile` at the path EAS writes the file to.
+   that points `android.googleServicesFile` at the path EAS writes the file to and, in the same
+   change, `ANDROID_PUSH_READY` set to true: while it is false the app never offers notifications.
 4. **The FCM V1 key.** Firebase console: the project's settings, "Service accounts", "Generate new
    private key". Upload it on expo.dev: the project, "Credentials", Android, `com.automatos.app`, "FCM
    V1 service account key" (check the name on screen). Delete the local copy.
@@ -252,6 +254,9 @@ also the check that nothing R8 removed was needed.
 
 - The ask comes after the first use, never at launch. The phone's settings list the app's channels by
   name. A tap on a notification opens the thing it names, with the app open, behind and closed.
+- On Android 13 or later, on a fresh install: the app's own sheet comes first, **Turn on** brings up
+  the phone's question, and either answer closes the sheet. After a no the app does not ask again that
+  week, and Settings → Notifications still can.
 - The number on the icon shows on a launcher that has one, and clears after Sign out.
 
 **Links and leaving**

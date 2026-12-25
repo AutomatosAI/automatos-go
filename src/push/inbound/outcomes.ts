@@ -12,7 +12,7 @@
 
 import type { WorkspaceRole } from '../../api/workspace';
 import { ROLE_COPY } from '../../auth/strings';
-import { routes } from '../../navigation/routes';
+import { isSheetRoute, routes } from '../../navigation/routes';
 import { routeFor, targetFor } from '../links/targets';
 import { inboxRoute } from '../nav';
 import { PUSH_ACTION_COPY, PUSH_LINK_COPY } from '../strings';
@@ -83,7 +83,16 @@ export const UNREADABLE_OUTCOME: HandledOutcome = outcome(
 /** A handler that failed on its way: the inbox, where the notification still is. */
 export const FAILED_OUTCOME: HandledOutcome = outcome(inboxRoute());
 
-/** A verified push whose record has no screen on the phone (or none any more): the inbox. */
+/**
+ * The screen a verified tap opens, or null for the inbox. A ticket and a post are drawn as sheets
+ * themselves and the phone shows one at a time, so each gives way while another sheet is on screen
+ * or about to rise (its approval's).
+ */
+export function screenBeside(route: string | null, anotherSheet: boolean): string | null {
+  return route !== null && anotherSheet && isSheetRoute(route) ? null : route;
+}
+
+/** A verified push with no screen to open: none on the phone (or none any more), or it gave way. */
 export function unroutedRoute(notificationId: string | undefined): string {
   return inboxRoute(notificationId);
 }

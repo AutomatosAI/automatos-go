@@ -1,9 +1,10 @@
 // When the in-context ask is offered (PRD-001 §4.8 "after the first useful moment, never at
 // launch", KP11), pure. Only while this phone's status is 'ask' (the server pushes, the build can,
-// and the OS has not been asked), and only once something waits for the person (the needs-you
-// total above zero) or from the second session on. 'Not now' holds it back PROMPT_COOLDOWN_MS (a
-// decline dated ahead of the clock holds it back too); after PROMPT_MAX_DECLINES only Settings →
-// Notifications offers it. The sheet never asks the OS by itself: its 'Turn on' is a person's tap.
+// and the OS would still show its question), and only once something waits for the person (the
+// needs-you total above zero) or from the second session on. A decline ('Not now', or a no to the
+// OS's question) holds it back PROMPT_COOLDOWN_MS (one dated ahead of the clock too); after
+// PROMPT_MAX_DECLINES only Settings → Notifications offers it. The sheet never asks the OS by
+// itself: its 'Turn on' is a person's tap.
 // A phone the person removed (KP16) is never asked here: only Settings → Notifications turns it on.
 
 import { PROMPT_COOLDOWN_MS, PROMPT_MAX_DECLINES, PROMPT_MIN_SESSIONS } from '../config';
@@ -17,7 +18,7 @@ export type PromptInput = Readonly<{
   sessionCount: number;
   /** The server's needs-you total (useNeedsYou). */
   needsYouTotal: number;
-  /** When 'Not now' was last tapped (epoch milliseconds), or null. */
+  /** When it was last declined (epoch milliseconds), or null. */
   lastDeclinedAt: number | null;
   declines: number;
   now: number;

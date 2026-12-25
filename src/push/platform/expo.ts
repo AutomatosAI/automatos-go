@@ -53,8 +53,11 @@ export type NotificationsPort = Readonly<{
   requestPermissionsAsync: (request: PermissionRequest) => Promise<PermissionAnswer>;
   /** The Expo push token's value (ExponentPushToken[…]); never logged. */
   getExpoPushTokenAsync: (options: Readonly<{ projectId: string }>) => Promise<string>;
-  /** Told when the OS hands the app a new device token; the Expo token is then read again. */
-  addPushTokenListener: (listener: () => void) => ListenerHandle;
+  /**
+   * Told the phone's device token (Apple's or Google's) each time the OS hands it over: a new one,
+   * and the same one again after every read of the Expo token. The value is never logged.
+   */
+  addPushTokenListener: (listener: (deviceToken: string) => void) => ListenerHandle;
   addNotificationReceivedListener: (listener: (notification: unknown) => void) => ListenerHandle;
   addNotificationResponseReceivedListener: (
     listener: (response: unknown) => void,
@@ -104,7 +107,7 @@ export const expoNotifications: NotificationsPort = Object.freeze({
   requestPermissionsAsync: async (request) =>
     answerOf(await requestPermissionsAsync({ ios: { ...request.ios } })),
   getExpoPushTokenAsync: async ({ projectId }) => (await getExpoPushTokenAsync({ projectId })).data,
-  addPushTokenListener: (listener) => addPushTokenListener(() => listener()),
+  addPushTokenListener: (listener) => addPushTokenListener((token) => listener(String(token.data))),
   addNotificationReceivedListener: (listener) => addNotificationReceivedListener(listener),
   addNotificationResponseReceivedListener: (listener) =>
     addNotificationResponseReceivedListener(listener),

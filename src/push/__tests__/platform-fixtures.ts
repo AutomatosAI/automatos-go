@@ -1,6 +1,7 @@
 // Shared fixtures of the platform tests: a fake NotificationsPort that records every call in
-// order (a method a test did not stub records its name and throws), the installed module's Android
-// numbers, and the exact actions and calls US-014b registers (KP7, KP20).
+// order (a method a test did not stub records its name and throws) and keeps the notification
+// categories as the installed module does on an iPhone, the module's Android numbers, and the exact
+// actions and calls US-014b registers (KP7, KP20).
 
 import type { NotificationsPort } from '../platform/expo';
 
@@ -23,9 +24,35 @@ export const QUESTION_OPTIONS = { previewPlaceholder: 'A question needs your ans
 
 export type Call = readonly [method: string, ...args: unknown[]];
 
-/** A fake port that records every call in order; overrides replace a method (to fail, or to answer). */
+type CategoryIds = ReadonlySet<string>;
+
+/**
+ * The iPhone's categories, as expo-notifications 0.32.17 keeps them (CategoriesModule.swift): one
+ * set. The first call reads the system's set, and other calls get in while it waits for the answer;
+ * each call then replaces the cache and the system's set with what it read plus its own category.
+ */
+function iPhoneCategories() {
+  let system: CategoryIds = new Set();
+  let cache: CategoryIds | null = null;
+  const readSystem = (): Promise<CategoryIds> => {
+    const asked = system;
+    return new Promise((resolve) => setImmediate(() => resolve(asked)));
+  };
+  const register = async (identifier: string): Promise<void> => {
+    const current = cache ?? (await readSystem());
+    cache = new Set([...current, identifier]);
+    system = cache;
+  };
+  return { register, registered: () => system };
+}
+
+/**
+ * A fake port that records every call in order; overrides replace a method (to fail, or to answer).
+ * `categories` reads the ids in the phone's set.
+ */
 export function fakePort(overrides: Partial<NotificationsPort> = {}) {
   const calls: Call[] = [];
+  const { register, registered } = iPhoneCategories();
   const record =
     (method: string) =>
     async (...args: unknown[]) => {
@@ -37,7 +64,11 @@ export function fakePort(overrides: Partial<NotificationsPort> = {}) {
     throw new Error(`this test does not expect ${method}`);
   };
   const port: NotificationsPort = {
-    setNotificationCategoryAsync: record('category'),
+    setNotificationCategoryAsync: async (...args) => {
+      calls.push(['category', ...args]);
+      await register(args[0]);
+      return null;
+    },
     setNotificationChannelAsync: record('channel'),
     setNotificationHandler: untouched('setNotificationHandler'),
     getPermissionsAsync: untouched('getPermissionsAsync'),
@@ -56,7 +87,7 @@ export function fakePort(overrides: Partial<NotificationsPort> = {}) {
     androidVisibility: VISIBILITY,
     ...overrides,
   };
-  return { port, calls };
+  return { port, calls, categories: registered };
 }
 
 const channelCall = (id: string, name: string, importance: number): Call => [

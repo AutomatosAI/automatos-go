@@ -1,8 +1,9 @@
 // What the system shows (US-014b): the five categories W2 names and their actions exactly (KP7: no
 // Approve, no option button, every action opens the app); the three Android channels, PRIVATE, with
-// W2's channel ids (KP20); setup over a fake port (channels on Android only and first, a failing
-// call survived, a second run the same); the foreground presentation table and its verify budget
-// (KP14, KP15); and, read from the source, expo-notifications imported by platform/expo.ts only.
+// W2's channel ids (KP20); setup over a fake port (channels on Android only and first, every
+// category left in the set an iPhone keeps, a failing call survived, a second run the same); the
+// foreground presentation table and its verify budget (KP14, KP15); and, read from the source,
+// expo-notifications imported by platform/expo.ts only.
 
 import path from 'node:path';
 
@@ -153,6 +154,29 @@ describe('setupNotificationPlatform', () => {
     const outcome = await setupNotificationPlatform(port, 'ios');
     expect(calls).toEqual(EXPECTED_CATEGORY_CALLS);
     expect(outcome).toEqual({ ok: true, failedChannels: 0, failedCategories: 0 });
+  });
+
+  it('leaves all five categories in the set the phone keeps', async () => {
+    const { port, categories } = fakePort();
+    await setupNotificationPlatform(port, 'ios');
+    expect(categories()).toEqual(new Set([...QUESTION_CATEGORY_IDS, OPEN_CATEGORY_ID]));
+  });
+
+  it('a category that is refused, or throws, leaves the others in the set', async () => {
+    vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+    const phone = fakePort();
+    const { port } = fakePort({
+      setNotificationCategoryAsync: (id, ...rest) => {
+        if (id === 'automatos.question.0') return Promise.reject(new Error('refused'));
+        if (id === 'automatos.question.2') throw new Error('not a promise');
+        return phone.port.setNotificationCategoryAsync(id, ...rest);
+      },
+    });
+    const outcome = await setupNotificationPlatform(port, 'ios');
+    expect(phone.categories()).toEqual(
+      new Set(['automatos.question.1', 'automatos.question.3', 'automatos.open']),
+    );
+    expect(outcome).toEqual({ ok: false, failedChannels: 0, failedCategories: 2 });
   });
 
   it('finishes every channel before the first category starts', async () => {

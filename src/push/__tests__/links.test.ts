@@ -5,6 +5,7 @@ import { hangUntilAborted, jsonReply, reply } from '../../api/__tests__/fake-tra
 import { logger } from '../../lib/logger';
 import { routes } from '../../navigation/routes';
 import { STALE_CHECK_TIMEOUT_MS } from '../config';
+import type { GrantPlace } from '../inbox/schemas';
 import { resolveTarget, staleChecksFor, type StaleChecks } from '../links/stale';
 import { HOME_TARGET, routeFor, targetFor, type LinkTarget } from '../links/targets';
 import { parsePushData } from '../schemas/payload';
@@ -24,6 +25,8 @@ const QUESTION: LinkTarget = { kind: 'question', id: GRANT_ID };
 const TICKET: LinkTarget = { kind: 'ticket', id: TASK_ID };
 const SOCIAL: LinkTarget = { kind: 'social', id: POST_ID };
 const CHAT: LinkTarget = { kind: 'chat', id: CHAT_ID };
+const APPROVAL: LinkTarget = { kind: 'approval', id: GRANT_ID };
+const MISSION: LinkTarget = { kind: 'mission', id: POST_ID };
 
 const failing = (kind: ConstructorParameters<typeof ApiError>[0], status?: number) => () =>
   Promise.reject(new ApiError(kind, status === undefined ? {} : { status }));
@@ -187,6 +190,61 @@ describe('resolveTarget: each record checked before its screen opens (KP9)', () 
     });
     await expect(resolveTarget(SOCIAL, post)).resolves.toEqual({
       route: routes.cc.social(POST_ID),
+    });
+  });
+});
+
+describe('resolveTarget: an approval and a Mission plan open where their card is (D30)', () => {
+  const granted = (place: Omit<GrantPlace, 'id'>) =>
+    checks({ grantPlaces: async () => [{ id: Number(GRANT_ID), ...place }] });
+  const mission = (state: string | null, chatId?: string) =>
+    checks({
+      missionPlace: async (id) => ({ id, state, config: { origin_chat_id: chatId ?? null } }),
+    });
+
+  it('an open approval → its chat; with none its ticket; with neither its own sheet', async () => {
+    const inChat = granted({ details: { conversation_id: CHAT_ID, board_task_id: 17 } });
+    await expect(resolveTarget(APPROVAL, inChat)).resolves.toEqual({ route: routes.chat(CHAT_ID) });
+    const onTicket = { route: routes.cc.ticket(TASK_ID) };
+    const raised = granted({ details: { board_task_id: 17 } });
+    await expect(resolveTarget(APPROVAL, raised)).resolves.toEqual(onTicket);
+    const held = granted({ details: null, subject_type: 'board_task', subject_id: TASK_ID });
+    await expect(resolveTarget(APPROVAL, held)).resolves.toEqual(onTicket);
+    await expect(resolveTarget(APPROVAL, granted({ details: null }))).resolves.toEqual({
+      route: null,
+      sheet: { id: GRANT_ID, kind: 'tool' },
+    });
+  });
+
+  it("a Mission whose plan waits → its chat, or no route with none, and the plan's sheet either way", async () => {
+    const sheet = { id: POST_ID, kind: 'plan' };
+    const inChat = mission('awaiting_approval', CHAT_ID);
+    await expect(resolveTarget(MISSION, inChat)).resolves.toEqual({
+      route: routes.chat(CHAT_ID),
+      sheet,
+    });
+    const noChat = mission('awaiting_approval');
+    await expect(resolveTarget(MISSION, noChat)).resolves.toEqual({ route: null, sheet });
+  });
+
+  it('a Mission that has moved on → its chat, or the Board with none, and no sheet', async () => {
+    for (const state of ['running', 'completed', 'failed']) {
+      const inChat = mission(state, CHAT_ID);
+      await expect(resolveTarget(MISSION, inChat)).resolves.toEqual({
+        route: routes.chat(CHAT_ID),
+      });
+      await expect(resolveTarget(MISSION, mission(state))).resolves.toEqual({
+        route: routes.cc.board,
+      });
+    }
+    await expect(resolveTarget(MISSION, mission(null))).resolves.toEqual({ route: null });
+  });
+
+  it('a chat id that is not one is no chat: the plan sheet over no route, never a bad route', async () => {
+    const odd = mission('awaiting_approval', '../settings');
+    await expect(resolveTarget(MISSION, odd)).resolves.toEqual({
+      route: null,
+      sheet: { id: POST_ID, kind: 'plan' },
     });
   });
 });
