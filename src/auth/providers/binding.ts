@@ -1,7 +1,9 @@
 // Binds the active provider into the one API client (D-ONE-CLIENT): the client takes its bearer from
-// the provider's getToken, and its onAuthExpired (a 401) notifies the same signal the provider's
-// onExpired listens on. The shell spreads clientAuth into createApiClient's options.
+// the provider's getToken, and its onAuthExpired (a 401 the provider has no newer token for,
+// src/api/token-retry.ts) notifies the same signal the provider's onExpired listens on. The shell
+// spreads clientAuth into createApiClient's options.
 
+import type { TokenOptions } from '../../api/auth-headers';
 import type { ApiClientOptions } from '../../api/client';
 import { createExpirySignal, type ExpirySignal } from './expiry';
 import type { AuthProvider } from './types';
@@ -20,7 +22,7 @@ export function bindProvider(build: (expiry: ExpirySignal) => AuthProvider): Pro
   return Object.freeze({
     provider,
     clientAuth: Object.freeze({
-      getToken: () => provider.getToken(),
+      getToken: (options?: TokenOptions) => provider.getToken(options),
       onAuthExpired: expiry.notify,
     }),
   });

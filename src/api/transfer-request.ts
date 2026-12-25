@@ -2,7 +2,8 @@
 // transfer.ts writes to a file. It goes through the client's own transport and request policy
 // (redirect 'manual', credentials 'omit'), to the client's own server only, with the client's
 // bearer, workspace and language, under one deadline that runs until the whole body is in. Its
-// answer is checked as every answer is (a 401 signs out, a refusal is its kind).
+// answer is checked as every answer is (a 401 has one more try with a new token, token-retry.ts;
+// a refusal is its kind).
 //
 // A redirect is never followed, with one exception the caller names: a route that answers with a
 // redirect to storage (GET /api/documents/generated/{filename}: a presigned address). Then the one
@@ -52,13 +53,16 @@ export type FilePort = {
   readonly server: Server;
   readonly transport: Transport;
   readonly timeoutMs: number;
-  /** The client's headers for its own server (bearer, workspace, language) and the token in them. */
-  readonly signed: () => Promise<{
-    readonly headers: Readonly<Record<string, string>>;
-    readonly token: string | null;
-  }>;
+  /**
+   * Runs `attempt` with the client's headers for its own server (bearer, workspace, language), and
+   * once more with a new token's when its own server refuses them (token-retry.ts).
+   */
+  readonly signed: <T>(
+    signal: AbortSignal | undefined,
+    attempt: (headers: Readonly<Record<string, string>>) => Promise<T>,
+  ) => Promise<T>;
   /** The client's check of its own server's answer: OK through, anything else its ApiError. */
-  readonly checked: <R extends TransportResponse>(response: R, token: string | null) => Promise<R>;
+  readonly checked: <R extends TransportResponse>(response: R) => Promise<R>;
 };
 
 /** `url` when it is on the client's own server; anything else is refused before it is asked. */
@@ -102,12 +106,11 @@ async function storageChecked(response: FileResponse): Promise<FileResponse> {
 async function answered(
   port: FilePort,
   first: FileResponse,
-  token: string | null,
   options: { readonly deadline: Deadline; readonly call: FileCallOptions },
 ): Promise<FileResponse> {
   const marked = options.call.redirectsToStorage === true && isRedirectStatus(first.status);
   const target = marked ? storageAddress(first.header(LOCATION_HEADER), port.server.apiUrl) : null;
-  if (target === null) return port.checked(first, token);
+  if (target === null) return port.checked(first);
   await discard(first);
   const signal = options.deadline.signal;
   const second = await port.transport.file({ url: target, method: GET, headers: {}, signal });
@@ -131,19 +134,18 @@ async function* partsUnder(
   }
 }
 
-/** The client's file(): see the top of this file. */
-export async function openFile(
+/** One try: the file asked for with these headers, checked, and its body under one deadline. */
+async function fetchFile(
   port: FilePort,
   url: string,
-  call: FileCallOptions = {},
+  headers: Readonly<Record<string, string>>,
+  call: FileCallOptions,
 ): Promise<FileBody> {
-  assertOnServer(port.server.apiUrl, url);
-  const { headers, token } = await port.signed();
   const timeoutMs = call.timeoutMs ?? port.timeoutMs;
   const deadline = startDeadline(timeoutMs, call.signal);
   try {
     const first = await port.transport.file({ url, method: GET, headers, signal: deadline.signal });
-    const answer = await answered(port, first, token, { deadline, call });
+    const answer = await answered(port, first, { deadline, call });
     return Object.freeze({
       header: (name: string) => answer.header(name),
       parts: (maxBytes: number) => partsUnder(answer.parts(maxBytes), deadline, call, timeoutMs),
@@ -152,4 +154,14 @@ export async function openFile(
     deadline.dispose();
     throw callFailure(error, deadline, call.signal, timeoutMs);
   }
+}
+
+/** The client's file(): see the top of this file. */
+export async function openFile(
+  port: FilePort,
+  url: string,
+  call: FileCallOptions = {},
+): Promise<FileBody> {
+  assertOnServer(port.server.apiUrl, url);
+  return port.signed(call.signal, (headers) => fetchFile(port, url, headers, call));
 }

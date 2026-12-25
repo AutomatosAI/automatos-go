@@ -2,7 +2,8 @@
 // GET /api/v1/tasks/stream while the app is in the foreground, read through sse.ts. A drop or a
 // server close reconnects after 1 s, 2 s, 4 s … up to 30 s (the web's use-board-event-stream.ts),
 // back to 1 s once a stream opens. A refusal no retry can fix (401, 403, 404, a body that is not
-// the stream) waits for the next resume instead; a 401 has already started sign-out (client.ts).
+// the stream) waits for the next resume instead; a 401 has already had its one more try with a new
+// token, or started sign-out where there was none (token-retry.ts).
 // The stream has no replay, so coming back from the background refetches what a missed event would
 // have (RESUME_INVALIDATIONS) before it reconnects.
 

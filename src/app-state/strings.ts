@@ -12,6 +12,8 @@ export const SHELL_COPY = Object.freeze({
   discoveryErrorTitle: "Couldn't reach Automatos",
   workspaceErrorTitle: "Couldn't open your workspace",
   signOut: 'Sign out',
+  /** On the wait for the sign-in service, where the screen has somewhere to go back to. */
+  back: 'Back',
   /** The way out of a paired own server (US-006d): this phone stops using it, asked first (US-006h). */
   forgetServer: 'Forget this server',
 });

@@ -16,9 +16,10 @@
 // failed is remembered in memory for this session, so a sign-out that Clerk then refused (offline)
 // revokes it on the next try although the record is gone. A hosted Clerk session that merely
 // expired: push keeps the record and clears only the badge and the delivered notifications
-// (expiry); the shell's own expiry sign-out (useSignOutOnExpiry → Clerk's signOut) then wipes every
-// registered keychain item, the push record with it, and its row stays active on the server until
-// this phone signs in again (KP10's key recovery revokes and registers it again). A record of another
+// (expiry); the shell's own expiry sign-out (useSignOutOnExpiry → Clerk's signOut), or the clearing
+// every hosted sign-in starts with (use-clear-last-session.ts), wipes every registered keychain
+// item, the push record with it, and its row stays active on the server until this phone signs in
+// again (KP10's key recovery revokes and registers it again). A record of another
 // server found when a session starts (one forgotten while push was not mounted: Not running →
 // Forget this server) is cleared before the first registration (clearLeftover). Pure over its
 // ports; never rejects. Logs carry kinds only: never the device id, the key or the token.

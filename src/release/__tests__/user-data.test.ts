@@ -15,10 +15,13 @@ import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { QUERY_CACHE_STORAGE_KEY } from '../../api/query-client';
+import { fakeClerk } from '../../auth/__tests__/fake-sign-in';
+import { leaveClerk } from '../../auth/clerk-session';
 import { createClerkProvider } from '../../auth/providers/clerk';
 import { bindDeviceProvider } from '../../auth/providers/device';
 import { createExpirySignal } from '../../auth/providers/expiry';
-import { createTokenCache } from '../../auth/token-cache';
+import { createSignInMachine } from '../../auth/sign-in-machine';
+import { createTokenCache, signInHeld } from '../../auth/token-cache';
 import { RECORD } from '../../connect/__tests__/paired-record';
 import { INSTALL_MARKER_KEY, INSTALL_MARKER_VALUE } from '../../connect/config';
 import { createCurrentServerStore, ownServerOf } from '../../connect/current-server';
@@ -240,6 +243,34 @@ describe('(b) leaving: one clearUserData', () => {
     });
   });
 
+  it('a new pairing on a phone that holds no sign-in needs nothing from Clerk, reachable or not', async () => {
+    const phone = await usedPhone();
+    phone.secure.items.delete(CLERK_CLIENT_ITEM);
+    const held = await signInHeld(phone.registry);
+    const never = () => new Promise<never>(() => undefined);
+    const blocked = createClerkProvider(
+      { getToken: never, signOut: () => leaveClerk({ isLoaded: false, held, signOut: never }) },
+      { expiry: createExpirySignal(), secureKeys: phone.registry },
+    );
+    const { serverSwitch, servers } = await switchOver(phone, blocked, null);
+    await serverSwitch.connectTo(RECORD);
+    expect(phone.secure.items.has(PAIRED_RECORD_ITEM)).toBe(true);
+    expect(servers.getSnapshot()).toMatchObject({ status: 'ready', own: ownServerOf(RECORD) });
+  });
+
+  it('a new pairing over a sign-in Clerk has not loaded fails at once and keeps the sign-in', async () => {
+    const phone = await usedPhone();
+    const held = await signInHeld(phone.registry);
+    const never = () => new Promise<never>(() => undefined);
+    const blocked = hostedProvider(phone, () =>
+      leaveClerk({ isLoaded: false, held, signOut: never }),
+    );
+    const { serverSwitch, servers } = await switchOver(phone, blocked, null);
+    await expect(serverSwitch.connectTo(RECORD)).rejects.toMatchObject({ kind: 'network' });
+    expect(phone.secure.items.has(CLERK_CLIENT_ITEM)).toBe(true);
+    expect(servers.getSnapshot()).toMatchObject({ own: null });
+  });
+
   it("writes every item this phone only, and never deletes the install id or the store's key", async () => {
     const phone = await usedPhone();
     const { serverSwitch } = await switchOver(phone, hostedProvider(phone), null);
@@ -270,6 +301,22 @@ describe('(b) leaving: one clearUserData', () => {
     await serverSwitch.endSession();
     expect(native.order).toEqual(['clerk (item there: true)', 'files']);
     expect(leftovers(phone)).toEqual(SIGNED_OUT);
+  });
+
+  it('a new hosted sign-in starts from a cleared phone: the same clearing, before its first call', async () => {
+    const phone = await usedPhone();
+    const { serverSwitch } = await switchOver(phone, hostedProvider(phone), null);
+    const port = fakeClerk();
+    const atFirstCall: ReturnType<typeof leftovers>[] = [];
+    port.emailCode.sendCode.mockImplementation(async () => {
+      atFirstCall.push(leftovers(phone));
+      return { error: null };
+    });
+    // the screen's machine over the switch's endSession (use-clear-last-session.ts)
+    const machine = createSignInMachine(() => port, serverSwitch.endSession);
+    await machine.send({ type: 'sendEmailCode', identifier: 'next@example.test' });
+    expect(atFirstCall).toEqual([SIGNED_OUT]);
+    expect(machine.getSnapshot().state).toMatchObject({ step: 'emailCode' });
   });
 
   it('a store entry that will not delete costs the store its key, and still fails the sign-out', async () => {

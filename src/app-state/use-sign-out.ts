@@ -3,9 +3,10 @@
 // push, the cache, the provider, the person's entries of the encrypted store and keychain items).
 // The gate, seeing the session end, goes to Welcome; a forgotten server moves the shell to the
 // hosted one. A failure keeps the person where they are and says so in the taxonomy's words; the
-// cause goes to the dev log only. The expiry listener ends a session the server no longer accepts
-// (the provider only reports it) with the switch's endSession: the same clearing, push excepted
-// (push leaves on its own, PushRoot's onSessionExpired).
+// cause goes to the dev log only. The expiry listener ends a session that is over (the provider
+// only reports it) with the switch's endSession: the same clearing, push excepted (push leaves on
+// its own, PushRoot's onSessionExpired). The next hosted sign-in runs it too, before it starts
+// (use-clear-last-session.ts).
 
 import { useCallback, useEffect, useState } from 'react';
 
@@ -42,7 +43,7 @@ export function useSignOut(): SignOut {
   return { signOut, busy, label: own ? SHELL_COPY.forgetServer : SHELL_COPY.signOut };
 }
 
-/** A session the server no longer accepts ends here: signed out, back to Welcome or Connect. */
+/** A session that is over ends here: signed out, back to Welcome or Connect. */
 export function useSignOutOnExpiry(provider: AuthProvider): void {
   const { endSession } = useServerSwitch();
   useEffect(

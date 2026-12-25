@@ -3,10 +3,10 @@
 // the push record (the keychain item and its entry in the key registry, registration/key-store.ts),
 // sets the badge to 0, dismisses every delivered notification, and forgets the handled responses and
 // the in-context ask's counters. For a hosted Clerk session that merely expired push keeps the
-// record (the same person signing in again keeps the same row and key; the shell's expiry sign-out
-// still wipes the keychain on its own): clearShown takes away only what the phone shows, the badge
-// and the delivered notifications. Each step runs even when an earlier one failed, and neither
-// ever throws: the outcome names the steps that failed, and the log says only which.
+// record (the shell's expiry sign-out, and the clearing every hosted sign-in starts with, wipe the
+// keychain on their own): clearShown takes away only what the phone shows, the badge and the
+// delivered notifications. Each step runs even when an earlier one failed, and neither ever throws:
+// the outcome names the steps that failed, and the log says only which.
 
 import { logger } from '../lib/logger';
 import type { HandledStore } from './inbound/handled-store';

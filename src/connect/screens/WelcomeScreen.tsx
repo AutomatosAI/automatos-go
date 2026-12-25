@@ -2,16 +2,18 @@
 // Automatos (the hosted server, → /sign-in) and Connect to your own server (→ /connect). Sign-in
 // only (D-SIGNIN): nothing here points at making an account. A build that cannot sign in to its
 // hosted server says so under a disabled button (AuthRoot's not-configured state would otherwise
-// replace the sign-in screen with no way back). Already signed in, the shell takes over. Thin
-// wiring: welcomeView (connect-view.ts) decides. Either way in first reads what the phone's store
-// says about the person's age (R16, src/age): under 18, "Automatos Go is for 18 and over" stands
-// here instead, before the session is looked at.
+// replace the sign-in screen with no way back). Already signed in, the shell takes over. A phone
+// that holds no hosted sign-in sees it at once, offline too; one that does waits for the sign-in
+// service (SessionWait). Thin wiring: welcomeView (connect-view.ts) decides. Either way in first
+// reads what the phone's store says about the person's age (R16, src/age): under 18, "Automatos Go
+// is for 18 and over" stands here instead, before the session is looked at.
 
 import { Redirect, useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { AgeStop } from '../../age/AgeStop';
 import { useAgeBefore } from '../../age/use-age';
+import { SessionWait } from '../../app-state/SessionWait';
 import { useAuthSession } from '../../auth/AuthRoot';
 import { env } from '../../lib/env';
 import { routes } from '../../navigation/routes';
@@ -19,7 +21,7 @@ import { LegalLine } from '../../release/components/LegalLine';
 import { PRIVACY_POLICY_URL, TERMS_URL } from '../../release/legal-links';
 import { hostedSignInConfigured } from '../../session/auth-branch';
 import { useTokens } from '../../styles/theme';
-import { Button, LoadingState, Screen, Text } from '../../ui';
+import { Button, Screen, Text } from '../../ui';
 import { BrandMark } from '../components/BrandMark';
 import { WELCOME_COPY } from '../strings';
 import { welcomeView } from './connect-view';
@@ -35,15 +37,7 @@ function Welcome() {
   const { isLoaded, isSignedIn } = useAuthSession();
   const view = welcomeView({ isLoaded, isSignedIn, hostedSignIn: hostedSignInConfigured(env) });
   if (view.kind === 'home') return <Redirect href={routes.home} />;
-  if (view.kind === 'loading') {
-    return (
-      <Screen>
-        <View style={styles.centre}>
-          <LoadingState />
-        </View>
-      </Screen>
-    );
-  }
+  if (view.kind === 'loading') return <SessionWait />;
   return (
     <Screen scroll padding="space9">
       <View style={[styles.content, { gap: spacing.space9 }]}>
@@ -94,6 +88,5 @@ export function WelcomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  centre: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { flexGrow: 1, justifyContent: 'center' },
 });

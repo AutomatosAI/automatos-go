@@ -294,13 +294,23 @@ export function pendingState(state: SignInState, event: SignInEvent): SignInStat
     : state;
 }
 
-/** transition() catches every Clerk failure; this catches the rest, so busy always clears. */
+type MachinePorts = {
+  readonly getPort: () => SignInPort;
+  readonly clearLast: () => Promise<void>;
+};
+
+/**
+ * transition() catches every Clerk failure; this catches the rest, so busy always clears. A new
+ * sign-in starts on the choice: the phone is cleared then, before Clerk holds anything of it, and
+ * a clearing that fails stops there (Start again tries it again).
+ */
 async function settle(
-  getPort: () => SignInPort,
+  { getPort, clearLast }: MachinePorts,
   from: SignInState,
   event: SignInEvent,
 ): Promise<SignInState> {
   try {
+    if (from.step === 'identify') await clearLast();
     return await transition(getPort(), from, event);
   } catch (error) {
     logger.error('[auth] a sign-in step failed outside Clerk', error);
@@ -318,11 +328,17 @@ export type SignInMachine = {
   readonly send: (event: SignInEvent) => Promise<void>;
 };
 
+const NOTHING_TO_CLEAR = async () => undefined;
+
 /**
  * The step machine the screen holds. getPort answers the latest useSignIn().signIn; each event
  * reads it once and keeps it to the end, so a re-render mid-step never mixes two resources.
+ * clearLast clears the phone before each new sign-in (src/app-state/use-clear-last-session.ts).
  */
-export function createSignInMachine(getPort: () => SignInPort): SignInMachine {
+export function createSignInMachine(
+  getPort: () => SignInPort,
+  clearLast: () => Promise<void> = NOTHING_TO_CLEAR,
+): SignInMachine {
   let snapshot: SignInSnapshot = Object.freeze({ state: INITIAL_SIGN_IN, busy: false });
   let listeners: readonly (() => void)[] = [];
   const publish = (state: SignInState, busy: boolean) => {
@@ -341,7 +357,7 @@ export function createSignInMachine(getPort: () => SignInPort): SignInMachine {
       if (snapshot.busy) return;
       const from = snapshot.state;
       publish(pendingState(from, event), true);
-      publish(await settle(getPort, from, event), false);
+      publish(await settle({ getPort, clearLast }, from, event), false);
     },
   });
 }

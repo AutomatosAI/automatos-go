@@ -71,7 +71,7 @@ describe('the provider bound into the API client', () => {
     expect(getToken).toHaveBeenCalledWith({ template: 'mobile' });
   });
 
-  it("a 401 from the client reaches the provider's onExpired listeners (back to sign-in)", async () => {
+  it("a 401 with no newer token reaches the provider's onExpired listeners (back to sign-in)", async () => {
     const { provider, clientAuth } = clerkBinding();
     const listener = vi.fn();
     provider.onExpired(listener);

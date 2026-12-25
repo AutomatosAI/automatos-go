@@ -65,6 +65,49 @@ describe('the Clerk provider: the token', () => {
     for (const [options] of getToken.mock.calls) expect(options).toEqual({ template: 'mobile' });
   });
 
+  it('asked for a fresh token, has Clerk make one past its cache, from the same template', async () => {
+    const { provider, getToken } = providerWith();
+    expect(await provider.getToken({ fresh: true })).toBe('mobile.session.jwt');
+    expect(getToken.mock.calls).toEqual([[{ template: 'mobile', skipCache: true }]]);
+  });
+
+  it('makes one fresh token for calls refused together, and another for a later one', async () => {
+    let made = 0;
+    const getToken = vi.fn(async () => `fresh.${(made += 1)}`);
+    const { provider } = providerWith({ getToken });
+    const fresh = () => provider.getToken({ fresh: true });
+    expect(await Promise.all([fresh(), fresh(), fresh()])).toEqual(['fresh.1', 'fresh.1', 'fresh.1']);
+    expect(getToken).toHaveBeenCalledTimes(1);
+    expect(await fresh()).toBe('fresh.2');
+  });
+
+  it('a fresh token that fails is not kept: the next ask tries Clerk again', async () => {
+    const getToken = vi
+      .fn<ClerkSessionPort['getToken']>()
+      .mockRejectedValueOnce(clerkOffline())
+      .mockResolvedValueOnce('mobile.session.jwt');
+    const { provider } = providerWith({ getToken });
+    expect((await failureOf(provider.getToken({ fresh: true }))).kind).toBe('network');
+    expect(await provider.getToken({ fresh: true })).toBe('mobile.session.jwt');
+  });
+
+  it("a token still being made at sign-out is never the next session's", async () => {
+    let finish: (token: string) => void = () => undefined;
+    const slow = new Promise<string>((resolve) => {
+      finish = resolve;
+    });
+    const getToken = vi
+      .fn<ClerkSessionPort['getToken']>()
+      .mockReturnValueOnce(slow)
+      .mockResolvedValue('next.session.jwt');
+    const { provider } = providerWith({ getToken });
+    const last = provider.getToken({ fresh: true });
+    await provider.signOut();
+    expect(await provider.getToken({ fresh: true })).toBe('next.session.jwt');
+    finish('last.session.jwt');
+    expect(await last).toBe('last.session.jwt');
+  });
+
   it('passes null through when signed out', async () => {
     const getToken = vi.fn(async () => null);
     expect(await providerWith({ getToken }).provider.getToken()).toBeNull();
