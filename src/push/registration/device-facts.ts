@@ -4,7 +4,9 @@
 // cannot be read is null and registration waits for it — a missing time zone is never guessed as
 // 'UTC'. The name is the phone's model (expo-device, US-002g), else 'iPhone' / 'Android phone'.
 // The platform and app version are the connect kit's (src/connect/device-info.ts), so pairing and
-// registration describe the phone the same way. The token is never logged.
+// registration describe the phone the same way. The projectId is none on Android until its builds
+// can receive a push (ANDROID_PUSH_READY). A token read ends after PUSH_TOKEN_TIMEOUT_MS even when
+// nothing answers it, and the token is never logged.
 
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
@@ -16,17 +18,20 @@ import { appVersion, devicePlatform } from '../../connect/device-info';
 import { logger } from '../../lib/logger';
 import type { PushPlatform } from '../api';
 import {
+  ANDROID_PUSH_READY,
   EXPO_PUSH_TOKEN_MAX_LENGTH,
   EXPO_PUSH_TOKEN_PATTERN,
   LOCALE_MAX_LENGTH,
   PHONE_NAME_MAX_LENGTH,
+  PUSH_TOKEN_TIMEOUT_MS,
   TIMEZONE_MAX_LENGTH,
 } from '../config';
+import { probe } from '../links/stale';
 import type { NotificationsPort } from '../platform/expo';
 import { PUSH_PHONE_NAME_COPY } from '../strings';
 
 export type DeviceFacts = Readonly<{
-  /** The build's EAS project id, or null (then 'not_configured'). */
+  /** The build's EAS project id, or null: none, or a build no push can reach ('not_configured'). */
   projectId: string | null;
   platform: PushPlatform;
   appVersion: string | null;
@@ -62,6 +67,15 @@ export function projectIdOf(constants: ConstantsView): string | null {
   return (
     textOf(constants.expoConfig?.extra?.eas?.projectId) ?? textOf(constants.easConfig?.projectId)
   );
+}
+
+/** The project id a token is asked with: none on Android until its builds can receive a push. */
+export function pushProjectIdOf(
+  projectId: string | null,
+  platform: PushPlatform,
+  androidReady: boolean,
+): string | null {
+  return platform === 'android' && !androidReady ? null : projectId;
 }
 
 /** The first preferred locale's tag, cut to W1's 35 characters. */
@@ -102,8 +116,9 @@ function safely<T>(read: () => T, fallback: T): T {
 
 export function readDeviceFacts(): DeviceFacts {
   const platform = devicePlatform(Platform.OS);
+  const projectId = safely(() => projectIdOf(Constants), null);
   return Object.freeze({
-    projectId: safely(() => projectIdOf(Constants), null),
+    projectId: pushProjectIdOf(projectId, platform, ANDROID_PUSH_READY),
     platform,
     appVersion: safely(() => appVersion() ?? null, null),
     locale: safely(() => localeOf(getLocales()), null),
@@ -112,16 +127,15 @@ export function readDeviceFacts(): DeviceFacts {
   });
 }
 
+/** The Expo push token; null when the read fails, has no answer in time or gives another shape. */
 export async function readExpoToken(
   port: Pick<NotificationsPort, 'getExpoPushTokenAsync'>,
   projectId: string,
 ): Promise<string | null> {
-  try {
-    return expoTokenOf(await port.getExpoPushTokenAsync({ projectId }));
-  } catch {
-    logger.warn('[push] no push token this time');
-    return null;
-  }
+  const read = await probe(() => port.getExpoPushTokenAsync({ projectId }), PUSH_TOKEN_TIMEOUT_MS);
+  if ('found' in read) return expoTokenOf(read.found);
+  logger.warn('[push] no push token this time');
+  return null;
 }
 
 /** The phone, read natively; the token through the given port. */

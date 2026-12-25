@@ -29,7 +29,7 @@ export type PushFacts = Readonly<{
   capabilityPush: boolean;
   pushExpo: boolean;
   source: PushSource;
-  /** The build's EAS project id; null until the owner's eas init (foundation OT-1). */
+  /** The build's EAS project id; null where no push can reach the build (device-facts.ts). */
   projectId: string | null;
   permission: PermissionState;
   /** The stored record, when it belongs to this server and workspace (recordFor). */

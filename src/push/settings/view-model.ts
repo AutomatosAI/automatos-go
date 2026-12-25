@@ -90,7 +90,7 @@ export function phoneStatusView(status: PushStatus | null, context: PhoneContext
 
 export type PhoneStatusInput = Readonly<{
   discovery: GateInput;
-  /** The build's EAS project id (device-facts.ts), null when it has none. */
+  /** The build's EAS project id; null where no push can reach the build (device-facts.ts). */
   projectId: string | null;
   /** The registrar's latest answer, and when the screen took it (epoch ms). */
   outcome: Pick<RegistrationOutcome, 'status' | 'facts'> | null;

@@ -133,6 +133,21 @@ export const EXPO_PUSH_TOKEN_MAX_LENGTH = 255;
 /** W1's expo_push_token rule (api/mobile_devices.py EXPO_PUSH_TOKEN_PATTERN). */
 export const EXPO_PUSH_TOKEN_PATTERN = /^ExponentPushToken\[[^[\]\s]+\]$/;
 
+/**
+ * How long a registration waits for the phone's push token (registration/device-facts.ts). Offline,
+ * the system may answer neither way, and until the read ends no other registration, nor Remove this
+ * phone, can run. No shorter, because an answer that comes later is dropped, and the phone then
+ * waits for the next trigger (a resume, a device token not seen yet, the next launch).
+ */
+export const PUSH_TOKEN_TIMEOUT_MS = 15_000;
+
+/**
+ * Whether the Android builds can receive a push. They carry no Firebase file yet, so Google gives
+ * them no push token, and while this is false the app offers no notifications on Android
+ * (docs/app-standard.md rule 6.5). The pull request that adds the file sets this to true.
+ */
+export const ANDROID_PUSH_READY: boolean = false;
+
 /** A registration whose facts have not changed is sent again after this long (KP10). */
 export const REREGISTER_AFTER_MS = 24 * 60 * 60 * 1000;
 

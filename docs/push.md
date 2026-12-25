@@ -3,10 +3,10 @@
 What makes a phone buzz, how the phone registers and checks each notification, what a person can
 do from one, and where each setting lives.
 
-## Status (24 Oct 2026)
+## Status (25 Dec 2026)
 
-**The app side is on a branch, not merged.** The server side (W2) merged into automatos-ai `main`
-late on 24 Oct as #1300 (`bd0e60b2b`). This page was written from the W2 branch at `c1577f457`.
+Both sides are on `main`: the server's (W2) in automatos-ai since 24 Oct, as #1300 (`bd0e60b2b`),
+and the app's here since 25 Oct, as #12. This page was written from the W2 branch at `c1577f457`.
 Checked against the merge: in the files W2 changed, `main` differs from `c1577f457` only in the
 pairing QR's console warning (`frontend/components/settings/phones-devices/pair-phone-qr.tsx`),
 `mobile_theme` back in discovery's `CAPABILITY_ROUTES` (the branch at `c1577f457` had dropped it),
@@ -14,7 +14,7 @@ and two tests.
 
 | Part | Where | State |
 |---|---|---|
-| App side | automatos-go `feat/a4-push` at `64eb2b5` | Built. PR #12 open (ready for review), CI green |
+| App side | automatos-go `main`, #12 | Merged 25 Oct |
 | Server side | automatos-ai `main`, #1300 (`bd0e60b2b`) | Merged 24 Oct |
 
 The app shows notifications only when discovery lists the `push` capability **and**
@@ -28,7 +28,7 @@ A4 adds no native module: `expo-notifications` and `expo-local-authentication` a
 build, and the iOS background mode is `remote-notification` ([app.json](../app.json)). So A4 ships
 as an over-the-air update.
 
-Paths below marked `A4:` are on `feat/a4-push`; `W2:` are automatos-ai's, on `main` since #1300.
+Paths below marked `A4:` are this repository's; `W2:` are automatos-ai's.
 
 ## The path of one notification
 
@@ -78,13 +78,17 @@ is ready for review · #0419" or "Auto messaged you".
 ## Registration (phone)
 
 `A4:src/push/PushRoot.tsx` is mounted once, lazily, beside the signed-in screens in
-`A4:app/(app)/_layout.tsx`. On mount it registers the Android channels and the iOS categories,
-clears a push record left by another server, and starts the session's one registrar
+`A4:app/(app)/_layout.tsx`. On mount it registers the Android channels and the iOS categories (one
+category after another: the iPhone keeps them as one set, and calls made together overwrite each
+other's), clears a push record left by another server, and starts the session's one registrar
 (`A4:src/push/registration/registrar.ts`).
 
 The registrar runs at launch, on resume, after a permission change, when the OS hands over a new
-token and after the in-context ask. Runs never overlap. It registers only when the server pushes
-through Expo, the build has its EAS project id, and the OS permission is granted
+token and after the in-context ask. Runs never overlap. Every read of the Expo push token makes the
+OS announce the phone's device token again, so only a device token that differs from the last one
+announced starts a run. A read has 15 s (`PUSH_TOKEN_TIMEOUT_MS`): with no answer by then the run
+registers nothing, and the next trigger tries again. The registrar registers only when the server
+pushes through Expo, the build has its EAS project id, and the OS permission is granted
 (`A4:src/push/registration/register.ts`):
 
 - `POST /api/v1/mobile/devices` with `{install_id, platform, app_version, locale, timezone,
@@ -101,11 +105,16 @@ through Expo, the build has its EAS project id, and the OS permission is granted
   {push_enabled: false}` once.
 - A 409 becomes a status on the Notifications screen, never a retry: `push_token_in_use` (another
   account on this phone gets its notifications), a row an admin revoked, and so on.
+- **Android cannot receive a push yet**: its builds carry no Firebase file, so Google gives them no
+  token ([release/android.md](release/android.md), b). While `ANDROID_PUSH_READY` (`A4:src/push/config.ts`)
+  is false the phone says notifications aren't set up in this build, and asks for nothing.
 
 **The ask** (`A4:src/push/prompt/policy.ts`). "Get a notification when Auto needs you" with **Turn
 on** / **Not now**. It is offered only once something needs the person (the needs-you total is
 above zero) or from the second session on, never at launch. Not now holds it back 7 days. After 2
-declines only Settings → Notifications offers it. The OS prompt appears only after **Turn on**.
+declines only Settings → Notifications offers it. The OS prompt appears only after **Turn on**, and
+the sheet closes when the person answers it: registration goes on behind (`A4:src/push/prompt/turn-on.ts`).
+A no at the OS prompt counts as a decline, because Android lets an app ask again after the first one.
 
 ## The signature check (phone)
 
@@ -173,9 +182,23 @@ before it counts as handled once its key is gone.
 | `task` | The ticket |
 | `social_post` | The post as it will publish |
 | `chat` | The conversation |
-| `approval_grant`, `mission` | The chat the card sits in, looked up first (`stale.ts`); else the inbox with the approval sheet where it is offered, or the Board for a Mission that has moved on |
+| `approval_grant` | The chat its card sits in, looked up first (`stale.ts`), with the approval sheet over it. With no chat, the inbox, the push's own row first, with the sheet over it. Where the sheet is not offered (a role that may not approve, an older server): the chat, else the ticket that raised it, else the inbox |
+| `mission` | Its plan waits for approval: the chat it was started from, or the inbox when it has none, with the plan's sheet over it where it is offered. It has moved on: that chat, or the Board |
 | `model_key`, `model` (PRD-287 US-406, `link_id` the provider's slug) | Auto's chat (home), with nothing read again first: Auto says what stopped working and offers the key card ([proactive-auto.md](proactive-auto.md) has the thread's parts; the card is `src/model-keys/`) |
 | anything else, or a `link_id` of the wrong shape | The notifications inbox, the push's own row first |
+
+One tap raises one sheet. An iPhone shows one at a time: it refuses the next, or takes the first one
+away, and never tells the app (`A4:src/ui/sheets-up.ts`, `A4:src/push/inbound/navigate.ts`):
+
+- **A ticket or a post is open.** It leaves first, then the screen opens.
+- **Any other sheet is open** (the menu, a report being written). It stays. The screen opens under it,
+  and an approval's sheet rises when the person closes it. A ticket or a post is drawn as a sheet
+  itself, so the inbox opens in its place, the push's own row first.
+- **The tap is on an approval that a ticket raised.** Its sheet opens over the inbox, not over the
+  ticket.
+- **An approval's sheet is open**, and the tap is on another approval. The newer one takes its place.
+
+Once the screen is open the row is marked read, and the inbox and its unread number are read again.
 
 Before it opens, the phone asks for the record again with the person's own credentials, for up to
 4 s. Gone → a plain line ("That question was already answered or closed." and so on) and a fallback

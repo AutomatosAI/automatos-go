@@ -92,8 +92,9 @@ export function routeFor(target: LinkTarget): string | null {
 }
 
 /**
- * The approval sheet a record with no screen on the phone opens in, instead of Studio: an open grant
- * in its sheet, a Mission plan awaiting approval in its plan's (core's ApprovalView@1 reads either
- * id). links/stale.ts sets it, only once the record is known to wait.
+ * The approval sheet a record that waits is answered in, on the phone instead of in Studio: an open
+ * grant with no card on the phone in its own, a Mission plan awaiting approval in its plan's, over
+ * its chat when it has one (core's ApprovalView@1 reads either id). links/stale.ts sets it, only
+ * once the record is known to wait.
  */
 export type SheetTarget = Readonly<{ id: string; kind: 'tool' | 'plan' }>;

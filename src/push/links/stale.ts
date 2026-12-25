@@ -6,17 +6,17 @@
 // other refusal (a 403 on the questions list: owner/admin only until W1 US-006a deploys) opens the
 // target with no notice, and its screen shows its own state. A chat's 403 is the one decisive
 // refusal: another person's chat id would silently start a new chat (D-STALE-CHAT). An approval and
-// a Mission plan have no fixed screen: their card sits in the chat they were raised in (D30), so the
-// open grant's details (conversation_id, else its ticket, board_task_id, else the board task a held
-// task's grant names as its subject) and the Mission's config.origin_chat_id say where. An open grant
-// with no card on the phone, and a Mission whose plan awaits approval with no chat, resolve to route
-// null with their approval sheet (`sheet`): the push then opens the notifications inbox with it first
-// and the sheet over it (handler.ts sheetOnTap), and the inbox row opens that sheet too. A Mission
-// with no chat that has moved on (running, done, failed) opens the Board, where its tasks are. Any
-// other target with nowhere to open resolves to route null alone. A provider (PRD-287's alert, a key
-// that stopped working or a model retired) asks nothing and opens Auto's chat (D19). The
-// checks are a port (staleChecksFor binds the push API); nothing here retries or caches, and the
-// log carries kinds only.
+// a Mission plan have no fixed screen: their card sits in the chat they were raised in (D30), so
+// the open grant's details (conversation_id, else its ticket, board_task_id, else the board task a
+// held task's grant names as its subject) and the Mission's config.origin_chat_id say where. A
+// Mission whose plan awaits approval resolves to that chat with its plan's sheet (`sheet`); with no
+// chat, as an open grant with no card on the phone, to route null with its sheet: the push then
+// opens the notifications inbox with it first and the sheet over it (handler.ts sheetOnTap), and
+// the inbox row opens that sheet too. A Mission that has moved on (running, done, failed) opens its
+// chat, or the Board, where its tasks are. Any other target with nowhere to open resolves to route
+// null alone. A provider (PRD-287's alert, a key that stopped working or a model retired) asks
+// nothing and opens Auto's chat (D19). The checks are a port (staleChecksFor binds the push API);
+// nothing here retries or caches, and the log carries kinds only.
 
 import type { ApiClient } from '../../api/client';
 import { isApiError } from '../../api/errors';
@@ -60,7 +60,7 @@ export type StaleChecks = Readonly<{
 /**
  * Where to go (null: no screen on the phone), the line to show when the record moved on, and the
  * approval sheet that answers it there: set only for a record known to wait for an answer (an open
- * grant with no card on the phone, a Mission whose plan awaits approval and has no chat).
+ * grant with no card on the phone, a Mission whose plan awaits approval).
  */
 export type ResolvedLink = Readonly<{ route: string | null; notice?: string; sheet?: SheetTarget }>;
 
@@ -139,19 +139,21 @@ function grantPlace(grant: GrantPlace): ResolvedLink {
   return isTaskId(ticketId) ? opened(routes.cc.ticket(ticketId)) : NOWHERE;
 }
 
-/** Nowhere on the phone but the approval sheet, which answers it. */
-function answeredIn(sheet: SheetTarget): ResolvedLink {
-  return Object.freeze({ route: null, sheet: Object.freeze(sheet) });
+/** The approval sheet that answers it: over its screen, or with none on the phone (route null). */
+function answeredIn(sheet: SheetTarget, route: string | null = null): ResolvedLink {
+  return Object.freeze({ route, sheet: Object.freeze(sheet) });
 }
 
 /**
- * A Mission with no chat: its plan's sheet while the plan awaits approval; the Board, where its
- * tasks are, once it has moved on (running, done, failed); nowhere while its state is unknown.
+ * A Mission in the chat it was launched from, with its plan's sheet while the plan awaits approval.
+ * With no chat: that sheet alone, or, once the Mission has moved on (running, done, failed), the
+ * Board, where its tasks are; nowhere while its state is unknown.
  */
 function missionPlace(id: string, place: MissionPlace): ResolvedLink {
   const chatId = place.config?.origin_chat_id;
-  if (isUuid(chatId)) return opened(routes.chat(chatId));
-  if (place.state === MISSION_AWAITING_APPROVAL) return answeredIn({ id, kind: 'plan' });
+  const chat = isUuid(chatId) ? routes.chat(chatId) : null;
+  if (place.state === MISSION_AWAITING_APPROVAL) return answeredIn({ id, kind: 'plan' }, chat);
+  if (chat) return opened(chat);
   return place.state ? opened(routes.cc.board) : NOWHERE;
 }
 

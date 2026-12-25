@@ -4,16 +4,17 @@
 // opened the app (getLastNotificationResponse, then clearLastNotificationResponse) and listens for
 // warm taps (addNotificationResponseReceivedListener); unmount stops listening. Only wiring: the
 // logic is responses.ts and handler.ts; a screen opens through navigate.ts (past an open sheet
-// route, never under it). Pass deps memoized: a new object listens again.
+// route, never under it, and a ticket over no other sheet). Pass deps memoized: a new object listens
+// again.
 
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
 import { useToast } from '../../ui';
-import { navigateFor } from './navigate';
+import { navigateFor, otherSheetUp } from './navigate';
 import { startResponses, type ResponsesDeps } from './responses';
 
-export type NotificationResponsesDeps = Omit<ResponsesDeps, 'navigate' | 'notify'>;
+export type NotificationResponsesDeps = Omit<ResponsesDeps, 'navigate' | 'notify' | 'sheetUp'>;
 
 export function useNotificationResponses(deps: NotificationResponsesDeps): void {
   const router = useRouter();
@@ -22,6 +23,7 @@ export function useNotificationResponses(deps: NotificationResponsesDeps): void 
     const responses = startResponses({
       ...deps,
       navigate: navigateFor((route: string) => router.push(route)),
+      sheetUp: otherSheetUp,
       notify: show,
     });
     return () => responses.remove();

@@ -34,7 +34,7 @@ listed in [src/api/discovery.ts](../src/api/discovery.ts).
 | `brief` | `canBrief` | The brief-on-open call (`BriefOnOpen`), the `brief@1` card in threads (`threadRows` option `briefs`), HUD's and Arcade's brief sheets |
 | `suggestions` | `canSuggestions` | The open-suggestions query, pinned card, header count, sheet, HUD and Arcade lines, the thread card (`threadRows` option `suggestions`), the Board's From suggestions filter |
 | `readiness` | `canReadiness` | Settings → What Auto depends on |
-| `approval_view` | `canApprovalView` | The approval sheet opened from a push tap (also needs `roleCan(role, 'approve')`) |
+| `approval_view` | `canApprovalView` | The approval sheet opened from a push tap or an inbox row (also needs `roleCan(role, 'approve')`) |
 | `tts` | `canServerVoice` | Auto's server voice for Listen (otherwise the phone's voice) |
 
 Row status (`display_state`, `next_step`, `retry`) has no capability. The fields are optional in the
@@ -78,7 +78,7 @@ refetches on an interval (`useOpenSuggestions`).
 | `src/styles/dress/status-glyphs.ts` | | Glyphs, words and roles; `glyphPaint` types |
 | `src/ui/state-tokens.ts` | | State → colour token |
 | `src/chat/` | `focus.ts`, `use-thread-focus.ts`, `components/use-focus-scroll.ts`, `suggestion-row.ts`, `view-model.ts` | Thread rows, opening a thread at a message |
-| `src/push/` | `PushRoot.tsx`, `inbound/intent.ts`, `inbound/handler.ts`, `wiring.ts` | Push tap → approval sheet |
+| `src/push/` | `PushRoot.tsx`, `inbound/intent.ts`, `inbound/handler.ts`, `inbound/navigate.ts`, `links/stale.ts`, `inbox/open.ts`, `wiring.ts` | Push tap, or inbox row → approval sheet |
 | `src/styles/homes/`, `src/styles/arcade/home/`, `src/styles/candy/home/` | `PlayHome.tsx`, `HudHome.tsx`, `ArcadeHome.tsx`, `CandyHome.tsx`; `ArcadeBrief.tsx`, `ArcadeNext.tsx`; `ChatEntry.tsx`, `today.ts` | Per-layout placement |
 
 ## Status vocabulary
@@ -219,17 +219,31 @@ another. `ChatScreen` takes `focusMessageId`.
 1. `inbound/intent.ts` decides from a signed payload: an unverified payload is `neutral`; a verified
    `open` or default tap on a push whose `link_type` is `approval_grant` carries `grantId`.
    Nothing is acted on in another workspace.
-2. `inbound/handler.ts` opens the destination the tap opened before, then, if
-   `intent.grantId` is set and the resolution did not carry a notice (a decided approval), calls
-   `deps.approvals.open(grantId)` where `deps.approvals.offered()` is true. Failures are logged and
-   swallowed.
-3. `PushRoot.tsx` supplies that port: `offered` is `canApprovalView(discovery) &&
-   roleCan(role, 'approve')`, read when the tap lands; `open` is `pushApprovals.open`
-   ([push-sheet.ts](../src/approvals/push-sheet.ts)), a memory-only store of one grant at a time.
-4. `PushApprovalSheet`, mounted by `PushRoot` over whatever screen the tap opened, fetches
-   `fetchApprovalView` and shows the sheet. A view that cannot be read (404 decided or lapsed,
-   refused, offline) closes with one line (`viewFailureLine`). Success refetches needs-you, questions
-   and chats.
+2. `links/stale.ts` looks the record up. A tool or board approval opens in its chat, else on its
+   ticket, else it names its own sheet. A Mission whose plan waits for approval opens its chat, where
+   it has one, and names the plan's sheet. A decided approval, or a Mission that has moved on, names
+   none.
+3. `inbound/handler.ts` decides the sheet before it opens the screen (`sheetOnTap`: the signed
+   `grantId`, or the plan the lookup named), and only where `deps.approvals.offered()` is true. A
+   ticket is a sheet too and an iPhone presents one at a time, so an approval that would open on its
+   ticket opens over the inbox instead. Then `deps.approvals.open(id, kind)`. Failures are logged and
+   swallowed. An inbox row (`inbox/open.ts`, `inbox/actions.ts`) opens a sheet only where the lookup
+   names one: a plan that waits, or an approval with neither a chat nor a ticket. Any other approval's
+   row opens its chat or its ticket.
+4. The port is `approvalSheetPort` (`inbound/navigate.ts`), made by `PushRoot.tsx` for a push and by
+   `inbox/use-inbox.ts` for a row. `offered` is `canApprovalView(discovery) &&
+   roleCan(role, 'approve')`. `open` takes away an approval sheet that is up, waits until no other
+   sheet is on screen ([sheets-up.ts](../src/ui/sheets-up.ts): every `Sheet`, and a ticket's or a
+   post's route), asks `offered` again and opens the store
+   ([push-sheet.ts](../src/approvals/push-sheet.ts)), which holds one record at a time, in memory.
+5. `PushApprovalSheet`, mounted by `PushRoot` over whatever screen the tap opened, reads the view
+   (`fetchApprovalView`, for a grant or a plan), then shows the sheet as soon as no other one is on
+   screen, because one can have opened during the read (`useRoomForSheet`). Each opening reads
+   afresh; a closed sheet reads nothing and says nothing; leaving the session empties the store. A
+   view that cannot be read (gone, refused, offline) closes with one line (`viewFailureLine`), and so
+   does one with no answers left: core answers 200 with an empty `answers` for a record that was
+   decided or has lapsed (`closingLine`). An answer refetches needs-you, questions, chats, the Board
+   and an open ticket.
 
 ## Readiness
 
@@ -253,8 +267,8 @@ query keys are not persisted, so each launch reads fresh. Mounted on the Setting
 | Listen, thumbs, Start on a row | `src/brief/__tests__/listen.test.ts`, `feedback.test.ts`, `start.test.ts` |
 | Suggestions | `src/suggestions/__tests__/model.test.ts`, `api.test.ts`, `cache.test.ts`, `board-filter.test.ts` |
 | Thread suggestion row, focus | `src/chat/__tests__/suggestion-row.test.ts`, `focus.test.ts` |
-| Approval sheet | `src/approvals/__tests__/sheet-view.test.ts`, `approval-view.test.ts`, `waiting.test.ts` |
-| Push tap → sheet | `src/push/__tests__/tap-approval.test.ts`, `step-up-wiring.test.ts` |
+| Approval sheet | `src/approvals/__tests__/sheet-view.test.ts`, `approval-view.test.ts`, `waiting.test.ts`, `push-sheet.test.ts` |
+| Push tap → sheet | `src/push/__tests__/wiring.test.ts`, `tap-approval.test.ts`, `inbound-navigate.test.ts`, `inbox.test.ts`, `step-up-wiring.test.ts` |
 | Readiness | `src/readiness/__tests__/schema.test.ts`, `view-model.test.ts`, `client-rows.test.ts`, `client-facts.test.ts`, `wiring.test.ts` |
 | Capabilities, routes | `src/api/__tests__/capabilities.test.ts`, `discovery.test.ts`, `src/cc/__tests__/routes.test.ts` |
 | Arcade, Candy placements | `src/styles/homes/__tests__/arcade-prd268.test.ts`, `candy-prd268.test.ts`, `src/styles/arcade/home/__tests__/next.test.ts` |

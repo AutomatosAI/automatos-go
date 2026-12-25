@@ -15,12 +15,7 @@ import type { ApiClient } from '../api/client';
 import { clearQueryCache } from '../api/query-client';
 import { matchesFamily, queryKeys, type KeyFamilyName } from '../api/query-keys';
 import { workspaceIds } from '../session/workspace-ids';
-import {
-  bootstrapWorkspace,
-  workspaceIdStore,
-  type Workspace,
-  type WorkspaceIdStore,
-} from '../api/workspace';
+import { bootstrapWorkspace, type Workspace, type WorkspaceIdStore } from '../api/workspace';
 
 /**
  * Families that outlive a change of workspace: the server's own discovery document, and the
@@ -59,7 +54,7 @@ export function seedWorkspaceId(store: WorkspaceIdStore, restored: unknown): voi
 }
 
 export type LaunchBootstrapOptions = {
-  readonly store?: WorkspaceIdStore;
+  readonly store: WorkspaceIdStore;
   readonly signal?: AbortSignal;
 };
 
@@ -67,7 +62,7 @@ export type LaunchBootstrapOptions = {
 export function launchBootstrap(
   client: ApiClient,
   queryClient: QueryClient,
-  { store = workspaceIdStore, signal }: LaunchBootstrapOptions = {},
+  { store, signal }: LaunchBootstrapOptions,
 ): Promise<Workspace> {
   seedWorkspaceId(store, queryClient.getQueryData(queryKeys.workspace()));
   return bootstrapWorkspace(client, {

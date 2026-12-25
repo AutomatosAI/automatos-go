@@ -722,13 +722,14 @@ it, never at launch. … A question carries its text and up to three answer opti
 answer from the notification on an unlocked phone. … Approving work always opens the app first".
 The Terms draft's section 09 says the same.
 
-**Answer (re-verified on the push wave, A4):** True on iPhone and on Android 13 or later. The
-system's question appears only after a tap on the app's own "Turn on" or on Settings →
-Notifications → "Turn on notifications", and the app offers its "Turn on" only once something waits
-for you, or from your second session. Android 12 or earlier has no question: notifications are
-allowed unless they are off in the phone's settings. Two corrections: a question's answer options
-are not buttons on the notification ("Reply…" takes a typed answer), and every action opens the
-app.
+**Answer (re-verified on the push wave, A4, and on 25 Dec 2026):** True on iPhone, and on Android 13
+or later once Android builds can receive a push. The system's question appears only after a tap on
+the app's own "Turn on" or on Settings → Notifications → "Turn on notifications", and the app offers
+its "Turn on" only once something waits for you, or from your second session. Android 12 or earlier
+has no question: notifications are allowed unless they are off in the phone's settings. Android builds
+have no push yet ([android.md](android.md), b): until they do, the app asks for nothing there. Two
+corrections: a question's answer options are not buttons on the notification ("Reply…" takes a typed
+answer), and every action opens the app.
 
 **What the code does:**
 
@@ -738,17 +739,21 @@ app.
   (`src/push/settings/phone-link.ts`). Never at launch or when a screen mounts.
 - **When the sheet is offered** (`offerPrompt`, `src/push/prompt/policy.ts`): only while the
   phone's status is "ask" (the server sends pushes through Expo, the build can register, and the
-  system has not been asked), and only once the needs-you count is above zero or from the second
-  signed-in session (`PROMPT_MIN_SESSIONS` 2). "Not now" holds it back for 7 days. After 2 declines
-  only Settings offers it. A phone the person removed is never asked by the sheet.
+  system would still show its question), and only once the needs-you count is above zero or from the
+  second signed-in session (`PROMPT_MIN_SESSIONS` 2). "Not now", or a no to the system's question
+  (`src/push/prompt/turn-on.ts`), holds it back for 7 days. After 2 declines only Settings offers it.
+  A phone the person removed is never asked by the sheet.
 - **Registration** (`src/push/registration/register.ts`): the phone sends its push token to the
   server only where the server pushes through Expo, the build has its EAS project id and the
   permission is granted.
-- **Android.** The channels are created when a session starts (`src/push/platform/setup.ts`). The
-  app targets API 36 (React Native 0.81's `targetSdk`), so on Android 13 or later a new channel
-  shows no question, and the question comes only from `askPermission`. Android 12 or earlier has no
-  notification permission to ask for: the system reports it granted (unless notifications are off
-  for the app), and the phone registers when the session starts.
+- **Android.** Its builds carry no Firebase file yet, so no push can reach them. While
+  `ANDROID_PUSH_READY` (`src/push/config.ts`) is false the app offers no notifications there, asks
+  for no permission and registers nothing. The channels are created when a session starts
+  (`src/push/platform/setup.ts`). The app targets API 36 (React Native 0.81's `targetSdk`), so on
+  Android 13 or later a new channel shows no question, and the question comes only from
+  `askPermission`. Android 12 or earlier has no notification permission to ask for: the system
+  reports it granted (unless notifications are off for the app), and once push is set up the phone
+  registers when the session starts.
 - **What a notification offers** (`src/push/platform/categories.ts`): a question offers "Reply…" (a
   typed answer, on an unlocked phone only) and "Open". Everything else offers "Open". There is no
   Approve button and no option button: a question's own options are answered in the app. Every
@@ -769,9 +774,10 @@ app.
 
 **Evidence:** `src/push/__tests__/registration-state.test.ts` ("the wave asks for the permission in
 one place (KP11)": only `registration/permission.ts` and `platform/expo.ts` name the request),
-`root.test.ts` (the `offerPrompt` table), `registration.test.ts` ("a phone never asked sends
-nothing and asks nothing"), `settings-wiring.test.ts` (no screen calls the request) and
-`platform.test.ts` (the categories and their actions).
+`root.test.ts` (the `offerPrompt` table), `turn-on.test.ts` (a no to the system's question counts as
+a decline), `device-facts.test.ts` (an Android build that cannot receive a push), `registration.test.ts`
+("a phone never asked sends nothing and asks nothing"), `settings-wiring.test.ts` (no screen calls
+the request) and `platform.test.ts` (the categories and their actions).
 
 **Policy wording:**
 

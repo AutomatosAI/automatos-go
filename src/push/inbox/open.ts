@@ -1,13 +1,15 @@
-// Where an inbox row opens, pure over the stale checks (links/stale.ts): the same screen its push
-// would (a ticket, a chat, Questions, a social post; an approval or a Mission plan in the chat its
-// card sits in, D30), checked first, with the same notice when the record has moved on. A row whose
-// record has no screen on the phone, and still waits for an answer, opens its approval sheet over the
-// inbox where the sheet is offered (discovery's approval_view and a role that may answer: an open
-// grant in its sheet, a Mission plan awaiting approval in its plan's), so it is answered on the phone;
-// a Mission that has moved on opens the Board (links/stale.ts); only where it is not (an older server, a role that
-// cannot answer) does it open Studio's page in the system browser (an approval: the governance tab; a
-// Mission: its page). A row that names nothing says so. Never throws: a failed check opens the target
-// unchecked, as a push does.
+// Where an inbox row opens, pure over the stale checks (links/stale.ts): its record's own screen (a
+// ticket, a chat, Questions, a social post; an approval in the chat its card sits in, D30, else on
+// its ticket; a Mission plan in the chat it was launched from), checked first, with the same notice
+// as its push when the record has moved on. Where the approval sheet is offered (discovery's
+// approval_view and a role that may answer), a record that waits for an answer is answered on the
+// phone: a Mission plan in its plan's sheet, over that chat, and one with no screen on the phone in
+// its sheet over the inbox (an open grant, a Mission plan with no chat). An approval in a chat or
+// on a ticket opens with no sheet over it, and a Mission that has moved on opens its chat or the
+// Board (links/stale.ts). Only where the sheet is not offered (an older server, a role that cannot
+// answer) does a record with no screen open Studio's page in the system browser (an approval: the
+// governance tab; a Mission: its page). A row that names nothing says so. Never throws: a failed
+// check opens the target unchecked, as a push does.
 
 import { missionHref } from '../../core/web/lib/ticket-links';
 import { GOVERNANCE_HREF } from '../../chat/home/needs-strip';
@@ -18,7 +20,8 @@ import { PUSH_INBOX_COPY } from '../strings';
 import type { InboxNotification } from './schemas';
 
 export type InboxOpen =
-  | Readonly<{ kind: 'route'; route: string; notice?: string }>
+  /** `sheet`: the one to raise over the screen, once it is open. */
+  | Readonly<{ kind: 'route'; route: string; notice?: string; sheet?: SheetTarget }>
   | Readonly<{ kind: 'sheet'; sheet: SheetTarget }>
   | Readonly<{ kind: 'studio'; url: string }>
   | Readonly<{ kind: 'none'; notice: string }>;
@@ -46,15 +49,17 @@ export async function inboxOpenFor(
 ): Promise<InboxOpen> {
   const target = linkOf(row);
   const resolved = await resolveTarget(target, checks);
+  const sheet = sheetOffered ? resolved.sheet : undefined;
   if (resolved.route !== null) {
     return Object.freeze({
       kind: 'route',
       route: resolved.route,
       ...(resolved.notice && { notice: resolved.notice }),
+      ...(sheet && { sheet }),
     });
   }
   if (resolved.notice) return Object.freeze({ kind: 'none', notice: resolved.notice });
-  if (sheetOffered && resolved.sheet) return Object.freeze({ kind: 'sheet', sheet: resolved.sheet });
+  if (sheet) return Object.freeze({ kind: 'sheet', sheet });
   const path = studioPathOf(target);
   const url = path === null ? null : studioUrl(path, webUrl);
   if (url) return Object.freeze({ kind: 'studio', url });

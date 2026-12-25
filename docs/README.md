@@ -36,8 +36,8 @@ and the routes. On `main`. The theme contract itself is in automatos-ai's Themes
 
 **[push.md](push.md).** Notifications: what triggers a push on the server, how the phone registers
 and checks each push's signature, the notification buttons, Face ID before approving, the
-notification settings, links into the app, and what the operator sets. On branch (A4 in this repo);
-the server side, W2, merged into automatos-ai `main` on 24 Oct (#1300).
+notification settings, links into the app, and what the operator sets. On `main`; the server side,
+W2, merged into automatos-ai `main` on 24 Oct (#1300).
 
 **[voice.md](voice.md).** Talking to Auto: quick-ask (hold to talk, recognition on the phone in its
 own language and, on iPhone, by Apple for another chosen language without its dictation model, the

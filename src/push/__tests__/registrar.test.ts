@@ -1,6 +1,8 @@
 // The session's one registrar (KP10): runs never overlap and the triggers that arrive during one
-// share ONE run after it; a tap gets its own; a 409 is kept for the launch; a new token from the OS
-// is read again and registered; close() lets no run start and no record be kept after it.
+// share ONE run after it; a tap gets its own; a 409 is kept for the launch; a device token from the
+// OS starts a run when it is not the last one seen, the first included, whenever it comes, and the
+// one each read sends back starts nothing more; close() lets no run start and no record be kept
+// after it.
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -9,10 +11,14 @@ import { createRegistrar, watchPushToken } from '../registration/registrar';
 import { sent } from './data-fixtures';
 import { fakePort } from './platform-fixtures';
 import {
+  DEVICE_TOKEN,
   GRANTED,
   type Answer,
   KEY,
+  NEW_DEVICE_TOKEN,
   NEW_TOKEN,
+  PROJECT_ID,
+  TOKEN,
   conflict,
   holding,
   minted,
@@ -20,6 +26,8 @@ import {
   phone,
   setup,
   storedRecord,
+  tokenModule,
+  type Setup,
 } from './registration-fixtures';
 
 // The fixtures build the real key store over a fake SecureStore.
@@ -45,6 +53,25 @@ function heldPermission() {
 }
 
 const underway = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+const TURNS = 60;
+
+/** Turns of the loop, TURNS or until `ready` holds: bounded, because runs could go on for ever. */
+async function turns(ready?: () => boolean): Promise<void> {
+  for (let turn = 0; turn < TURNS && !ready?.(); turn += 1) await underway();
+}
+
+const POST = 'POST /api/v1/mobile/devices';
+
+/** A registrar that reads its token through the notifications module and listens to it. */
+function listening(options: Setup = {}) {
+  const run = setup(options);
+  const tokens = tokenModule();
+  const expoToken = () => tokens.port.getExpoPushTokenAsync({ projectId: PROJECT_ID });
+  const registrar = createRegistrar({ ...run.deps, device: { ...run.deps.device, expoToken } });
+  const handle = watchPushToken(tokens.port, registrar);
+  return { run, tokens, registrar, handle };
+}
 
 describe('the registrar: one run at a time; a new token registers', () => {
   it('triggers during a run share ONE run after it; a tap gets its own', async () => {
@@ -84,7 +111,7 @@ describe('the registrar: one run at a time; a new token registers', () => {
     const registrar = createRegistrar(run.deps);
     await registrar.run();
     expect(run.api.calls).toHaveLength(0);
-    let changed = () => undefined as void;
+    let changed = (_deviceToken: string) => undefined as void;
     const remove = vi.fn();
     const { port } = fakePort({
       addPushTokenListener: (listener) => {
@@ -94,7 +121,7 @@ describe('the registrar: one run at a time; a new token registers', () => {
     });
     const handle = watchPushToken(port, registrar);
     device.state.token = NEW_TOKEN;
-    changed();
+    changed(NEW_DEVICE_TOKEN);
     await registrar.run();
     expect(sent(run.api.calls[0])).toMatchObject({ body: { expo_push_token: NEW_TOKEN } });
     expect(run.keys.held()).toMatchObject({ expoToken: NEW_TOKEN, pushKey: KEY });
@@ -138,5 +165,77 @@ describe('the registrar: one run at a time; a new token registers', () => {
     expect(run.api.routes()).toEqual(['POST /api/v1/mobile/devices']);
     expect(run.keys.secure.items.has(PUSH_RECORD_ITEM)).toBe(false);
     expect((await first)?.status.kind).not.toBe('on');
+  });
+});
+
+describe('the device token each read sends back (watchPushToken)', () => {
+  it('a launch reads the token at most twice and registers once', async () => {
+    const { run, tokens, registrar, handle } = listening({ script: { register: [minted(KEY)] } });
+    await registrar.run();
+    await turns();
+    handle.remove();
+    expect(tokens.state.reads).toBeLessThanOrEqual(2);
+    expect(run.api.routes()).toEqual([POST]);
+    expect(registrar.latest()?.status).toEqual({ kind: 'on' });
+  });
+
+  it('a registration the server keeps failing is sent at most twice, then waits for a trigger', async () => {
+    // no script: every POST answers 500
+    const { run, registrar, handle } = listening();
+    await registrar.run();
+    await turns();
+    const sentSoFar = run.api.calls.length;
+    await turns();
+    handle.remove();
+    expect(sentSoFar).toBeLessThanOrEqual(2);
+    expect(run.api.calls).toHaveLength(sentSoFar);
+  });
+
+  it('the first device token registers the phone, however late it comes', async () => {
+    const device = phone({}, null);
+    const run = setup({ device, script: { register: [minted(KEY)] } });
+    const tokens = tokenModule(null);
+    const registrar = createRegistrar(run.deps);
+    watchPushToken(tokens.port, registrar);
+    expect((await registrar.run())?.status).toEqual({ kind: 'off', reason: 'other' });
+    expect(run.api.calls).toHaveLength(0);
+    device.state.token = TOKEN;
+    tokens.handOver(DEVICE_TOKEN);
+    await turns();
+    expect(run.api.routes()).toEqual([POST]);
+    expect(registrar.latest()?.status).toEqual({ kind: 'on' });
+  });
+
+  it('another device token starts a run; the same one again starts none', async () => {
+    const script = { register: [minted(KEY), minted(null)] };
+    const { run, tokens, registrar, handle } = listening({ script });
+    await registrar.run();
+    await turns();
+    const { reads } = tokens.state;
+    tokens.handOver(DEVICE_TOKEN);
+    await turns();
+    expect(tokens.state.reads).toBe(reads);
+    tokens.handOver(NEW_DEVICE_TOKEN);
+    await turns();
+    handle.remove();
+    expect(tokens.state.reads).toBe(reads + 1);
+    expect(run.api.routes()).toEqual([POST, POST]);
+    expect(run.keys.held()).toMatchObject({ expoToken: NEW_TOKEN, pushKey: KEY });
+  });
+
+  it("a device token that changes during a run's own read is read again and registered", async () => {
+    const script = { register: [minted(KEY), minted(null)] };
+    const { run, tokens, registrar, handle } = listening({ script });
+    let given = 0;
+    tokens.port.addPushTokenListener(() => void (given += 1));
+    const launch = registrar.run();
+    await turns(() => given === 1);
+    expect(registrar.latest()).toBeNull(); // the launch's read still waits for its Expo token
+    tokens.handOver(NEW_DEVICE_TOKEN);
+    await launch;
+    expect(run.keys.held()).toMatchObject({ expoToken: TOKEN });
+    await turns();
+    handle.remove();
+    expect(run.keys.held()).toMatchObject({ expoToken: NEW_TOKEN, pushKey: KEY });
   });
 });

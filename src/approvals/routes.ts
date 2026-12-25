@@ -9,8 +9,9 @@ import type { Route } from '../api/routes';
 export const APPROVAL_ROUTES = Object.freeze({
   /**
    * An approval grant's ApprovalView@1, in the caller's language (Accept-Language). Who may answer
-   * it may read it (owner, admin, editor; a viewer is 403); another workspace's grant, a question
-   * or one no longer waiting is 404; a database that cannot be read is 503.
+   * it may read it (owner, admin, editor; a viewer is 403); one no longer waiting is answered with
+   * no answers; another workspace's grant, or a question, is 404; a database that cannot be read is
+   * 503.
    */
   view: { method: 'GET', path: '/api/v1/approval-grants/{grant_id}/view' },
 } as const satisfies Record<string, Route>);

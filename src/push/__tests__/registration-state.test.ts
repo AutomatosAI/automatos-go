@@ -16,6 +16,7 @@ import { DEVICE_ID, DEVICE_ROW } from './data-fixtures';
 import { fakePort } from './platform-fixtures';
 import { importsOf, sources } from './source-files';
 import {
+  ANDROID_NOT_ENABLED,
   DENIED,
   GRANTED,
   OTHER_DEVICE_ID,
@@ -158,8 +159,18 @@ describe('the OS permission (KP11)', () => {
       'denied',
     ],
     ['not asked yet', UNDETERMINED, 'undetermined'],
+    ['Android 13: not enabled, and the prompt can still show', ANDROID_NOT_ENABLED, 'undetermined'],
   ] as const)('%s → %s', (_name, answer, state) => {
     expect(permissionOf(deepFreeze({ ...answer }))).toBe(state);
+  });
+
+  it('a phone registered here that Android calls not enabled was switched off in its settings', async () => {
+    const { port } = fakePort({ getPermissionsAsync: async () => ANDROID_NOT_ENABLED });
+    expect(await readPermission(port)).toBe('undetermined');
+    expect(await readPermission(port, true)).toBe('denied');
+    for (const answer of [GRANTED, DENIED, UNDETERMINED]) {
+      expect(permissionOf(answer, true)).toBe(permissionOf(answer));
+    }
   });
 
   it('reading never asks; a failing read is not a yes', async () => {
@@ -183,13 +194,15 @@ describe('the OS permission (KP11)', () => {
     expect(asked).toEqual([{ ios: { allowAlert: true, allowBadge: true, allowSound: true } }]);
   });
 
-  it('a failed request reads the permission instead', async () => {
+  it('a request that fails is no answer, whatever the permission reads', async () => {
     vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
-    const { port } = fakePort({
-      requestPermissionsAsync: () => Promise.reject(new Error('native')),
-      getPermissionsAsync: async () => DENIED,
-    });
-    expect(await askPermission(port)).toBe('denied');
+    for (const answer of [GRANTED, DENIED, UNDETERMINED]) {
+      const { port } = fakePort({
+        requestPermissionsAsync: () => Promise.reject(new Error('native')),
+        getPermissionsAsync: async () => answer,
+      });
+      expect(await askPermission(port)).toBeNull();
+    }
   });
 });
 

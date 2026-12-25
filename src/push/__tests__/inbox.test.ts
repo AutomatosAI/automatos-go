@@ -1,9 +1,9 @@
 // The notifications inbox (fix/notification-taps): the rows (newest first, the push's own first,
 // the unread dot said as well as drawn), the route and its focus, the server's shapes (a row this
-// version cannot read is left out), the calls, where a row opens (the same screen its push would; an
-// approval or a Mission plan in the chat its card sits in, or its ticket; its approval sheet for one
-// with no screen where the sheet is offered, else Studio; a line for one that names nothing), and what a
-// tap and Mark all read do.
+// version cannot read is left out), the calls, where a row opens (the same screen its push would;
+// an approval in the chat its card sits in, or its ticket; a Mission plan in its chat, its sheet
+// over it; the sheet alone for one with no screen; where none is offered, no sheet, and Studio for
+// no screen; a line for one that names nothing), and what a tap and Mark all read do.
 
 import { describe, expect, it, vi } from 'vitest';
 
@@ -204,19 +204,15 @@ describe('where a row opens', () => {
     });
   });
 
-  it('an approval opens the chat its card is in, else its ticket, else Studio’s governance tab', async () => {
+  it('an approval opens the chat its card is in, else its ticket (no sheet over either, offered or not), else Studio’s governance tab', async () => {
     const approval = { link_type: 'approval_grant', link_id: '77' };
-    await expect(inboxOpenFor(approval, checks(), STUDIO)).resolves.toEqual({
-      kind: 'route',
-      route: routes.chat(CARD_CHAT_ID),
-    });
-    const onTicket = checks({
-      grantPlaces: async () => [{ id: 77, details: { board_task_id: 17 } }],
-    });
-    await expect(inboxOpenFor(approval, onTicket, STUDIO)).resolves.toEqual({
-      kind: 'route',
-      route: routes.cc.ticket('17'),
-    });
+    const grantPlaces = async () => [{ id: 77, details: { board_task_id: 17 } }];
+    for (const offered of [false, true]) {
+      const inChat = await inboxOpenFor(approval, checks(), STUDIO, offered);
+      expect(inChat).toEqual({ kind: 'route', route: routes.chat(CARD_CHAT_ID) });
+      const raised = await inboxOpenFor(approval, checks({ grantPlaces }), STUDIO, offered);
+      expect(raised).toEqual({ kind: 'route', route: routes.cc.ticket('17') });
+    }
     const nowhere = checks({ grantPlaces: async () => [{ id: 77, details: null }] });
     await expect(inboxOpenFor(approval, nowhere, STUDIO)).resolves.toEqual({
       kind: 'studio',
@@ -261,12 +257,12 @@ describe('where a row opens', () => {
     ).resolves.toEqual({ kind: 'none', notice: PUSH_LINK_COPY.approvalGone });
   });
 
-  it('a Mission plan opens the chat it was launched from, else its Studio page', async () => {
+  it('a Mission plan opens the chat it was launched from, with its sheet only where offered, else its Studio page', async () => {
     const mission = { link_type: 'mission', link_id: POST_ID };
-    await expect(inboxOpenFor(mission, checks(), STUDIO)).resolves.toEqual({
-      kind: 'route',
-      route: routes.chat(CARD_CHAT_ID),
-    });
+    const inChat = { kind: 'route', route: routes.chat(CARD_CHAT_ID) };
+    const sheet = { id: POST_ID, kind: 'plan' };
+    expect(await inboxOpenFor(mission, checks(), STUDIO, true)).toEqual({ ...inChat, sheet });
+    expect(await inboxOpenFor(mission, checks(), STUDIO)).toEqual(inChat);
     const noChat = checks({ missionPlace: async (id) => ({ id, config: null }) });
     await expect(inboxOpenFor(mission, noChat, STUDIO)).resolves.toEqual({
       kind: 'studio',
@@ -375,26 +371,29 @@ describe('a tap and Mark all read', () => {
     expect(run.seen.routes).toEqual([]);
   });
 
+  it('a Mission plan in a chat: the chat, then its plan’s sheet over it, only where offered', async () => {
+    const chat = routes.chat(CARD_CHAT_ID);
+    for (const offered of [true, false]) {
+      const shown: string[] = [];
+      const open = (id: string, kind?: string) => void shown.push(`${kind} sheet ${id}`);
+      const run = deps({
+        navigate: (route) => void shown.push(route),
+        approvals: { offered: () => offered, open },
+      });
+      await openInboxRow(row({ link_type: 'mission', link_id: POST_ID }), run.value);
+      expect(shown).toEqual(offered ? [chat, `plan sheet ${POST_ID}`] : [chat]);
+    }
+  });
+
   it('Mark all read: one call, its line; a refusal says the server’s words', async () => {
     const toasts: string[] = [];
+    const notify = (line: string) => void toasts.push(line);
     const run = vi.fn(async () => undefined);
-    await expect(
-      markAllRead(
-        run,
-        (m) => void toasts.push(m),
-        () => 'failed',
-      ),
-    ).resolves.toBe(true);
+    await expect(markAllRead(run, notify, () => 'failed')).resolves.toBe(true);
     expect(run).toHaveBeenCalledTimes(1);
     expect(toasts).toEqual([PUSH_INBOX_COPY.allRead]);
     const refused = () => Promise.reject(new ApiError('network', {}));
-    await expect(
-      markAllRead(
-        refused,
-        (m) => void toasts.push(m),
-        () => 'Offline',
-      ),
-    ).resolves.toBe(false);
+    await expect(markAllRead(refused, notify, () => 'Offline')).resolves.toBe(false);
     expect(toasts.at(-1)).toBe('Offline');
   });
 });

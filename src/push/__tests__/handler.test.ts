@@ -1,8 +1,9 @@
 // The action handler (US-015d): a verified reply posts its answer once, marks the bell notification
-// read, dismisses the notification and says the server's result; the same response twice posts once;
-// 422 or another recorded answer is 'already answered'; offline is 'Not sent' with no retry; an
-// unverified reply posts nothing; Open goes to the stale-checked route and marks read; a cold start
-// then the same warm response is handled once. Fakes for the port, the key store, the client (the
+// read, dismisses the notification and says the server's result; the same response twice posts
+// once; 422 or another recorded answer is 'already answered'; offline is 'Not sent' with no retry;
+// an unverified reply posts nothing; Open goes to the stale-checked route, marks read and
+// refreshes; a cold start then the same warm response is handled once, and each is cleared from the
+// phone, so no later mount handles it again. Fakes for the port, the key store, the client (the
 // foundation's fake transport), the router and the Toast.
 
 import { describe, expect, it } from 'vitest';
@@ -200,6 +201,7 @@ describe('handleResponse: nothing is sent for a push that does not verify (KP6)'
     expect(outcome).toEqual({ route: inboxRoute(first), toast: PUSH_ACTION_COPY.unverified });
     expect(run.requests()).toEqual([]);
     expect(run.seen.dismissed).toEqual([]);
+    expect(run.refreshes()).toBe(0);
   });
 
   it('an unreadable response opens the inbox with its line and never throws', async () => {
@@ -261,6 +263,14 @@ describe('handleResponse: Open and a tap', () => {
     expect(run.seen.toasts).toEqual([]);
   });
 
+  it('refreshes once, after its row is marked read', async () => {
+    const run = world();
+    const sentBefore: string[][] = [];
+    const refresh = () => void sentBefore.push(run.requests().map((call) => call.path));
+    await handleResponse(response(QUESTION, 'open'), { ...run.deps, refresh });
+    expect(sentBefore).toEqual([[READ_PATH]]);
+  });
+
   it('Open on an answered question → Questions with its notice', async () => {
     const run = world({ checks: { pendingQuestionIds: async () => ['7'] } });
     expect(await handleResponse(response(QUESTION, 'open'), run.deps)).toEqual({
@@ -293,9 +303,12 @@ describe('handleResponse: Open and a tap', () => {
     });
   });
 
-  it('a failing mark read is ignored', async () => {
+  it('a failing mark read, then a refresh that throws, are ignored', async () => {
     const run = world({ script: { [`POST ${READ_PATH}`]: refusedWith(500, 'boom') } });
-    expect(await handleResponse(response(QUESTION, 'open'), run.deps)).toEqual({
+    const refresh = () => {
+      throw new Error('no query client');
+    };
+    expect(await handleResponse(response(QUESTION, 'open'), { ...run.deps, refresh })).toEqual({
       route: routes.cc.questions,
     });
   });
@@ -317,9 +330,9 @@ describe('startResponses: the cold start, then warm taps', () => {
     expect(await responses.coldStart).toMatchObject({ toast: 'Answered #0419.' });
     await settle();
     expect(run.requests().filter((call) => call.path === ANSWER_PATH)).toHaveLength(1);
-    expect(fake.calls).toEqual(['getLast', 'clearLast', 'listen']);
+    expect(fake.calls).toEqual(['getLast', 'clearLast', 'listen', 'clearLast']);
     responses.remove();
-    expect(fake.calls).toEqual(['getLast', 'clearLast', 'listen', 'remove']);
+    expect(fake.calls).toEqual(['getLast', 'clearLast', 'listen', 'clearLast', 'remove']);
   });
 
   it('no cold start: a warm tap is handled through the listener', async () => {
@@ -331,6 +344,35 @@ describe('startResponses: the cold start, then warm taps', () => {
     await settle();
     expect(run.seen.routes).toEqual([routes.cc.questions]);
     expect(run.requests().map((call) => call.path)).toEqual([READ_PATH]);
+  });
+
+  it('a warm tap is claimed, then cleared: a later mount that kept no claims finds none', async () => {
+    const run = world();
+    const fake = responsesPort(null);
+    const claim: typeof run.deps.handled.claim = (key, signedAt) => {
+      fake.calls.push('claim');
+      return run.deps.handled.claim(key, signedAt);
+    };
+    startResponses({ ...run.deps, handled: { claim }, port: fake.port });
+    fake.fire(response(QUESTION, 'open'));
+    const order = fake.calls.join(' ');
+    const later = world();
+    await startResponses({ ...later.deps, port: fake.port }).coldStart;
+    expect(later.seen.routes).toEqual([]);
+    expect(order).toBe('getLast clearLast listen claim clearLast');
+  });
+
+  it('a port whose clear throws changes nothing: the cold start and a warm tap are handled', async () => {
+    const run = world();
+    const fake = responsesPort(response(QUESTION, 'open', { identifier: 'cold' }));
+    const clearLastNotificationResponse = () => {
+      throw new Error('native clear failed');
+    };
+    const port = { ...fake.port, clearLastNotificationResponse };
+    await startResponses({ ...run.deps, port }).coldStart;
+    expect(() => fake.fire(response(QUESTION, 'open', { identifier: 'warm' }))).not.toThrow();
+    await settle();
+    expect(run.seen.routes).toEqual([routes.cc.questions, routes.cc.questions]);
   });
 
   it('a port that throws on read or listen never throws into the app', async () => {

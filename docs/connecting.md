@@ -378,6 +378,6 @@ while running. The way out is **Remove this phone and forget this server**.
 
 ## Related
 
-- [push.md](push.md): what Remove this phone and Sign out do to notifications (branch).
+- [push.md](push.md): what Remove this phone and Sign out do to notifications.
 - automatos-ai `docs/PRDS/PRD-266-AUTOMATOS-GO-BACKEND.md`: the server plan. Where it differs from
   the code (the per-instance limit, `docker compose exec api`), the code is right.

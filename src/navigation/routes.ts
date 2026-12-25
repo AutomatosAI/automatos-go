@@ -31,6 +31,9 @@ export const CONNECT_CODE_PARAM = 'code';
 
 const CONNECT_PATH = '/connect';
 
+/** The screens app/(app)/cc/_layout.tsx draws as sheets (SHEET_ROUTE_OPTIONS). */
+const SHEET_ROUTE = /^\/cc\/(?:ticket|social)\//;
+
 const ROW_ID = /^\d+$/;
 const DOT_SEGMENTS: ReadonlySet<string> = new Set(['.', '..']);
 /** The characters an id may hold: nothing a path, a query or a percent escape reads as its own. */
@@ -198,3 +201,8 @@ export const routes = Object.freeze({
   /** Settings → About → Licences, what the app is built from: app/(app)/settings/licences.tsx. */
   licences: '/settings/licences',
 });
+
+/** Whether a route is drawn as a sheet itself (a ticket, a social post) over the tab it opens on. */
+export function isSheetRoute(route: string): boolean {
+  return SHEET_ROUTE.test(route);
+}

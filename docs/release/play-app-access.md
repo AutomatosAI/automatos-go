@@ -63,8 +63,9 @@ Play's form has no free Notes field like Apple's. If Play asks for more, use thi
   have it.
 - **Approve and answer.** The step before approving or answering uses the phone's screen lock or
   biometrics, not Face ID.
-- **Notifications** need Android 13's notification permission. The app asks for it with the same
-  in-context sheet as on iOS.
+- **Notifications** need Android 13's notification permission. Once push is set up the app asks for
+  it with the same in-context sheet as on iOS. Until then it asks for nothing, and Settings →
+  Notifications says notifications aren't set up in this build.
 - **Photos** use the system photo picker, so there is no photo permission
   ([android-permissions.json](android-permissions.json)).
 

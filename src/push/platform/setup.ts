@@ -1,8 +1,8 @@
 // The notification platform, set up before any permission request or token call (PRD-001 §4.8,
 // KP7, KP20): on Android every channel first (Android 13 shows the permission prompt only once a
-// channel exists), then every category on both platforms. Both calls are upserts, so a second run
-// leaves the same state: setup is safe on every mount. Each call runs on its own, so one failure
-// never stops the rest; failures are logged as counts per kind and nothing throws into the app.
+// channel exists), then the categories on both platforms, one after another. Both calls are
+// upserts, so a second run leaves the same state: setup is safe on every mount. One failure never
+// stops the rest; failures are logged as counts per kind and nothing throws into the app.
 
 import { logger } from '../../lib/logger';
 import { PUSH_CATEGORIES } from './categories';
@@ -37,13 +37,20 @@ function registerChannels(port: NotificationsPort): Promise<number> {
   );
 }
 
-function registerCategories(port: NotificationsPort): Promise<number> {
-  return failuresOf(
-    PUSH_CATEGORIES.map(
-      (category) => () =>
-        port.setNotificationCategoryAsync(category.identifier, category.actions, category.options),
-    ),
-  );
+/**
+ * One after another, never together: an iPhone keeps the categories as one set, and each call
+ * writes back the whole set it read plus its own category. The first read waits for the system and
+ * lets other calls in, so calls made together overwrite each other and all but one category are
+ * lost.
+ */
+async function registerCategories(port: NotificationsPort): Promise<number> {
+  let failed = 0;
+  for (const { identifier, actions, options } of PUSH_CATEGORIES) {
+    failed += await failuresOf([
+      () => port.setNotificationCategoryAsync(identifier, actions, options),
+    ]);
+  }
+  return failed;
 }
 
 /** Registers what the system shows; `os` is Platform.OS. Never rejects. */

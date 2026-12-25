@@ -1,10 +1,11 @@
 // What a tap in the inbox does, pure over its ports (the hook binds the client, the router, the
 // browser and the Toast): an unread row is marked read on the server (POST /read, the push
 // handler's own call) while its target is looked up; then the target opens — a screen through the
-// router, an approval's or a Mission plan's sheet over the inbox, Studio's page in the system browser
-// only where that sheet is not offered — or its line is shown. Mark all read is one POST
-// read-all. A failed mark is logged by kind and changes nothing on screen (the lists are read
-// again); nothing throws, and nothing here is retried.
+// router (a Mission plan's chat, then its plan's sheet over it), an approval's or a Mission plan's
+// sheet over the inbox, Studio's page in the system browser only where that sheet is not offered —
+// or its line is shown. Mark all read is one POST read-all. A failed mark is logged by kind and
+// changes nothing on screen (the lists are read again); nothing throws, and nothing here is
+// retried.
 
 import { isApiError } from '../../api/errors';
 import { logger } from '../../lib/logger';
@@ -22,7 +23,7 @@ export type InboxActionDeps = Readonly<{
   /** Linking.openURL behind src/cc/open-studio.ts: false when the phone could not. */
   openBrowser: (url: string) => Promise<boolean>;
   notify: (message: string) => void;
-  /** The approval sheet (PushRoot's port); none, or not offered, and such a row opens Studio. */
+  /** The approval sheet (approvalSheetPort); not offered, a row with no screen opens Studio. */
   approvals?: PushApprovalSheet;
   /** Studio's base URL (the current server's); the foundation's own when not given. */
   webUrl?: string;
@@ -45,6 +46,7 @@ async function show(where: InboxOpen, deps: InboxActionDeps): Promise<void> {
   if (where.kind === 'route') {
     deps.navigate(where.route);
     if (where.notice) deps.notify(where.notice);
+    if (where.sheet) deps.approvals?.open(where.sheet.id, where.sheet.kind);
     return;
   }
   if (where.kind === 'sheet') {

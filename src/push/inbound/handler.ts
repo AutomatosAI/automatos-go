@@ -9,17 +9,15 @@
 // never uses it up); otherwise it opens the question with nothing sent. Each claim keeps the time
 // its push was signed, so one signed before the newest dropped from the list counts as handled.
 // Open and a tap open the link's screen after its stale check (links/stale.ts), acting on the
-// signed payload only, never the words shown;
-// anything else opens the notifications inbox (the push's own row first), or the question, with
-// nothing done (outcomes.ts): a tap never lands on home with nothing to show. A tap on an approval's
-// push whose grant still waits also opens its approval sheet over that screen (PRD-268 US-G08),
-// where the caller offers it (discovery lists approval_view); elsewhere it opens what it did before. Only a verified push
-// of the current workspace posts, follows its link or marks its bell notification read. The outcome
-// is shown first (the screen, then its line); marking read and dismissing follow, and a failure of
-// either is ignored. The key is the record's when the record is this server's: a push from another workspace
-// on it still verifies and says so, and acts on nothing. Returns where it went and what it said;
-// null for a response already handled. Never throws. Logs carry kinds only: never the
-// notification's text, the reply, the sig, the key or the token.
+// signed payload only, never the words shown; anything else opens the notifications inbox (the
+// push's own row first), or the question, with nothing done (outcomes.ts): never home with nothing
+// to show. An approval or a Mission plan that still waits also opens its sheet over that screen,
+// where it is offered; a ticket, itself a sheet, can give way to the inbox. Only a verified push of
+// the current workspace posts, follows its link or marks its bell row read. The screen opens first,
+// then its line; marking read, dismissing and reading the lists again follow, and a failure of any
+// is ignored. The key is the record's when the record is this server's: another workspace's push
+// verifies and says so, and acts on nothing. Null for one handled before; never throws. Logs carry
+// kinds only: never the notification's text, the reply, the sig, the key or the token.
 
 import type { ApiClient } from '../../api/client';
 import { isApiError } from '../../api/errors';
@@ -46,6 +44,7 @@ import {
   UNREADABLE_OUTCOME,
   neutralOutcome,
   outcome,
+  screenBeside,
   unroutedRoute,
   type HandledOutcome,
 } from './outcomes';
@@ -58,7 +57,7 @@ export type { HandledOutcome } from './outcomes';
 export type ResponseSession = Readonly<{
   /** The server this phone is signed in to or paired with (the push record's serverOrigin). */
   serverOrigin: string;
-  /** The workspace the app acts in now (the foundation's workspaceIdStore.get). */
+  /** The workspace the app acts in now: the one push is wired for (wiring.ts workspaceId). */
   workspaceId: () => string | null;
   /** The person's role there; null until the workspace is read. */
   role: () => WorkspaceRole | null;
@@ -76,9 +75,11 @@ export type HandlerDeps = Readonly<{
   nowSeconds: () => number;
   /** Opens a route (expo-router's router.push, past an open sheet route: navigate.ts). */
   navigate: (route: string) => void;
+  /** Whether a sheet is on screen that navigate does not leave first (navigate.ts); none, no. */
+  sheetUp?: () => boolean;
   /** Shows a line (the foundation's Toast). */
   notify: (message: string) => void;
-  /** After a reply settles its question: the caller refreshes needs-you and Questions. */
+  /** Once a reply settles, or a tap's row is marked read: needs-you, Questions and the inbox. */
   refresh?: () => void;
   /** The tap diagnostics (tap-log.ts): one entry per response, kinds and words only. */
   taps?: Pick<TapLog, 'record'>;
@@ -218,7 +219,7 @@ async function answer(
 ): Promise<Handled> {
   const verdict = await sendAnswer(deps.client, intent);
   const settled = settlesQuestion(verdict);
-  if (settled) refreshAfterReply(deps);
+  if (settled) refresh(deps);
   const tap: TapReport = { kind: 'answer', reason: verdict.kind, linkType: QUESTION_LINK_TYPE };
   const shown = show(deps, outcome(routes.cc.questions, verdict.toast), tap);
   if (settled) {
@@ -228,36 +229,36 @@ async function answer(
   return shown;
 }
 
-function refreshAfterReply(deps: HandlerDeps): void {
+function refresh(deps: HandlerDeps): void {
   try {
     deps.refresh?.();
   } catch {
-    logger.warn('[push] could not refresh after a reply');
+    logger.warn('[push] could not refresh after a notification');
   }
 }
 
 async function open(intent: Intent<'open'>, deps: HandlerDeps): Promise<Handled> {
   const resolved = await resolveTarget(targetFor(intent.link), deps.checks);
-  const route = resolved.route ?? unroutedRoute(intent.notificationId);
+  const offered = onSheetPort(deps, (port) => port.offered());
+  const sheet = offered ? sheetOnTap(intent.grantId, resolved) : null;
+  const place = screenBeside(resolved.route, sheet !== null || deps.sheetUp?.() === true);
   const tap: TapReport = {
     kind: 'open',
-    reason: resolved.route === null ? 'inbox' : 'screen',
+    reason: place === null ? 'inbox' : 'screen',
     detail: resolved.notice ? 'moved' : null,
     linkType: intent.link.link_type,
   };
+  const route = place ?? unroutedRoute(intent.notificationId);
   const shown = show(deps, outcome(route, resolved.notice), tap);
-  const sheet = sheetOnTap(intent.grantId, resolved);
-  if (sheet) openApproval(deps, sheet);
+  if (sheet) onSheetPort(deps, (port) => port.open(sheet.id, sheet.kind));
   await markRead(deps, intent.notificationId);
+  refresh(deps);
   return shown;
 }
 
 /**
- * The sheet over the screen a tap opened: an approval's signed grant wherever it opened (its chat's
- * card is the record, D30), and a Mission plan's while it awaits approval with no chat to open in
- * (links/stale.ts), so it is answered on the phone rather than in Studio. None once the record moved
- * on (a decided approval, a gone Mission: the notice says so; a Mission running or done opens the
- * Board), so a sheet never offers answers to something already decided.
+ * The sheet over the screen a tap opened: an approval's signed grant, wherever its card is (D30),
+ * or a waiting Mission plan's (links/stale.ts). None for a record that moved on: nothing to answer.
  */
 export function sheetOnTap(grantId: string | undefined, resolved: ResolvedLink): SheetTarget | null {
   if (resolved.notice) return null;
@@ -265,12 +266,13 @@ export function sheetOnTap(grantId: string | undefined, resolved: ResolvedLink):
   return resolved.sheet ?? null;
 }
 
-/** Over the screen the tap opened, the approval's sheet, where it is offered; never throws. */
-function openApproval(deps: HandlerDeps, sheet: SheetTarget): void {
+/** The approval sheet's port asked, when there is one; a port that throws answers nothing. */
+function onSheetPort<T>(deps: HandlerDeps, ask: (port: PushApprovalSheet) => T): T | undefined {
   try {
-    if (deps.approvals?.offered()) deps.approvals.open(sheet.id, sheet.kind);
+    return deps.approvals && ask(deps.approvals);
   } catch {
     logger.warn("[push] could not open an approval's sheet");
+    return undefined;
   }
 }
 

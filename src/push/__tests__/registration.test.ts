@@ -5,6 +5,7 @@ import { PUSH_RECORD_ITEM, RECOVERY_MIN_INTERVAL_MS, REREGISTER_AFTER_MS } from 
 import { register } from '../registration/register';
 import { DEVICE_ID, DEVICE_ROW, WS, sent } from './data-fixtures';
 import {
+  ANDROID_NOT_ENABLED,
   DENIED,
   GRANTED,
   HOSTED,
@@ -51,6 +52,16 @@ describe('register: where the server cannot push, nothing is sent', () => {
 
   it('a phone never asked sends nothing and asks nothing (KP11)', async () => {
     const run = setup({ permission: UNDETERMINED });
+    expect((await register(run.deps)).status).toEqual({ kind: 'ask' });
+    expect(run.api.calls).toHaveLength(0);
+    expect(run.portCalls).toEqual([]);
+  });
+
+  it.each([
+    ['no record', {}],
+    ["another workspace's record", holding(storedRecord({ workspaceId: OTHER_WORKSPACE }))],
+  ])('Android 13, not enabled, with %s: offered the ask, nothing sent', async (_name, stored) => {
+    const run = setup({ permission: ANDROID_NOT_ENABLED, stored });
     expect((await register(run.deps)).status).toEqual({ kind: 'ask' });
     expect(run.api.calls).toHaveLength(0);
     expect(run.portCalls).toEqual([]);
@@ -342,6 +353,23 @@ describe('register: switched off at the OS (KP10)', () => {
     expect((await register(run.deps)).status).toEqual({ kind: 'on' });
     expect(run.api.routes()[1]).toBe('POST /api/v1/mobile/devices');
     expect(run.keys.held()).toMatchObject({ switchedOff: false, pushKey: KEY });
+  });
+
+  it('Android 13, switched off in its settings after it registered: told once too', async () => {
+    const run = setup({
+      permission: ANDROID_NOT_ENABLED,
+      stored: holding(storedRecord()),
+      script: { update: [answering(200, DEVICE_ROW)] },
+    });
+    expect((await register(run.deps)).status).toEqual({ kind: 'denied' });
+    expect((await register(run.deps)).status).toEqual({ kind: 'denied' });
+    expect(run.api.calls.map(sent)).toMatchObject([
+      {
+        method: 'PATCH',
+        path: `/api/v1/mobile/devices/${DEVICE_ID}`,
+        body: { push_enabled: false },
+      },
+    ]);
   });
 
   it('a failed PATCH is sent again on the next resume; a gone row counts as told', async () => {

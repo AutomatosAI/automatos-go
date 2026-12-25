@@ -130,9 +130,14 @@ You reach the sheet in two ways:
 - **From the app.** Tap the approval's card in the conversation. In HUD, which has no cards, the
   sheet opens by itself for the newest approval waiting; if you close it, a line under the state
   chip, **WAITING FOR YOU · OPEN**, brings it back.
-- **From a notification.** Tapping the notification opens the app as before, and the sheet opens over
-  it. This works only if your server offers it and your role may approve. If someone has already
-  decided it, or it has lapsed, you see one line saying so instead.
+- **From a notification.** Tapping the notification of an approval, or of a Mission plan that waits
+  for you, opens the app with the sheet over it: over the conversation it was asked in, or over your
+  notifications when it has none. If you had left something else open there, the menu for example, the
+  sheet comes up when you close it. In your notifications, the row of a plan that waits opens its
+  sheet too; the row of an approval opens the conversation or the ticket it belongs to, or the sheet
+  when it has neither. This works only if your server offers it and your role may approve. If an
+  approval was already decided, or has lapsed, you see one line saying so instead. A plan that was
+  already answered opens its conversation, or the Board, with no sheet.
 
 ## What Auto depends on
 
